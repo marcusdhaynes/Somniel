@@ -28,3 +28,7 @@ Canonical route directory: private `marcusdhaynes/somniel-holdings` repository, 
 # Shared authentication UI
 
 When the user says **Add Somniel Login**, use the canonical runtime panel in `public/somniel-login/v1/panel.mjs` and follow its integration contract in `public/somniel-login/README.md`. Use the stable Pages runtime URL, not an independent copy. Keep application auth and permissions isolated; never silently switch legacy identity stores.
+
+# Universal Somniel identity
+
+All Somniel-owned apps use the shared identity authority defined in `SOMNIEL_IDENTITY.md`. “Add Somniel Login” now means the approved UI plus canonical Supabase Auth integration, not merely a visual copy. Preserve legacy accounts and app-specific authorization until verified migration.

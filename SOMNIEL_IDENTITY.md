@@ -1,0 +1,13 @@
+# Somniel Identity — one account, every participating application
+
+**Canonical authentication authority:** Supabase project `tbrqqjrzknhdnwcpkqro`, project URL `https://tbrqqjrzknhdnwcpkqro.supabase.co`. The canonical account identifier is Supabase Auth's verified user UUID (auth.users.id / JWT sub). All new and migrated Somniel websites, apps, games and native clients MUST use this authority for Somniel accounts. Do not create separate credential databases, project-specific email/password accounts, or Firebase Auth for new work.
+
+**Account creation:** once in any participating application, the same account can sign into every participating application. Supabase verifies provider identities and supports automatic verified-email linking. A different verified email or provider subject may represent another account; never merge on display name, unverified email, or client metadata. Explicit identity linking requires an authenticated, verified provider flow.
+
+**Single sign-on versus shared account:** direct login to the same Auth project reuses the account but creates app-specific sessions. Full cross-origin browser SSO will use the supported Supabase OAuth 2.1/OIDC authorization server with an exact redirect allowlist, registered clients, state, nonce, PKCE S256 and central consent/session UI. Hosted OAuth-server activation and client registration are NOT completed. Never copy refresh/access tokens between applications, use shared localStorage as SSO, or put tokens in a URL. Native programs and games use the OS browser, PKCE and secure credential storage. App-specific authorization, paid entitlements, admin roles and data remain isolated.
+
+**Shared source:** `public/somniel-login/v1/identity.mjs` is the canonical direct Auth client for simple web apps; use audited pinned source or official Supabase SDK configured to the same project. `public/somniel-login/v1/panel.mjs` remains the exact approved interface. The standalone account portal is `/Somniel/somniel-login/account/`. Never place provider secrets or service-role keys in client code.
+
+**Legacy cutover:** inventory auth source and app data; back up; establish verified mapping from legacy UID to canonical UUID; preserve ownership and app roles; test RLS, login, logout, recovery, and data continuity; then switch the app. No automatic email-only merge or destructive migration. Existing Firebase-based Somniel enterprise portal and ProSeU are not cut over. Apps with no existing account system must add the canonical adapter before being marked integrated.
+
+**Current limitations:** social providers must be configured in the shared project; central email delivery remains limited until configured. An icon is not evidence of live provider activation. No separate paid project.
