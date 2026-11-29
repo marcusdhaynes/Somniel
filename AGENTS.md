@@ -24,3 +24,7 @@ Database schema provisioning is NOT the same as migrating existing Firebase, SQL
 Note: Existing `public.somniel_*` tables and an existing Edge Function remain as pre-cutover legacy infrastructure; do not assume they have moved to this schema.
 
 Canonical route directory: private `marcusdhaynes/somniel-holdings` repository, `database-routing.json`, and PostgreSQL table `app_directory.app_routes`.
+
+# Shared authentication UI
+
+When the user says **Add Somniel Login**, use the canonical runtime panel in `public/somniel-login/v1/panel.mjs` and follow its integration contract in `public/somniel-login/README.md`. Use the stable Pages runtime URL, not an independent copy. Keep application auth and permissions isolated; never silently switch legacy identity stores.

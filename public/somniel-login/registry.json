@@ -1,0 +1,15 @@
+{
+  "name": "Somniel Login",
+  "alias": "Add Somniel Login",
+  "version": 1,
+  "source": "marcusdhaynes/Somniel/public/somniel-login/v1/panel.mjs",
+  "runtime": "https://marcusdhaynes.github.io/Somniel/somniel-login/v1/panel.mjs",
+  "consumers": [
+    {
+      "repository": "marcusdhaynes/Confluence",
+      "adapter": "web/account-ui.mjs",
+      "status": "integration in progress"
+    }
+  ],
+  "policy": "runtime shared UI; app-specific secure auth and authorization; no secrets"
+}

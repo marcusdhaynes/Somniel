@@ -1,0 +1,19 @@
+# Somniel Login — canonical reusable panel
+
+**User command:** "Add Somniel Login" means integrate this centrally maintained login UI, NOT recreate or copy it as a new independent design.
+
+Canonical GitHub source: `marcusdhaynes/Somniel/public/somniel-login/v1/panel.mjs`.
+Stable runtime URL: https://marcusdhaynes.github.io/Somniel/somniel-login/v1/panel.mjs
+Use a cache-busting query at login-page boot and a stable v1 contract. The host app imports this module at runtime, calls mountSomnielLogin(root,{appName}), then binds its secure app-specific auth adapter. Do not bake a copy into production as the primary source. For offline/recovery, an explicitly marked last-known-good snapshot may be used. New design changes propagate on subsequent login-page loads after the central Pages deploy and cache expiry; already-open pages do not hot swap during an authentication flow.
+
+## Contract
+- UI renders email/password login, registration, verification, accessible icon-only Google, GitHub, Discord, Meta/Facebook, Instagram, Telegram, Snapchat controls.
+- Form and element IDs are stable v1 interface. Provider metadata is returned by mount; use data-provider-id and data-provider on buttons rather than hard-coded indexes.
+- Provider availability must be derived from the app's actual auth configuration. Disable unsupported options. No synthetic account or fake success.
+- Keep credentials, tokens, password processing and callback exchanges in the host application's authenticated adapter. Use Supabase PKCE / server-side provider configuration. Do not pass credentials between apps via URLs, postMessage or central scripts. Do not store provider secrets in the UI repository.
+- The same panel is not automatically a shared session or permission system. Preserve each app's authorization and schema isolation.
+- Meta is Facebook Login. Telegram uses custom:telegram with OIDC. Snapchat custom:snapchat requires a verified compatible OAuth identity mapping or broker. Instagram personal-account login is unsupported; professional account API is not a general consumer login.
+- Native apps need an adapter using the system browser and approved callback, not embedded credentials or an insecure WebView login.
+
+## Integration registry
+Confluence: first consumer (separate host adapter). Other applications: integrate individually, preserving existing authentication and authorization. Somniel enterprise portal still uses legacy Firebase and must not switch until its identity migration is verified.
