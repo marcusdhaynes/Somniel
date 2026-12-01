@@ -81,7 +81,8 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           const outer = card.getBoundingClientRect();
           const thumb = imageLink.getBoundingClientRect();
           const ratio = thumb.width / thumb.height;
-          if (outer.height < 220 || thumb.height < 140 || Math.abs(ratio - 1.6) > 0.06) {
+          const expectedRatio = imageLink.getAttribute('aria-label') === 'Open Wishless live site' ? 1536 / 1104 : 1.6;
+          if (outer.height < 220 || thumb.height < 140 || Math.abs(ratio - expectedRatio) > 0.06) {
             throw Error('Project thumbnail was squeezed into compact button layout at ' +
               viewport + 'px: ' + JSON.stringify({ cardHeight: outer.height, imageHeight: thumb.height, ratio }));
           }
@@ -115,6 +116,7 @@ const mime = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.woff2': 'font/woff2',
 };
 const server = createServer(async (request, response) => {

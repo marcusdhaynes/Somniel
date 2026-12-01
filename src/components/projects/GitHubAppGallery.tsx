@@ -29,7 +29,7 @@ type Manifest = { schema: number; apps: Record<string, ManifestApp> };
 
 const STARTER_APPS: App[] = [
   { repo: 'Somniel', name: 'Somniel', description: 'Somniel Holdings and its application ecosystem.', url: 'https://somniel.com/' },
-  { repo: 'Wishless', name: 'Wishless', description: 'A fantasy adventure video game.', url: 'https://github.com/marcusdhaynes/Wishless', thumbnail: 'thumbnails/wishless.webp' },
+  { repo: 'Wishless', name: 'Wishless', description: 'A fantasy adventure video game.', url: 'https://github.com/marcusdhaynes/Wishless', thumbnail: 'thumbnails/wishless-original-06673c18.webp' },
   { repo: 'PluTrade', name: 'PluTrade', description: 'Trading charts, paper trading, orders, and journal.', url: 'https://marcusdhaynes.github.io/PluTrade/' },
   { repo: 'Seneternal', name: 'Seneternal', description: 'Tabletop and trading card games.', url: 'https://marcusdhaynes.github.io/Seneternal/' },
   { repo: 'Minternet', name: 'Minternet', description: 'A lightweight web browser.', url: 'https://marcusdhaynes.github.io/Minternet/' },
@@ -45,7 +45,7 @@ const STARTER_APPS: App[] = [
 ];
 // Public, deployed apps only: never expose private repositories or retired products.
 const EXCLUDED_REPOS = new Set(['inbox-reborn', 'somniel-holdings', 'candlelight', 'sennet', 'marmaladeplayer']);
-const CACHE_KEY = 'somniel-public-app-catalog-v3';
+const CACHE_KEY = 'somniel-public-app-catalog-v4';
 const POLL_INTERVAL = 90_000;
 const safeRepo = (name: string) => /^[A-Za-z0-9_.-]+$/.test(name);
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9-]/g, '-');
@@ -106,7 +106,8 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
   // A last-known-good local capture is preferable to a broken third-party
   // thumbnail. Keep displaying it while the next app deployment is captured.
   const fresh = !!captured && (!pushVersion || captured.pushedAt === pushVersion);
-  const darkAvailable = !!captured?.modes.dark && !!captured?.modes.light;
+  const nativeDark = app.repo.toLowerCase() === 'calliopen';
+  const darkAvailable = nativeDark || (!!captured?.modes.dark && !!captured?.modes.light);
   const shownMode = mode === 'dark' && (darkAvailable || !captured?.modes.light) ? 'dark' : 'light';
   const capturedPath = captured?.modes[shownMode];
   const screenshot = capturedPath && safePath(capturedPath) ?
@@ -152,7 +153,7 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
   };
   return (
     <article className="project-preview-card group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface/70 shadow-sm transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-lg">
-      <div className="relative aspect-[16/10] overflow-hidden bg-subtle">
+      <div className={'relative overflow-hidden bg-subtle ' + (artwork ? 'aspect-[1536/1104]' : 'aspect-[16/10]')}>
         <a href={app.url} target="_blank" rel="noopener noreferrer"
           aria-label={'Open ' + app.name + ' live site'}
           className="absolute inset-0 block">
@@ -162,9 +163,9 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
             <img src={failed || !source ? placeholder : source}
               key={failed || !source ? 'placeholder-' + app.repo : source}
               alt={failed || !source ? app.name + ' application placeholder' :
-                app.name + ' ' + shownMode + ' homepage preview'}
-              className={'h-full w-full transition-transform duration-300 group-hover:scale-[1.02] ' + (artwork ? 'object-contain bg-[#281d18]' : 'object-cover object-top')}
-              width="480" height="300" loading="eager" decoding="async"
+                artwork ? 'Wishless original fantasy artwork' : app.name + ' ' + shownMode + ' homepage preview'}
+              className={'h-full w-full ' + (artwork ? 'object-contain' : 'object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]')}
+              width={artwork ? 1536 : 480} height={artwork ? 1104 : 300} loading="eager" decoding="async"
               fetchPriority="high"
               onLoad={() => setImageReady(true)}
               onError={() => { if (!failed) captureError(); }}/>

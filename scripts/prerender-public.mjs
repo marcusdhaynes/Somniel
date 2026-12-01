@@ -35,6 +35,7 @@ const style = '<style id="somniel-first-paint">' +
   '#somniel-static-shell .tile h2{font-size:17px;margin:0 0 10px;font-family:Georgia,serif}' +
   '#somniel-static-shell .tile p{font-size:12px;margin:0;line-height:1.5}' +
   '#somniel-static-shell .tile img{width:40px;height:40px;object-fit:cover;border-radius:10px;float:left;margin:0 14px 8px 0}' +
+  '#somniel-static-shell .wishless-art img{width:100%;height:auto;aspect-ratio:1536/1104;object-fit:contain;float:none;margin:0 0 12px}' +
   '#somniel-static-shell .cta{display:inline-flex;padding:12px 22px;border-radius:30px;background:var(--accent,#e8c48c);color:var(--bg,#111);text-decoration:none;font-size:12px;font-weight:bold}' +
   '@media(max-width:650px){#somniel-static-shell nav span{gap:9px}#somniel-static-shell nav span a{font-size:9px}#somniel-static-shell main{padding-top:28px}}' +
   '</style>';
@@ -42,14 +43,14 @@ const style = '<style id="somniel-first-paint">' +
 const navigation = '<nav><a href="' + base + '">SOMNIEL</a><span>' +
   [['Subsidiaries', 'subsidiaries/'], ['Founders', 'founders/'], ['Projects', 'projects/']]
   .map(([title, url]) => '<a href="' + base + url + '">' + title + '</a>').join('') + '</span></nav>';
-const card = (title, description, img, url) => '<article class="tile">' +
+const card = (title, description, img, url) => '<article class="tile' + (title.toLowerCase() === 'wishless' ? ' wishless-art' : '') + '">' +
   (img ? '<img src="' + safeUrl(img) + '" alt="" width="70" height="70" decoding="async" loading="lazy">' : '') +
   '<h2>' + escape(title) + '</h2><p>' + escape(description) + '</p>' +
   (url ? '<a href="' + safeUrl(url) + '" rel="noopener noreferrer">Visit</a>' : '') + '</article>';
 const fallbackAppNames = ['Calliopen','Calypso','PluTrade','ChatGPTBackup','Deltos',
   'Marmaladeum','Minternet','Pheme','ProSeU','Seneternal','Somniel','Starborn','Subversion','Wishless'];
 let apps = fallbackAppNames.map(name => ({
-  name, url: name === 'Somniel' ? 'https://somniel.com/' : name === 'Wishless' ? 'https://github.com/marcusdhaynes/Wishless' : 'https://marcusdhaynes.github.io/' + encodeURIComponent(name) + '/', thumbnail: name === 'Wishless' ? base + 'thumbnails/wishless.webp' : ''
+  name, url: name === 'Somniel' ? 'https://somniel.com/' : name === 'Wishless' ? 'https://github.com/marcusdhaynes/Wishless' : 'https://marcusdhaynes.github.io/' + encodeURIComponent(name) + '/', thumbnail: name === 'Wishless' ? base + 'thumbnails/wishless-original-06673c18.webp' : ''
 }));
 // Use the same discovered app list as the interactive page. Newly published
 // apps appear in first-paint HTML after the scheduled capture deployment too.
@@ -62,7 +63,7 @@ try {
     if (found.length) apps = found.map(app => ({
       name: app.name,
       url: app.url,
-      thumbnail: app.repo.toLowerCase() === 'wishless' ? base + 'thumbnails/wishless.webp' : /^thumbnails\/live\/[a-z0-9-]+\.png$/.test(app.modes?.dark || app.modes?.light || '') ?
+      thumbnail: app.repo.toLowerCase() === 'wishless' ? base + 'thumbnails/wishless-original-06673c18.webp' : /^thumbnails\/live\/[a-z0-9-]+\.png$/.test(app.modes?.dark || (app.repo.toLowerCase() === 'calliopen' ? '' : app.modes?.light) || '') ?
         base + (app.modes.dark || app.modes.light) : ''
     }));
   }

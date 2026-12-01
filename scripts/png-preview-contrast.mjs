@@ -71,3 +71,19 @@ export async function imageDifference(fileA, fileB) {
     return 0;
   }
 }
+
+// Sample the actual rendered UI, rather than assuming a Chrome flag changed its theme.
+export async function meanLuminance(file) {
+  try {
+    const a = pixels(await readFile(file));
+    let sum = 0, count = 0;
+    for (let y = 24; y < a.height - 20; y += 8) {
+      for (let x = 16; x < a.width - 16; x += 8) {
+        const p = (y * a.width + x) * a.channels;
+        sum += .2126 * a.output[p] + .7152 * a.output[p + 1] + .0722 * a.output[p + 2];
+        count++;
+      }
+    }
+    return count ? sum / count : 255;
+  } catch { return 255; }
+}

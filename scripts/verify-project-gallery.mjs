@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { catalogFromRepos, catalogSignature, safeHomepage } from './project-app-catalog.mjs';
 
@@ -61,7 +62,10 @@ assert.ok(dreamhost.includes('schedule:') && dreamhost.includes('project_updates
 assert.ok(pages.includes('schedule:') && pages.includes('project_updates:'),
   'GitHub Pages preview refresh must run on a schedule');
 assert.ok(gallery.includes("useState<'light' | 'dark'>('dark')"));
-assert.ok(gallery.includes('Video Games') && gallery.includes('thumbnails/wishless.webp'));
+assert.ok(gallery.includes('Video Games') && gallery.includes('thumbnails/wishless-original-06673c18.webp'));
 assert.ok(!gallery.includes('Captured Homepage'));
+assert.equal(createHash('sha256').update(readFileSync('public/thumbnails/wishless-original-06673c18.webp')).digest('hex'), '06673c1872f52e43bce907728ccd2d4b18e7ce8055b48611862977c749af12e5', 'Wishless must use the exact uploaded artwork, without recompression');
+assert.ok(gallery.includes('aspect-[1536/1104]') && gallery.includes('nativeDark'));
+assert.ok(capture.includes('meanLuminance'), 'Calliopen dark mode must be verified visually');
 assert.equal(catalogFromRepos([{ ...published, name: 'Somniel' }])[0].url, 'https://somniel.com/');
 console.log('PASS projects: new public apps, push-driven updates, distinct light/dark previews and refresh schedule.');

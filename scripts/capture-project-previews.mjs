@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fetchPublicApps, catalogSignature, slug } from './project-app-catalog.mjs';
-import { imageDifference } from './png-preview-contrast.mjs';
+import { imageDifference, meanLuminance } from './png-preview-contrast.mjs';
 
 // Build-time captures are taken from real, public app deployments. Every new
 // app and every new GitHub push gets a distinct immutable screenshot filename.
@@ -105,8 +105,11 @@ async function capture(app) {
     const contrast = await imageDifference(lightFile, darkFile);
     // Advertise a second mode only if the rendered application actually
     // changes visually; avoid a fake Dark button for one-theme-only sites.
-    if (contrast >= 13) entry.modes.dark = 'thumbnails/live/' + darkName;
-    else await rm(darkFile, { force: true });
+    const validDark = key === 'calliopen'
+      ? (await meanLuminance(darkFile)) < 110 && (await meanLuminance(lightFile)) - (await meanLuminance(darkFile)) > 15
+      : contrast >= 13;
+    if (validDark) entry.modes.dark = 'thumbnails/live/' + darkName;
+    else { await rm(darkFile, { force: true }); if (key === 'calliopen') console.warn('Calliopen native dark mode not rendered; refusing to publish a light screenshot as dark.'); }
   }
   entry.capturedAt = manifest.generatedAt;
   console.log('Captured ' + app.repo + ' (' + Object.keys(entry.modes).join('/') +
