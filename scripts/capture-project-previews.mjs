@@ -81,7 +81,12 @@ async function capture(app) {
   manifest.apps[key] = entry;
   // Build jobs can only navigate verified public GitHub Pages sites; avoid SSRF
   // through arbitrary homepage values returned by a repository API.
-  if (!deployedGithubPage(app.url)) return;
+  if (key === 'wishless') return;
+  if (!deployedGithubPage(app.url) && !(key === 'somniel' && app.url === 'https://somniel.com/')) return;
+  const target = new URL(app.url);
+  if (key === 'seneternal') target.searchParams.set('somnielPreview', 'tcg');
+  if (key === 'minternet') target.searchParams.set('somnielPreview', 'somniel');
+  const captureTarget = (dark) => { const url = new URL(target); url.searchParams.set('theme', dark ? 'dark' : 'light'); return url.toString(); };
   const deployment = await probeSite(app.url);
   if (!deployment.ok) console.warn('Homepage HEAD check unavailable for ' + app.repo + '; trying Chrome directly.');
   entry.siteStamp = deployment.siteStamp || '';
@@ -91,12 +96,12 @@ async function capture(app) {
   const lightName = key + '-' + version + '-light.png';
   const darkName = key + '-' + version + '-dark.png';
   const lightFile = join(dir, lightName), darkFile = join(dir, darkName);
-  if (!(await screenshot(app.url, lightFile, false))) {
+  if (!(await screenshot(captureTarget(false), lightFile, false))) {
     console.warn('Could not capture live site:', app.repo);
     return;
   }
   entry.modes.light = 'thumbnails/live/' + lightName;
-  if (await screenshot(app.url, darkFile, true)) {
+  if (await screenshot(captureTarget(true), darkFile, true)) {
     const contrast = await imageDifference(lightFile, darkFile);
     // Advertise a second mode only if the rendered application actually
     // changes visually; avoid a fake Dark button for one-theme-only sites.

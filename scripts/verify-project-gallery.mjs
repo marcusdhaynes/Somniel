@@ -10,7 +10,10 @@ const published = {
 const discovered = catalogFromRepos([
   published,
   { ...published, name: 'PrivateApp', private: true },
-  { ...published, name: 'Somniel' },
+  { ...published, name: 'Candlelight' },
+  { ...published, name: 'Sennet' },
+  { ...published, name: 'MarmaladePlayer' },
+  { ...published, name: 'somniel-holdings' },
   { ...published, name: 'inbox-reborn' },
   { ...published, name: 'Empty', size: 0 },
   { ...published, name: 'ArchivedApp', archived: true },
@@ -41,7 +44,7 @@ assert.ok(gallery.includes('aria-pressed') && gallery.includes('darkAvailable'),
   'Light/Dark controls must be accessible and displayed only for verified modes');
 assert.ok(!gallery.includes('Preview Unavailable') && gallery.includes('application placeholder'),
   'Every card must display a local branded image instead of a broken-preview error');
-assert.ok(gallery.includes('sources = [screenshot, staticScreenshot, remoteScreenshot]'),
+assert.ok(gallery.includes('defaultSources = [screenshot, staticScreenshot, remoteScreenshot]') && gallery.includes('[remoteScreenshot, screenshot, staticScreenshot]'),
   'Prefer local screenshot assets over slow third-party snapshot services');
 assert.ok(capture.includes('size < 1200'),
   'Accept small but valid captured app screenshots');
@@ -57,4 +60,8 @@ assert.ok(dreamhost.includes('schedule:') && dreamhost.includes('project_updates
   'Production preview refresh must run on a schedule');
 assert.ok(pages.includes('schedule:') && pages.includes('project_updates:'),
   'GitHub Pages preview refresh must run on a schedule');
+assert.ok(gallery.includes("useState<'light' | 'dark'>('dark')"));
+assert.ok(gallery.includes('Video Games') && gallery.includes('thumbnails/wishless.webp'));
+assert.ok(!gallery.includes('Captured Homepage'));
+assert.equal(catalogFromRepos([{ ...published, name: 'Somniel' }])[0].url, 'https://somniel.com/');
 console.log('PASS projects: new public apps, push-driven updates, distinct light/dark previews and refresh schedule.');

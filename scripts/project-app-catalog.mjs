@@ -1,7 +1,7 @@
 // Public, deployed GitHub Pages applications belonging to the Somniel account.
 // This intentionally excludes private repositories and does not require a browser token.
 const OWNER = 'marcusdhaynes';
-const EXCLUDED = new Set(['somniel','somniel-holdings','inbox-reborn']);
+const EXCLUDED = new Set(['somniel-holdings','inbox-reborn','candlelight','sennet','marmaladeplayer']);
 const REPO_NAME = /^[A-Za-z0-9_.-]+$/;
 export const slug = (name) => name.toLowerCase().replace(/[^a-z0-9-]/g, '-');
 export function safeHomepage(value, repoName) {
@@ -26,7 +26,7 @@ export function catalogFromRepos(repos) {
       repo: repo.name,
       name: repo.name.replace(/[-_]/g, ' '),
       description: repo.description || 'Explore this application.',
-      url: safeHomepage(repo.homepage, repo.name),
+      url: repo.name.toLowerCase() === 'somniel' ? 'https://somniel.com/' : repo.name.toLowerCase() === 'wishless' ? 'https://github.com/marcusdhaynes/Wishless' : safeHomepage(repo.homepage, repo.name),
       pushedAt: repo.pushed_at || '',
     })).sort((a,b) => a.name.localeCompare(b.name));
 }

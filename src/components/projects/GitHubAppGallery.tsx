@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Github, RefreshCw, Moon, Sun } from 'lucide-react';
-import { useTheme } from '../../context/ThemeContext';
+
 
 type App = {
   repo: string;
@@ -28,21 +28,24 @@ type ManifestApp = {
 type Manifest = { schema: number; apps: Record<string, ManifestApp> };
 
 const STARTER_APPS: App[] = [
+  { repo: 'Somniel', name: 'Somniel', description: 'Somniel Holdings and its application ecosystem.', url: 'https://somniel.com/' },
+  { repo: 'Wishless', name: 'Wishless', description: 'A fantasy adventure video game.', url: 'https://github.com/marcusdhaynes/Wishless', thumbnail: 'thumbnails/wishless.webp' },
+  { repo: 'PluTrade', name: 'PluTrade', description: 'Trading charts, paper trading, orders, and journal.', url: 'https://marcusdhaynes.github.io/PluTrade/' },
+  { repo: 'Seneternal', name: 'Seneternal', description: 'Tabletop and trading card games.', url: 'https://marcusdhaynes.github.io/Seneternal/' },
+  { repo: 'Minternet', name: 'Minternet', description: 'A lightweight web browser.', url: 'https://marcusdhaynes.github.io/Minternet/' },
+  { repo: 'Marmaladeum', name: 'Marmaladeum', description: 'Watch movies together.', url: 'https://marcusdhaynes.github.io/Marmaladeum/' },
   { repo: 'Calliopen', name: 'Calliopen', description: 'Creative application workspace.', url: 'https://marcusdhaynes.github.io/Calliopen/' },
   { repo: 'Calypso', name: 'Calypso', description: 'Workspace for teams, agents, projects, and automation.', url: 'https://marcusdhaynes.github.io/Calypso/' },
-  { repo: 'Candlelight', name: 'Candlelight', description: 'Trading charts, paper trading, orders, and journal.', url: 'https://marcusdhaynes.github.io/Candlelight/' },
   { repo: 'ChatGPTBackup', name: 'ChatGPT Backup', description: 'ChatGPT backup application.', url: 'https://marcusdhaynes.github.io/ChatGPTBackup/' },
   { repo: 'Deltos', name: 'Deltos', description: 'Email triage and organization.', url: 'https://marcusdhaynes.github.io/Deltos/', thumbnail: 'thumbnails/deltos.png' },
-  { repo: 'MarmaladePlayer', name: 'Marmalade Player', description: 'Video playback application.', url: 'https://marcusdhaynes.github.io/MarmaladePlayer/' },
   { repo: 'Pheme', name: 'PHEME', description: 'Digital newspaper and news platform.', url: 'https://marcusdhaynes.github.io/Pheme/' },
   { repo: 'ProSeU', name: 'ProSeU', description: 'Legal education and curriculum platform.', url: 'https://marcusdhaynes.github.io/ProSeU/' },
-  { repo: 'Sennet', name: 'Sennet', description: 'Web application.', url: 'https://marcusdhaynes.github.io/Sennet/', thumbnail: 'thumbnails/sennet.png' },
   { repo: 'Starborn', name: 'Starborn', description: 'Interactive entertainment application.', url: 'https://marcusdhaynes.github.io/Starborn/', thumbnail: 'thumbnails/starborn.png' },
   { repo: 'Subversion', name: 'Subversion', description: 'Web application.', url: 'https://marcusdhaynes.github.io/Subversion/' },
 ];
 // Public, deployed apps only: never expose private repositories or retired products.
-const EXCLUDED_REPOS = new Set(['inbox-reborn', 'somniel', 'somniel-holdings']);
-const CACHE_KEY = 'somniel-public-app-catalog-v2';
+const EXCLUDED_REPOS = new Set(['inbox-reborn', 'somniel-holdings', 'candlelight', 'sennet', 'marmaladeplayer']);
+const CACHE_KEY = 'somniel-public-app-catalog-v3';
 const POLL_INTERVAL = 90_000;
 const safeRepo = (name: string) => /^[A-Za-z0-9_.-]+$/.test(name);
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9-]/g, '-');
@@ -69,6 +72,13 @@ function cacheApps(apps: App[]) {
   try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ time: Date.now(), apps })); }
   catch { /* Private browsing still works. */ }
 }
+function previewTarget(app: App, mode: 'light' | 'dark') {
+  const url = new URL(app.url);
+  if (app.repo.toLowerCase() === 'seneternal') url.searchParams.set('somnielPreview', 'tcg');
+  if (app.repo.toLowerCase() === 'minternet') url.searchParams.set('somnielPreview', 'somniel');
+  url.searchParams.set('theme', mode);
+  return url.toString();
+}
 function previewUrl(site: string, version: string, refresh: number, width = 480) {
   const target = new URL(site);
   // A changed GitHub push produces a fresh remote capture URL, not the stale
@@ -87,8 +97,7 @@ function elapsed(iso?: string) {
 }
 
 const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) => {
-  const { theme } = useTheme();
-  const [mode, setMode] = useState<'light' | 'dark'>(() => theme === 'dark' ? 'dark' : 'light');
+  const [mode, setMode] = useState<'light' | 'dark'>('dark');
   const [fallback, setFallback] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const [imageReady, setImageReady] = useState(false);
@@ -98,13 +107,15 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
   // thumbnail. Keep displaying it while the next app deployment is captured.
   const fresh = !!captured && (!pushVersion || captured.pushedAt === pushVersion);
   const darkAvailable = !!captured?.modes.dark && !!captured?.modes.light;
-  const shownMode = mode === 'dark' && darkAvailable ? 'dark' : 'light';
+  const shownMode = mode === 'dark' && (darkAvailable || !captured?.modes.light) ? 'dark' : 'light';
   const capturedPath = captured?.modes[shownMode];
   const screenshot = capturedPath && safePath(capturedPath) ?
     import.meta.env.BASE_URL + capturedPath : undefined;
   const staticScreenshot = app.thumbnail ? import.meta.env.BASE_URL + app.thumbnail : undefined;
-  const remoteScreenshot = previewUrl(app.url, pushVersion, refresh);
-  const sources = [screenshot, staticScreenshot, remoteScreenshot].filter((x): x is string => !!x);
+  const artwork = app.repo.toLowerCase() === 'wishless';
+  const remoteScreenshot = previewUrl(previewTarget(app, shownMode), pushVersion, refresh);
+  const defaultSources = [screenshot, staticScreenshot, remoteScreenshot];
+  const sources = (artwork ? [staticScreenshot && staticScreenshot + (refresh ? '?refresh=' + refresh : '')] : refresh ? [remoteScreenshot, screenshot, staticScreenshot] : defaultSources).filter((x): x is string => !!x);
   const source = sources[fallback];
   // Always retain an image, even if the website has never rendered a usable
   // screenshot. This is a branded fallback, not a false live-site capture.
@@ -132,15 +143,12 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
   };
   const captureError = () => {
     setImageReady(false);
-    if (shownMode === 'dark' && screenshot && fallback === 0) {
-      setMode('light'); setFallback(0); return;
-    }
     if (fallback + 1 < sources.length) setFallback(level => level + 1);
     else setFailed(true);
   };
   const refreshImage = () => {
     setFallback(0); setFailed(false); setImageReady(false);
-    setMode('light'); setRefresh(Date.now());
+    setRefresh(Date.now());
   };
   return (
     <article className="project-preview-card group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface/70 shadow-sm transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-lg">
@@ -155,7 +163,7 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
               key={failed || !source ? 'placeholder-' + app.repo : source}
               alt={failed || !source ? app.name + ' application placeholder' :
                 app.name + ' ' + shownMode + ' homepage preview'}
-              className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+              className={'h-full w-full transition-transform duration-300 group-hover:scale-[1.02] ' + (artwork ? 'object-contain bg-[#281d18]' : 'object-cover object-top')}
               width="480" height="300" loading="eager" decoding="async"
               fetchPriority="high"
               onLoad={() => setImageReady(true)}
@@ -177,12 +185,7 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
             </button>
           </div>
         )}
-        <span className="absolute bottom-2 left-2 rounded-full border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] font-semibold text-white">
-          {failed || !source ? 'Application' :
-            screenshot && fallback === 0 ? 'Captured Homepage' :
-            staticScreenshot && source === staticScreenshot ? 'App Screenshot' : 'Live Site Preview'}
-        </span>
-        {captured && !fresh && (
+        {captured && !fresh && !refresh && (
           <span className="absolute bottom-2 right-2 rounded-full bg-accent px-2 py-1 text-[9px] font-semibold text-bg">
             Updating Preview
           </span>
@@ -203,9 +206,9 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
             <Github className="h-4 w-4" aria-hidden="true"/>
           </a>
           <button type="button" onClick={refreshImage}
-            aria-label={'Refresh ' + app.name + ' live screenshot'} title="Refresh Homepage Screenshot"
+            aria-label={'Refresh ' + app.name + ' live screenshot'} title="Refresh Preview"
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-fg transition-colors hover:border-accent hover:text-accent">
-            <RefreshCw className="h-4 w-4" aria-hidden="true"/>
+            <RefreshCw className={'h-4 w-4 ' + (refresh && !imageReady && !failed ? 'animate-spin' : '')} aria-hidden="true"/>
           </button>
         </div>
       </div>
@@ -255,7 +258,7 @@ const GitHubAppGallery: React.FC = () => {
             combined.set(key, {
               ...prior, repo: item.repo, name: prior?.name || item.name || item.repo,
               description: prior?.description || item.description || 'Explore this application.',
-              url: item.url || prior?.url || '', pushedAt: item.pushedAt
+              url: key === 'somniel' || key === 'wishless' ? prior!.url : item.url || prior?.url || '', pushedAt: item.pushedAt
             });
           }
           setCaptures(nextCaptures);
@@ -273,7 +276,7 @@ const GitHubAppGallery: React.FC = () => {
           combined.set(key, {
             repo: repo.name, name: prior?.name || repo.name.replace(/[_-]/g, ' '),
             description: prior?.description || repo.description || 'Explore this application.',
-            url: homepage, thumbnail: prior?.thumbnail,
+            url: key === 'somniel' || key === 'wishless' ? prior!.url : homepage, thumbnail: prior?.thumbnail,
             pushedAt: repo.pushed_at || prior?.pushedAt
           });
         }
@@ -317,7 +320,7 @@ const GitHubAppGallery: React.FC = () => {
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-muted">
-            {apps.length} Applications
+            {apps.filter(app => app.repo.toLowerCase() !== 'wishless').length} Applications
           </span>
           <button type="button" title="Check For New Apps" aria-label="Check For New Applications"
             onClick={() => void refreshCatalog(true)}
@@ -330,8 +333,14 @@ const GitHubAppGallery: React.FC = () => {
         {syncedAt ? 'Application catalog updated ' + new Date(syncedAt).toLocaleTimeString() : 'Loading application catalog'}
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {apps.map(app => <AppCard key={app.repo} app={app} captured={captures[slug(app.repo)]}/>)}
+        {apps.filter(app => app.repo.toLowerCase() !== 'wishless').map(app => <AppCard key={app.repo} app={app} captured={captures[slug(app.repo)]}/>)}
       </div>
+      <section aria-labelledby="video-games-heading" className="mt-10 border-t border-border pt-8">
+        <h2 id="video-games-heading" className="mb-5 font-serif text-2xl font-bold tracking-tight text-fg sm:text-3xl">Video Games</h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {apps.filter(app => app.repo.toLowerCase() === 'wishless').map(app => <AppCard key={app.repo} app={app}/>)}
+        </div>
+      </section>
     </section>
   );
 };
