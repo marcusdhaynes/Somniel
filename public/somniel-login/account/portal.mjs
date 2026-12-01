@@ -1,5 +1,7 @@
 import {mountSomnielLogin,applyProviderAvailability} from '../v1/panel.mjs';
 import {SomnielIdentity,oauthURL} from '../v1/identity.mjs';
+import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=13';
+if(!relayIrisOAuth()){
 const $=id=>document.getElementById(id);
 const root=$('login'),member=$('member');
 mountSomnielLogin(root,{stage:$('stage')});
@@ -23,3 +25,5 @@ $('logout').onclick=()=>run(()=>logout(false));$('globalLogout').onclick=()=>{if
 screen('login');
 run(async()=>{const url=new URL(location.href),code=url.searchParams.get('code'),p=pending();if(code||url.searchParams.has('error')||url.hash){history.replaceState(null,'',url.pathname);if(code&&p?.verifier)await account.exchangeCode(code,p.verifier);else if(code||url.searchParams.has('error'))throw Error('Sign-in could not be completed. Please try again.');}else await account.restore();if(account.signedIn)await signedIn();});
 account.providers().then(p=>{enabled=p;availability();}).catch(()=>{});
+
+}
