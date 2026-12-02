@@ -8,8 +8,9 @@ export function relayMarmaladeOAuth(win=window){
  const h=new URLSearchParams(url.hash.slice(1));
  if(h.get('marmalade_oauth')==='1'){
   const m={origin:h.get('origin'),nonce:h.get('nonce'),started:Date.now()};
+  m.sameTab=h.get('mode')==='same-tab';
   const provider=h.get('provider'),challenge=h.get('challenge');
-  try{if(!valid(m)||!win.opener||!/^[-A-Za-z0-9_]{43}$/.test(challenge||''))throw Error('Invalid sign-in request');
+  try{if(!valid(m)||(!m.sameTab&&!win.opener)||!/^[-A-Za-z0-9_]{43}$/.test(challenge||''))throw Error('Invalid sign-in request');
    const target=oauthURL(provider,CALLBACK,challenge);win.sessionStorage.setItem(KEY,JSON.stringify(m));
    win.history.replaceState(null,'',url.pathname);win.location.replace(target);
   }catch(e){win.document.body.textContent='Unable to start Marmaladeum sign-in. Close this window and try again.';}
@@ -21,6 +22,7 @@ export function relayMarmaladeOAuth(win=window){
  if(!code&&!error)return false;
  win.sessionStorage.removeItem(KEY);win.history.replaceState(null,'',url.pathname);
  const packet={type:'marmalade-oauth-result',nonce:m.nonce,code:!error&&code&&code.length<=2048?code:null,error:!!error||!code||code.length>2048};
+ if(m.sameTab){const dest=new URL(m.origin==='https://marcusdhaynes.github.io'?'/MarmaladePlayer/':'/',m.origin);dest.searchParams.set('marmalade_oauth',m.nonce);if(packet.code)dest.searchParams.set('code',packet.code);else dest.searchParams.set('error','oauth_failed');win.location.replace(dest.href);return true;}
  try{win.opener?.postMessage(packet,m.origin)}catch{}
  if(m.origin===url.origin&&typeof win.BroadcastChannel==='function'){const c=new win.BroadcastChannel('marmalade.oauth.'+m.nonce);c.postMessage(packet);win.setTimeout(()=>c.close(),1000)}
  win.document.body.textContent='Returning to Marmaladeum…';win.setTimeout(()=>win.close(),1200);
