@@ -1,0 +1,28 @@
+import {oauthURL} from '../v1/identity.mjs';
+const CALLBACK='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
+const KEY='marmalade.oauth.relay.v1';
+const allowed=new Set(['https://marmaladeum.com','https://www.marmaladeum.com','https://marcusdhaynes.github.io']);
+const valid=m=>m&&allowed.has(m.origin)&&/^[A-Za-z0-9_-]{32}$/.test(m.nonce)&&Number.isFinite(m.started)&&Date.now()-m.started>=0&&Date.now()-m.started<600000;
+export function relayMarmaladeOAuth(win=window){
+ const url=new URL(win.location.href);if(url.origin+url.pathname!==CALLBACK)return false;
+ const h=new URLSearchParams(url.hash.slice(1));
+ if(h.get('marmalade_oauth')==='1'){
+  const m={origin:h.get('origin'),nonce:h.get('nonce'),started:Date.now()};
+  const provider=h.get('provider'),challenge=h.get('challenge');
+  try{if(!valid(m)||!win.opener||!/^[-A-Za-z0-9_]{43}$/.test(challenge||''))throw Error('Invalid sign-in request');
+   const target=oauthURL(provider,CALLBACK,challenge);win.sessionStorage.setItem(KEY,JSON.stringify(m));
+   win.history.replaceState(null,'',url.pathname);win.location.replace(target);
+  }catch(e){win.document.body.textContent='Unable to start Marmaladeum sign-in. Close this window and try again.';}
+  return true;
+ }
+ let m;try{m=JSON.parse(win.sessionStorage.getItem(KEY)||'null')}catch{}
+ if(!valid(m))return false;
+ const code=url.searchParams.get('code'),error=url.searchParams.has('error')||h.has('error');
+ if(!code&&!error)return false;
+ win.sessionStorage.removeItem(KEY);win.history.replaceState(null,'',url.pathname);
+ const packet={type:'marmalade-oauth-result',nonce:m.nonce,code:!error&&code&&code.length<=2048?code:null,error:!!error||!code||code.length>2048};
+ try{win.opener?.postMessage(packet,m.origin)}catch{}
+ if(m.origin===url.origin&&typeof win.BroadcastChannel==='function'){const c=new win.BroadcastChannel('marmalade.oauth.'+m.nonce);c.postMessage(packet);win.setTimeout(()=>c.close(),1000)}
+ win.document.body.textContent='Returning to Marmaladeum…';win.setTimeout(()=>win.close(),1200);
+ return true;
+}

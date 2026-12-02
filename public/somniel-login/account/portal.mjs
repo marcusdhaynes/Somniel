@@ -1,7 +1,8 @@
 import {mountSomnielLogin,applyProviderAvailability} from '../v1/panel.mjs';
 import {SomnielIdentity,oauthURL} from '../v1/identity.mjs';
 import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
-if(!relayIrisOAuth()){
+import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=1';
+if(!relayMarmaladeOAuth()&&!relayIrisOAuth()){
 const $=id=>document.getElementById(id);
 const root=$('login'),member=$('member');
 mountSomnielLogin(root,{stage:$('stage')});
