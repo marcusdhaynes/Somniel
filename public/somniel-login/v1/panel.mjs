@@ -9,6 +9,7 @@ export function mountSomnielLogin(root,{appName='your workspace',stage=null,comp
  if(!(root instanceof Element))throw new TypeError('Login mount element required');
  root.setAttribute('data-somniel-login','v1');root.toggleAttribute('data-somniel-theme',theme!=='original');root.toggleAttribute('data-somniel-compact',compact);root.innerHTML=TEMPLATE;
  root.querySelector('#authSubtitle').textContent='Sign in with your Somniel account to continue.';
+ const manage=document.createElement('a');manage.href='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';manage.target='_blank';manage.rel='noopener noreferrer';manage.textContent='Manage Somniel Account';manage.style.cssText='display:block;text-align:center;color:var(--sl-muted);font-size:11px;margin-top:6px';root.append(manage);
  if(!document.getElementById('somniel-login-v1-style')){const style=document.createElement('style');style.id='somniel-login-v1-style';style.textContent=CSS+ADAPTIVE_CSS;document.head.append(style);}
  if(stage instanceof Element){stage.setAttribute('data-somniel-login-stage','');if(!stage.querySelector('.sl-ribbon-art'))stage.insertAdjacentHTML('afterbegin',ART);}
  return Object.freeze({root,providers:PROVIDERS,elements:Object.fromEntries([...root.querySelectorAll('[id]')].map(e=>[e.id,e]))});
