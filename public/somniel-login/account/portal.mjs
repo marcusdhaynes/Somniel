@@ -1,6 +1,6 @@
 import {mountSomnielLogin,applyProviderAvailability} from '../v1/panel.mjs';
 import {SomnielIdentity,oauthURL} from '../v1/identity.mjs';
-import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=13';
+import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
 if(!relayIrisOAuth()){
 const $=id=>document.getElementById(id);
 const root=$('login'),member=$('member');
