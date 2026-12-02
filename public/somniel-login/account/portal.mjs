@@ -2,7 +2,7 @@ import {mountSomnielLogin,applyProviderAvailability} from '../v1/panel.mjs';
 import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY} from '../v1/identity.mjs';
 import {mountAccountManager,readUsername} from '../v1/account-manager.mjs?v=20261202-username1';
 import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
-import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=2';
+import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=3';
 import {relaySeneternalOAuth} from './seneternal-oauth-relay.mjs?v=1';
 if(!relaySeneternalOAuth()&&!relayMarmaladeOAuth()&&!relayIrisOAuth()){
 const $=id=>document.getElementById(id);

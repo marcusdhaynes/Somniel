@@ -1,6 +1,16 @@
 import {oauthURL} from '../v1/identity.mjs';
 const CALLBACK='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
 const KEY='marmalade.oauth.relay.v1';
+const providerHosts={google:['accounts.google.com'],apple:['appleid.apple.com'],azure:['login.microsoftonline.com'],github:['github.com'],facebook:['www.facebook.com','facebook.com'],twitter:['twitter.com','x.com','api.twitter.com'],linkedin_oidc:['www.linkedin.com'],discord:['discord.com'],twitch:['id.twitch.tv']};
+function checkedLinkTarget(raw,provider){
+ const u=new URL(raw);
+ if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash)throw Error('Invalid link target');
+ if(u.origin==='https://tbrqqjrzknhdnwcpkqro.supabase.co'&&u.pathname==='/auth/v1/authorize')return u.href;
+ if(!providerHosts[provider]?.includes(u.hostname))throw Error('Unsupported link target');
+ const redirect=u.searchParams.get('redirect_uri');
+ if(redirect!=='https://tbrqqjrzknhdnwcpkqro.supabase.co/auth/v1/callback')throw Error('Invalid provider callback');
+ return u.href;
+}
 const allowed=new Set(['https://marmaladeum.com','https://www.marmaladeum.com','https://marcusdhaynes.github.io']);
 const valid=m=>m&&allowed.has(m.origin)&&/^[A-Za-z0-9_-]{32}$/.test(m.nonce)&&Number.isFinite(m.started)&&Date.now()-m.started>=0&&Date.now()-m.started<600000;
 export function relayMarmaladeOAuth(win=window){
@@ -11,7 +21,7 @@ export function relayMarmaladeOAuth(win=window){
   m.sameTab=h.get('mode')==='same-tab';
   const provider=h.get('provider'),challenge=h.get('challenge');
   try{if(!valid(m)||(!m.sameTab&&!win.opener)||!/^[-A-Za-z0-9_]{43}$/.test(challenge||''))throw Error('Invalid sign-in request');
-   const target=oauthURL(provider,CALLBACK,challenge);win.sessionStorage.setItem(KEY,JSON.stringify(m));
+   const target=h.get('link')==='1'?checkedLinkTarget(h.get('target'),provider):oauthURL(provider,CALLBACK,challenge);win.sessionStorage.setItem(KEY,JSON.stringify(m));
    win.history.replaceState(null,'',url.pathname);win.location.replace(target);
   }catch(e){win.document.body.textContent='Unable to start Marmaladeum sign-in. Close this window and try again.';}
   return true;
