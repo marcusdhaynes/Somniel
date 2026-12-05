@@ -89,6 +89,22 @@ jobs:
 
       - name: Record production transfer sizes
         run: node scripts/report-bundle.mjs
+      # Mnemosyne (Dec 5, 2026): somniel.com/mnemosyne must always carry the
+      # latest Mnemosyne GitHub build — the same build its own CI publishes to
+      # GitHub Pages, including the staged OCR/vision vendor assets. The copy
+      # under public/mnemosyne/ (shell, privacy, terms) stays as the fallback;
+      # this step overlays the fresh build on top of it in dist/.
+      - name: Stage latest Mnemosyne build into dist/mnemosyne
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/marcusdhaynes/Mnemosyne.git /tmp/mnemosyne-src
+          cd /tmp/mnemosyne-src
+          node tools/stage-ocr.mjs
+          node tools/stage-vision.mjs
+          GITHUB_SHA="$(git rev-parse HEAD)" BUILD_CHANNEL=beta node tools/stamp-build.mjs
+          mkdir -p "$GITHUB_WORKSPACE/dist/mnemosyne"
+          cp -r web/. "$GITHUB_WORKSPACE/dist/mnemosyne/"          
 
       # NOTE (Oct 31, 2026): deploys with rsync over SSH using a dedicated
       # deploy key (DREAMHOST_SSH_KEY secret). Password-based SSH hung on
