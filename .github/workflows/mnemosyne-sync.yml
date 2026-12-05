@@ -1,0 +1,80 @@
+name: Sync Mnemosyne to somniel.com
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: mnemosyne-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out Somniel (for the Mnemosyne privacy and terms pages)
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the latest Mnemosyne from GitHub
+        id: build
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/marcusdhaynes/Mnemosyne.git /tmp/mnemosyne-src
+          cd /tmp/mnemosyne-src
+          node tools/stage-ocr.mjs
+          node tools/stage-vision.mjs
+          SHA="$(git rev-parse HEAD)"
+          GITHUB_SHA="$SHA" BUILD_CHANNEL=beta node tools/stamp-build.mjs
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          mkdir -p /tmp/mnemosyne-dist
+          cp -r web/. /tmp/mnemosyne-dist/
+          cp -r "$GITHUB_WORKSPACE/public/mnemosyne/privacy" /tmp/mnemosyne-dist/privacy
+          cp -r "$GITHUB_WORKSPACE/public/mnemosyne/terms" /tmp/mnemosyne-dist/terms
+
+      - name: Skip upload if somniel.com already serves this build
+        id: check
+        run: |
+          set -euo pipefail
+          LIVE="$(curl -sL --max-time 25 https://somniel.com/mnemosyne/build-info.js || true)"
+          if echo "$LIVE" | grep -q "${{ steps.build.outputs.sha }}"; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+            echo "somniel.com already serves this Mnemosyne build"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload Mnemosyne to somniel.com
+        if: steps.check.outputs.current != 'true'
+        env:
+          SSH_KEY: ${{ secrets.DREAMHOST_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          rsync -avz \
+            -e "ssh -i ~/.ssh/deploy_key -p 22 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" \
+            /tmp/mnemosyne-dist/ \
+            "${{ secrets.DREAMHOST_SFTP_USER }}@${{ secrets.DREAMHOST_SFTP_HOST }}:/home/marcusdhaynes/somniel.com/mnemosyne/"
+
+      - name: Verify somniel.com serves this exact build
+        if: steps.check.outputs.current != 'true'
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            LIVE="$(curl -sL --max-time 25 https://somniel.com/mnemosyne/build-info.js || true)"
+            if echo "$LIVE" | grep -q "${{ steps.build.outputs.sha }}"; then
+              echo "Verified: somniel.com/mnemosyne serves the latest Mnemosyne build"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::somniel.com/mnemosyne does not serve the latest Mnemosyne build after upload"
+          exit 1
