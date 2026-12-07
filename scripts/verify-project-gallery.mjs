@@ -76,6 +76,8 @@ assert.equal(watch[0].repo, 'MarmaladePlayer');
 assert.equal(watch[0].name, 'Marmaladeum');
 assert.equal(canonicalAppUrl('Marmaladeum', 'https://marcusdhaynes.github.io/Marmaladeum/'), watch[0].url);
 const mirror = 'https://marcusdhaynes.github.io/PluTrade/';
+assert.equal(canonicalAppUrl('Calliopen', 'https://marcusdhaynes.github.io/Calliopen/'), 'https://calliopen.com/');
+assert.equal(canonicalAppUrl('Seneternal', 'https://marcusdhaynes.github.io/Seneternal/'), 'https://seneternal.com/');
 assert.equal(canonicalAppUrl('PLUTRADE', mirror), 'https://plutrade.com/');
 assert.equal(canonicalAppUrl('NewApp', discovered[0].url), discovered[0].url);
 assert.equal(catalogFromRepos([{ ...published, name: 'PluTrade', homepage: mirror }])[0].url, 'https://plutrade.com/');

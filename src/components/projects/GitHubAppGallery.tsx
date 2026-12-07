@@ -32,10 +32,10 @@ const STARTER_APPS: App[] = [
   { repo: 'Somniel', name: 'Somniel', description: 'Somniel Holdings and its application ecosystem.', url: 'https://somniel.com/' },
   { repo: 'Wishless', name: 'Wishless', description: 'A fantasy adventure video game.', url: 'https://github.com/marcusdhaynes/Wishless', thumbnail: 'thumbnails/wishless-original-06673c18.webp' },
   { repo: 'PluTrade', name: 'PluTrade', description: 'Trading charts, paper trading, orders, and journal.', url: 'https://plutrade.com/' },
-  { repo: 'Seneternal', name: 'Seneternal', description: 'Tabletop and trading card games.', url: 'https://marcusdhaynes.github.io/Seneternal/' },
+  { repo: 'Seneternal', name: 'Seneternal', description: 'Tabletop and trading card games.', url: 'https://seneternal.com/' },
   { repo: 'Minternet', name: 'Minternet', description: 'A lightweight web browser.', url: 'https://marcusdhaynes.github.io/Minternet/' },
   { repo: 'MarmaladePlayer', name: 'Marmaladeum', description: 'Watch movies together.', url: 'https://marmaladeum.com/' },
-  { repo: 'Calliopen', name: 'Calliopen', description: 'Creative application workspace.', url: 'https://marcusdhaynes.github.io/Calliopen/' },
+  { repo: 'Calliopen', name: 'Calliopen', description: 'Creative application workspace.', url: 'https://calliopen.com/' },
   { repo: 'Calypso', name: 'Calypso', description: 'Workspace for teams, agents, projects, and automation.', url: 'https://marcusdhaynes.github.io/Calypso/' },
   { repo: 'ChatGPTBackup', name: 'ChatGPT Backup', description: 'ChatGPT backup application.', url: 'https://marcusdhaynes.github.io/ChatGPTBackup/' },
   { repo: 'Deltos', name: 'Deltos', description: 'Email triage and organization.', url: 'https://marcusdhaynes.github.io/Deltos/', thumbnail: 'thumbnails/deltos.png' },
@@ -46,7 +46,7 @@ const STARTER_APPS: App[] = [
 ];
 // Public, deployed apps only: never expose private repositories or retired products.
 const EXCLUDED_REPOS = new Set(['inbox-reborn', 'somniel-holdings', 'candlelight', 'sennet']);
-const CACHE_KEY = 'somniel-public-app-catalog-v5';
+const CACHE_KEY = 'somniel-public-app-catalog-v6';
 const POLL_INTERVAL = 90_000;
 const safeRepo = (name: string) => /^[A-Za-z0-9_.-]+$/.test(name);
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9-]/g, '-');
