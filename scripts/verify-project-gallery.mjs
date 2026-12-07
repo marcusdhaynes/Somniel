@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { catalogFromRepos, catalogSignature, safeHomepage } from './project-app-catalog.mjs';
 
+import { canonicalAppUrl } from '../src/data/appOrigins.mjs';
+
 const published = {
   name: 'NewApp', has_pages: true, private: false, archived: false,
   fork: false, size: 125, homepage: '', description: 'A new public app',
@@ -13,7 +15,7 @@ const discovered = catalogFromRepos([
   { ...published, name: 'PrivateApp', private: true },
   { ...published, name: 'Candlelight' },
   { ...published, name: 'Sennet' },
-  { ...published, name: 'MarmaladePlayer' },
+  { ...published, name: 'Marmaladeum' },
   { ...published, name: 'somniel-holdings' },
   { ...published, name: 'inbox-reborn' },
   { ...published, name: 'Empty', size: 0 },
@@ -68,4 +70,15 @@ assert.equal(createHash('sha256').update(readFileSync('public/thumbnails/wishles
 assert.ok(gallery.includes('aspect-[1536/1104]') && gallery.includes('nativeDark'));
 assert.ok(capture.includes('meanLuminance'), 'Calliopen dark mode must be verified visually');
 assert.equal(catalogFromRepos([{ ...published, name: 'Somniel' }])[0].url, 'https://somniel.com/');
+const watch = catalogFromRepos([{ ...published, name: 'MarmaladePlayer' }, { ...published, name: 'Marmaladeum' }]);
+assert.equal(watch.length, 1);
+assert.equal(watch[0].repo, 'MarmaladePlayer');
+assert.equal(watch[0].name, 'Marmaladeum');
+assert.equal(canonicalAppUrl('Marmaladeum', 'https://marcusdhaynes.github.io/Marmaladeum/'), watch[0].url);
+const mirror = 'https://marcusdhaynes.github.io/PluTrade/';
+assert.equal(canonicalAppUrl('PLUTRADE', mirror), 'https://plutrade.com/');
+assert.equal(canonicalAppUrl('NewApp', discovered[0].url), discovered[0].url);
+assert.equal(catalogFromRepos([{ ...published, name: 'PluTrade', homepage: mirror }])[0].url, 'https://plutrade.com/');
+assert.equal(gallery.match(/url: canonicalAppUrl\(key,/g)?.length, 2,
+  'Neither catalog manifest nor GitHub metadata can override a verified production origin');
 console.log('PASS projects: new public apps, push-driven updates, distinct light/dark previews and refresh schedule.');

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Github, RefreshCw, Moon, Sun } from 'lucide-react';
+import { canonicalAppName, canonicalAppRepo, canonicalAppUrl } from '../../data/appOrigins.mjs';
 
 
 type App = {
@@ -30,10 +31,10 @@ type Manifest = { schema: number; apps: Record<string, ManifestApp> };
 const STARTER_APPS: App[] = [
   { repo: 'Somniel', name: 'Somniel', description: 'Somniel Holdings and its application ecosystem.', url: 'https://somniel.com/' },
   { repo: 'Wishless', name: 'Wishless', description: 'A fantasy adventure video game.', url: 'https://github.com/marcusdhaynes/Wishless', thumbnail: 'thumbnails/wishless-original-06673c18.webp' },
-  { repo: 'PluTrade', name: 'PluTrade', description: 'Trading charts, paper trading, orders, and journal.', url: 'https://marcusdhaynes.github.io/PluTrade/' },
+  { repo: 'PluTrade', name: 'PluTrade', description: 'Trading charts, paper trading, orders, and journal.', url: 'https://plutrade.com/' },
   { repo: 'Seneternal', name: 'Seneternal', description: 'Tabletop and trading card games.', url: 'https://marcusdhaynes.github.io/Seneternal/' },
   { repo: 'Minternet', name: 'Minternet', description: 'A lightweight web browser.', url: 'https://marcusdhaynes.github.io/Minternet/' },
-  { repo: 'Marmaladeum', name: 'Marmaladeum', description: 'Watch movies together.', url: 'https://marcusdhaynes.github.io/Marmaladeum/' },
+  { repo: 'MarmaladePlayer', name: 'Marmaladeum', description: 'Watch movies together.', url: 'https://marmaladeum.com/' },
   { repo: 'Calliopen', name: 'Calliopen', description: 'Creative application workspace.', url: 'https://marcusdhaynes.github.io/Calliopen/' },
   { repo: 'Calypso', name: 'Calypso', description: 'Workspace for teams, agents, projects, and automation.', url: 'https://marcusdhaynes.github.io/Calypso/' },
   { repo: 'ChatGPTBackup', name: 'ChatGPT Backup', description: 'ChatGPT backup application.', url: 'https://marcusdhaynes.github.io/ChatGPTBackup/' },
@@ -44,8 +45,8 @@ const STARTER_APPS: App[] = [
   { repo: 'Subversion', name: 'Subversion', description: 'Web application.', url: 'https://marcusdhaynes.github.io/Subversion/' },
 ];
 // Public, deployed apps only: never expose private repositories or retired products.
-const EXCLUDED_REPOS = new Set(['inbox-reborn', 'somniel-holdings', 'candlelight', 'sennet', 'marmaladeplayer']);
-const CACHE_KEY = 'somniel-public-app-catalog-v4';
+const EXCLUDED_REPOS = new Set(['inbox-reborn', 'somniel-holdings', 'candlelight', 'sennet']);
+const CACHE_KEY = 'somniel-public-app-catalog-v5';
 const POLL_INTERVAL = 90_000;
 const safeRepo = (name: string) => /^[A-Za-z0-9_.-]+$/.test(name);
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9-]/g, '-');
@@ -252,14 +253,15 @@ const GitHubAppGallery: React.FC = () => {
               !safeWebsite(item.url) || slug(item.repo) !== id) continue;
             const light = safePath(item.modes?.light) ? item.modes?.light : undefined;
             const dark = safePath(item.modes?.dark) ? item.modes?.dark : undefined;
-            if (light) nextCaptures[id] = { pushedAt: item.pushedAt || '',
+            if (light && canonicalAppRepo(item.repo) === item.repo) nextCaptures[id] = { pushedAt: item.pushedAt || '',
               capturedAt: item.capturedAt, modes: { light, dark } };
-            const key = item.repo.toLowerCase();
+            const repo = canonicalAppRepo(item.repo);
+            const key = repo.toLowerCase();
             const prior = combined.get(key);
             combined.set(key, {
-              ...prior, repo: item.repo, name: prior?.name || item.name || item.repo,
+              ...prior, repo, name: canonicalAppName(repo, prior?.name || item.name || repo),
               description: prior?.description || item.description || 'Explore this application.',
-              url: key === 'somniel' || key === 'wishless' ? prior!.url : item.url || prior?.url || '', pushedAt: item.pushedAt
+              url: canonicalAppUrl(key, key === 'somniel' || key === 'wishless' ? prior!.url : item.url || prior?.url || ''), pushedAt: item.pushedAt
             });
           }
           setCaptures(nextCaptures);
@@ -270,14 +272,14 @@ const GitHubAppGallery: React.FC = () => {
           if (!repo?.has_pages || repo.archived || repo.fork || repo.private ||
             repo.size <= 0 || !safeRepo(repo.name)) continue;
           const key = repo.name.toLowerCase();
-          if (EXCLUDED_REPOS.has(key)) continue;
+          if (EXCLUDED_REPOS.has(key) || canonicalAppRepo(repo.name) !== repo.name) continue;
           const prior = combined.get(key);
           const fallback = 'https://marcusdhaynes.github.io/' + encodeURIComponent(repo.name) + '/';
           const homepage = safeWebsite(repo.homepage) ? repo.homepage : fallback;
           combined.set(key, {
             repo: repo.name, name: prior?.name || repo.name.replace(/[_-]/g, ' '),
             description: prior?.description || repo.description || 'Explore this application.',
-            url: key === 'somniel' || key === 'wishless' ? prior!.url : homepage, thumbnail: prior?.thumbnail,
+            url: canonicalAppUrl(key, key === 'somniel' || key === 'wishless' ? prior!.url : homepage), thumbnail: prior?.thumbnail,
             pushedAt: repo.pushed_at || prior?.pushedAt
           });
         }

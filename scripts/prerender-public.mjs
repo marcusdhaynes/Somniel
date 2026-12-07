@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { canonicalAppName, canonicalAppRepo, canonicalAppUrl } from '../src/data/appOrigins.mjs';
 import { PUBLIC_DEFAULTS as data } from '../src/data/publicFallback.mjs';
 
 // Static, meaningful HTML is available before React and Firebase execute.
@@ -50,7 +51,7 @@ const card = (title, description, img, url) => '<article class="tile' + (title.t
 const fallbackAppNames = ['Calliopen','Calypso','PluTrade','ChatGPTBackup','Deltos',
   'Marmaladeum','Minternet','Pheme','ProSeU','Seneternal','Somniel','Starborn','Subversion','Wishless'];
 let apps = fallbackAppNames.map(name => ({
-  name, url: name === 'Somniel' ? 'https://somniel.com/' : name === 'Wishless' ? 'https://github.com/marcusdhaynes/Wishless' : 'https://marcusdhaynes.github.io/' + encodeURIComponent(name) + '/', thumbnail: name === 'Wishless' ? base + 'thumbnails/wishless-original-06673c18.webp' : ''
+  name, url: canonicalAppUrl(name, name === 'Somniel' ? 'https://somniel.com/' : name === 'Wishless' ? 'https://github.com/marcusdhaynes/Wishless' : 'https://marcusdhaynes.github.io/' + encodeURIComponent(name) + '/'), thumbnail: name === 'Wishless' ? base + 'thumbnails/wishless-original-06673c18.webp' : ''
 }));
 // Use the same discovered app list as the interactive page. Newly published
 // apps appear in first-paint HTML after the scheduled capture deployment too.
@@ -59,13 +60,20 @@ try {
   if (manifest.schema === 2 && manifest.apps && typeof manifest.apps === 'object') {
     const found = Object.values(manifest.apps).filter(app =>
       app && typeof app.name === 'string' && typeof app.url === 'string' &&
-      /^https:\/\//.test(app.url) && app.repo && !['candlelight','sennet','marmaladeplayer','somniel-holdings'].includes(app.repo.toLowerCase()));
-    if (found.length) apps = found.map(app => ({
-      name: app.name,
-      url: app.url,
+      /^https:\/\//.test(app.url) && app.repo && !['candlelight','sennet','somniel-holdings'].includes(app.repo.toLowerCase()));
+    if (found.length) {
+      const byRepo = new Map();
+      for (const app of found) {
+        const key = canonicalAppRepo(app.repo).toLowerCase();
+        if (!byRepo.has(key) || key === app.repo.toLowerCase()) byRepo.set(key, app);
+      }
+      apps = [...byRepo.values()].map(app => ({
+      name: canonicalAppName(app.repo, app.name),
+      url: canonicalAppUrl(app.repo, app.url),
       thumbnail: app.repo.toLowerCase() === 'wishless' ? base + 'thumbnails/wishless-original-06673c18.webp' : /^thumbnails\/live\/[a-z0-9-]+\.png$/.test(app.modes?.dark || (app.repo.toLowerCase() === 'calliopen' ? '' : app.modes?.light) || '') ?
         base + (app.modes.dark || app.modes.light) : ''
-    }));
+      }));
+    }
   }
 } catch { /* Safe known-app fallback if a capture is unavailable. */ }
 const pages = {
