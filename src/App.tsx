@@ -86,6 +86,7 @@ const App: React.FC = () => {
                   {/* Public Routes */}
                   <Route element={<PublicLayout />}>
                     <Route path="/" element={page(<Home />)} />
+                    <Route path="/somniel" element={page(<Home />)} />
                     <Route path="/subsidiaries" element={page(<Subsidiaries />)} />
                     <Route path="/founders" element={page(<Founders />)} />
                     <Route path="/projects" element={page(<Projects />)} />

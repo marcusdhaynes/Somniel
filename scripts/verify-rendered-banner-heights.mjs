@@ -89,6 +89,17 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           return { cardHeight: Number(outer.height.toFixed(1)), width: Number(outer.width.toFixed(1)),
             imageHeight: Number(thumb.height.toFixed(1)), ratio: Number(ratio.toFixed(2)) };
         });
+        const downloads = [...iframe.contentDocument.querySelectorAll('a.project-download')];
+        if (downloads.length !== 6) throw Error('Missing released download logos');
+        for (const download of downloads) {
+          const rect = download.getBoundingClientRect(), card = download.closest('.project-preview-card').getBoundingClientRect();
+          if (!download.getAttribute('aria-label')?.startsWith('Download ') || !download.title ||
+              !download.querySelector('svg[aria-hidden="true"]') || download.textContent.trim() ||
+              rect.width < 32 || rect.height < 32 || rect.right > card.right || rect.bottom > card.bottom)
+            throw Error('Invisible, clipped or inaccessible icon download on '+viewport+'px');
+        }
+        if (!previewCards.some(card => !!card.querySelector('a[href="/metabolic/"]')))
+          throw Error('Missing MeTABolic branded route in React');
         thumbnailMeasurements = { count: thumbnails.length, first: thumbnails[0] };
       }
       results.push({ page, viewport, heroHeight: h.height, count: sizes.length,
@@ -97,6 +108,26 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       iframe.remove();
     }
     }
+    const app = document.createElement('iframe');
+    app.src = '/axiom/';
+    document.body.append(app);
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(()=>reject(new Error('Axiom document did not load')),16000);
+      app.addEventListener('load',()=>{clearTimeout(timeout);resolve();},{once:true});
+    });
+    if (app.contentDocument.querySelector('#headline')) {
+      const doc=app.contentDocument, view=app.contentWindow;
+      const transfer = new view.DataTransfer();
+      transfer.items.add(new view.File(['Somniel smoke fixture'], 'audit.txt'));
+      const input=doc.querySelector('#files');
+      input.files=transfer.files;
+      input.dispatchEvent(new view.Event('change',{bubbles:true}));
+      const deadline=Date.now()+10000;
+      while(!doc.querySelector('#status a[download="audit.txt.axm"]') && Date.now()<deadline)
+        await new Promise(resolve=>setTimeout(resolve,100));
+      if(!doc.querySelector('#status a[download="audit.txt.axm"]')) throw Error('Mounted Axiom did not compress a file: '+doc.querySelector('#status').textContent);
+      results.push({axiom:'verified real local file compression'});
+    } else if (!app.contentDocument.querySelector('[data-somniel-project="axiom"]')) throw Error('Axiom route is neither hosted nor a defined fallback');
     document.getElementById('result').dataset.status = 'pass';
     document.getElementById('result').textContent = JSON.stringify(results);
   } catch (error) {
@@ -111,6 +142,8 @@ await writeFile(file, sample);
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
