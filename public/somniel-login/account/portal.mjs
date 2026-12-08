@@ -4,7 +4,8 @@ import {mountAccountManager,readUsername} from '../v1/account-manager.mjs?v=2026
 import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
 import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=3';
 import {relaySeneternalOAuth} from './seneternal-oauth-relay.mjs?v=1';
-if(!relaySeneternalOAuth()&&!relayMarmaladeOAuth()&&!relayIrisOAuth()){
+import {relayMetabolicOAuth} from './metabolic-oauth-relay.mjs?v=1';
+if(!relayMetabolicOAuth()&&!relaySeneternalOAuth()&&!relayMarmaladeOAuth()&&!relayIrisOAuth()){
 const $=id=>document.getElementById(id);
 const root=$('login'),member=$('member');
 mountSomnielLogin(root,{stage:$('stage')});
