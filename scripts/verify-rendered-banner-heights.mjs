@@ -292,7 +292,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
     document.body.append(health);
     await loadingHealth;
     const hv=health.contentWindow;
-    const storage=hv.localStorage;
+    const storage=localStorage;
     const oldJournal='untouched-old-origin-journal';
     storage.setItem('metabolic-v1',oldJournal);
     storage.setItem('somniel-unrelated:fixture','preserved');
@@ -384,6 +384,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         return new hv.Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});
       };
       try {
+        hd.querySelector('meta[name=theme-color]')?.remove();
         hd.getElementById('accountEmail').value='metabolic-fixture@example.invalid';
         hd.getElementById('accountPassword').value='test-only fixture; never sent';
         hd.getElementById('authForm').dispatchEvent(new hv.Event('submit',{bubbles:true,cancelable:true}));
@@ -398,7 +399,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           throw Error('Email sign-in did not stay on the MeTABolic route');
         const planKey='somniel:metabolic:plan-completed:'+fakeId;
         const plan=await until(()=>hd.querySelector('#metabolic-setup'),'Welcome questionnaire was not visible after first account sign-in');
-        if(!hd.querySelector('.plan-welcome h1')?.textContent.includes('Welcome from Somniel'))
+        if(!hd.querySelector('meta[name=theme-color]') || !hd.querySelector('.plan-welcome h1')?.textContent.includes('Welcome from Somniel'))
           throw Error('First-login questionnaire did not identify the verified test account');
         for(const [name,value] of Object.entries({sex:'female',age:'36',height:'171',weight:'71'}))plan.elements[name].value=value;
         plan.dispatchEvent(new hv.Event('submit',{bubbles:true,cancelable:true}));
