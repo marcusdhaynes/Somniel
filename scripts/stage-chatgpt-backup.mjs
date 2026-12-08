@@ -33,7 +33,7 @@ export async function stageChatGPTBackup(destination) {
     if (!js.includes(constructor) || /\b(fetch|XMLHttpRequest|WebSocket|importScripts)\s*\(/.test(worker))
       throw Error('reviewed local ZIP worker entry point missing');
     const localWorker = "new Worker(URL.createObjectURL(new Blob([" + JSON.stringify(worker) + "],{type:'text/javascript'})))";
-    files.set('app.js',js.replace(constructor,localWorker).replaceAll("'appearance'","'somniel:chatgptbackup:appearance:v1'").replace(matchWorker,''));
+    files.set('app.js',js.replace(constructor,()=>localWorker).replaceAll("'appearance'","'somniel:chatgptbackup:appearance:v1'").replace(matchWorker,''));
     files.delete('parser.worker.js');
     // No PWA installation, service worker or persisted archive on this domain.
     // Keep a worker for CPU-only ZIP parsing; it cannot reach the network.

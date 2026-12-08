@@ -1,4 +1,4 @@
-import { knownProjectRoutes, platformLogoPaths, projectDownloads, projectLaunchHref } from '../src/data/projectRoutes.mjs';
+import { projectDownloadGroups, projectDownloadsLead, knownProjectRoutes, platformLogoPaths, projectDownloads, projectLaunchHref } from '../src/data/projectRoutes.mjs';
 import { renderProjectRoutes } from './render-project-routes.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -38,6 +38,7 @@ const style = '<style id="somniel-first-paint">' +
   '#somniel-static-shell .tile h2{font-size:17px;margin:0 0 10px;font-family:Georgia,serif}' +
   '#somniel-static-shell .tile p{font-size:12px;margin:0;line-height:1.5}' +
   '#somniel-static-shell .download-icons{display:flex;gap:3px;margin-top:1px}#somniel-static-shell .download-icons a{display:inline-grid;place-items:center;width:26px;height:25px;border-radius:4px;border:1px solid var(--border,#888);color:inherit}#somniel-static-shell .download-icons a:focus-visible{outline:2px solid currentColor;outline-offset:1px}#somniel-static-shell .download-icons svg{width:14px;height:14px}' +
+  '#somniel-static-shell .top-downloads{text-align:left;border:1px solid var(--border,#888);border-radius:12px;padding:10px 12px}#somniel-static-shell .top-downloads h2{font-size:16px;margin:0 0 5px}#somniel-static-shell .top-downloads strong{font-size:11px}#somniel-static-shell .top-downloads p{margin:6px 0 0;font-size:11px}#somniel-static-shell .strip-groups,#somniel-static-shell .top-downloads .download-icons{display:flex;flex-wrap:wrap;gap:5px 12px}#somniel-static-shell .top-downloads .download-icons{gap:4px}#somniel-static-shell .top-downloads .download-icons a{width:34px;height:34px}' +
   '#somniel-static-shell .tile img{width:40px;height:40px;object-fit:cover;border-radius:10px;float:left;margin:0 14px 8px 0}' +
   '#somniel-static-shell .wishless-art img{width:100%;height:auto;aspect-ratio:1536/1104;object-fit:contain;float:none;margin:0 0 12px}' +
   '#somniel-static-shell .cta{display:inline-flex;padding:12px 22px;border-radius:30px;background:var(--accent,#e8c48c);color:var(--bg,#111);text-decoration:none;font-size:12px;font-weight:bold}' +
@@ -58,6 +59,10 @@ const staticDownloads = app => {
     links.map(({ url, platform, icon }) => '<a href="' + safeUrl(url) + '" rel="noopener noreferrer" title="' + escape(platform) +
       '" aria-label="' + escape('Download ' + app.name + ' · ' + platform) + '"><svg focusable="false" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="' + platformLogoPaths[icon] + '"/></svg></a>').join('') + '</div>';
 };
+const topDownloads = '<section id="project-downloads" class="top-downloads" aria-labelledby="project-downloads-heading">' +
+  '<h2 id="project-downloads-heading">Downloads</h2><div class="strip-groups">' +
+  projectDownloadGroups.map(({ app }) => '<div><strong>' + escape(app.name) + '</strong>' +
+    staticDownloads(app) + '</div>').join('') + '</div><p>' + escape(projectDownloadsLead) + '</p></section>';
 let apps = knownProjectRoutes.map(app => ({
   ...app, thumbnail: app.slug === 'wishless' ? base + 'thumbnails/wishless-original-06673c18.webp' : ''
 }));
@@ -120,6 +125,7 @@ const pages = {
     title: 'Projects | Somniel',
     eyebrow: 'Innovation Lab',
     headline: 'Future Initiatives',
+    action: topDownloads,
     text: 'Experimental ventures and emerging technologies architected to redefine the boundaries of modern enterprise.',
     cards: apps.filter(app => app.name.toLowerCase() !== 'wishless').map(app => card(app.name, 'Published Somniel application', app.thumbnail,
       projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') + '<h2 style="grid-column:1/-1">Video Games</h2>' + apps.filter(app => app.name.toLowerCase() === 'wishless').map(app => card(app.name, 'Fantasy adventure video game', app.thumbnail, projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') +

@@ -1,4 +1,4 @@
-import { knownProjectRoutes, platformLogoPaths, projectDownloads, projectLaunchHref, projectRoute } from '../../data/projectRoutes.mjs';
+import { projectDownloadGroups, projectDownloadsLead, knownProjectRoutes, platformLogoPaths, projectDownloads, projectLaunchHref, projectRoute } from '../../data/projectRoutes.mjs';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Github, RefreshCw, Moon, Sun } from 'lucide-react';
 import { canonicalAppName, canonicalAppRepo, canonicalAppUrl } from '../../data/appOrigins.mjs';
@@ -240,7 +240,7 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
 };
 
 const GitHubAppGallery: React.FC = () => {
-  const [apps, setApps] = useState<App[]>(() => cachedApps() ?? STARTER_APPS);
+  const [apps, setApps] = useState<App[]>(() => [...(cachedApps() ?? STARTER_APPS)].sort((a,b) => a.name.localeCompare(b.name)));
   const [captures, setCaptures] = useState<Record<string, Capture>>({});
   const [syncedAt, setSyncedAt] = useState<string>('');
   const lastFetch = useRef(0);
@@ -353,6 +353,28 @@ const GitHubAppGallery: React.FC = () => {
           </button>
         </div>
       </div>
+      <section id="project-downloads" className="mb-5 rounded-xl border border-border bg-surface/70 px-3 py-2.5 sm:px-4" aria-labelledby="project-downloads-heading">
+        <h3 id="project-downloads-heading" className="text-sm font-semibold text-fg">Downloads</h3>
+        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-2">
+          {projectDownloadGroups.map(({ app, links }) => (
+            <div key={app.repo} className="min-w-0" role="group" aria-label={app.name + ' downloads'}>
+              <p className="mb-0.5 text-[11px] font-semibold leading-tight text-muted">{app.name}</p>
+              <div className="flex flex-wrap gap-1">
+                {links.map(({ url, platform, icon }) => (
+                  <a key={url} href={url} rel="noopener noreferrer"
+                    aria-label={'Download ' + app.name + ' · ' + platform} title={'Download ' + platform}
+                    className="project-download-top inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-fg hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" fillRule="evenodd" focusable="false" aria-hidden="true">
+                      <path d={platformLogoPaths[icon]}/>
+                    </svg>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-[11px] leading-snug text-muted">{projectDownloadsLead}</p>
+      </section>
       <div aria-live="polite" className="sr-only">
         {syncedAt ? 'Application catalog updated ' + new Date(syncedAt).toLocaleTimeString() : 'Loading application catalog'}
       </div>
