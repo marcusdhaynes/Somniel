@@ -37,3 +37,7 @@ The existing publishers remain authoritative. The dedicated pre-merge workflow b
 | Subversion | IndexedDB/local subtitle projects and WebSocket collaboration with absolute asset base. |
 
 The evidence comes from current first-party deployed HTML/JS and, for Enumu and the app's bridge contract, checked-in source. A safe subpath deployment must preserve the claimed web function, not merely return the corporate app or a screenshot under an app-looking URL.
+
+### MeTABolic base-path candidate
+
+`/metabolic/` displays a SHA-256-pinned MeTABolic release, including built-in food and exercise catalogs and the barcode decoder. The app uses its own local journal and account keys, existing official Supabase origin, and a worker scoped only to its directory. There is no old-data migration, no generic root API or configurable proxy, and no social redirect from this site while the provider callback is unverified. Email forms retain the existing shared identity client; actual sign-in and cloud journal were not tested with real user credentials. Missing or changed upstream bytes never load on the shared origin. To update pins, review publisher bytes again. Draft only until qualification and rollout review.
