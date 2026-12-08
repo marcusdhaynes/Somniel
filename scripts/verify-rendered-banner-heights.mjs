@@ -208,10 +208,12 @@ try {
   ], { stdio: ['ignore','pipe','pipe'] });
   chrome.stdout.on('data', b => { if (out.length < 6000000) out += String(b); });
   chrome.stderr.on('data', b => { if (err.length < 20000) err += String(b); });
+  const deadline = setTimeout(() => chrome.kill('SIGKILL'), 150000);
   const exit = await new Promise(resolve => {
     chrome.on('exit', code => resolve(code));
     chrome.on('error', error => resolve(error));
   });
+  clearTimeout(deadline);
   const match = out.match(/<pre id="result" data-status="(pass|fail)">([^<]*)<\/pre>/);
   if (exit !== 0 || !match || match[1] !== 'pass') {
     throw Error('Rendered card-height check failed: ' +

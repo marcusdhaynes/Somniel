@@ -52,7 +52,7 @@ for(const app of knownProjectRoutes){
     assert.match(html,/aria-label="Download /);
   }
 }
-assert.equal(count,6);
+assert.equal(count,10);
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedAxiom,'The audited Axiom bundle did not mount');
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedEnumu,'The audited Enumu bundle did not mount');
 await assert.rejects(qualifiedEnumu(async () => new Response('unverified bytes')),/unreviewed/);
