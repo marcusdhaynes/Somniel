@@ -268,6 +268,82 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
     localStorage.removeItem('appearance');
     localStorage.removeItem('somniel:chatgptbackup:appearance:v1');
     results.push({chatgptbackup:'ZIP parsed, indexed, and rendered in place; reload cleared archive; CSP blocked egress; storage isolated'});
+    const health=document.createElement('iframe');
+    health.src='/metabolic/';
+    health.style.cssText='width:390px;height:840px;border:0';
+    const waitHealthLoad=()=>new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('MeTABolic document did not load')),14000);
+      health.addEventListener('load',()=>{clearTimeout(timer);resolve();},{once:true});
+    });
+    const loadingHealth=waitHealthLoad();
+    document.body.append(health);
+    await loadingHealth;
+    const hv=health.contentWindow;
+    const storage=hv.localStorage;
+    const oldJournal='untouched-old-origin-journal';
+    storage.setItem('metabolic-v1',oldJournal);
+    storage.setItem('somniel-unrelated:fixture','preserved');
+    const until=async (predicate,error,wait=8000)=>{
+      const end=Date.now()+wait;
+      let value;
+      while(Date.now()<end){value=predicate(); if(value)return value;await new Promise(r=>setTimeout(r,80));}
+      throw Error(error+' '+health.contentDocument.body.innerText.slice(-500));
+    };
+    if(health.contentDocument.querySelector('#header-quick')){
+      const doc=health.contentDocument;
+      await until(()=>doc.querySelector('#main h1')&&!doc.querySelector('#boot-recovery'),'MeTABolic did not render real application UI');
+      if(hv.location.pathname!=='/metabolic/' || doc.documentElement.scrollWidth>390)
+        throw Error('MeTABolic left its requested URL or overflowed its phone layout');
+      doc.querySelector('nav [data-page="food"]').click();
+      const nutrition=await until(()=>doc.querySelector('#manual'),'Nutrition form missing at in-place MeTABolic route');
+      const search=doc.querySelector('#search');
+      search.elements.q.value='oats';
+      search.dispatchEvent(new hv.Event('submit',{bubbles:true,cancelable:true}));
+      await until(()=>doc.querySelector('[data-result]'),'Local USDA catalog not working at MeTABolic subpath',12000);
+      for(const [name,val] of Object.entries({name:'Synthetic Somniel oats',grams:'90',kcal:'120'}))
+        nutrition.elements[name].value=val;
+      nutrition.dispatchEvent(new hv.Event('submit',{bubbles:true,cancelable:true}));
+      doc.querySelector('nav [data-page="move"]').click();
+      const exercise=await until(()=>doc.querySelector('#moveform'),'Fitness log missing');
+      exercise.elements.name.value='Synthetic Somniel walk';
+      exercise.elements.minutes.value='17';
+      exercise.dispatchEvent(new hv.Event('submit',{bubbles:true,cancelable:true}));
+      const appKey='somniel:metabolic:journal:v1';
+      await until(()=>{
+        try{const journal=JSON.parse(storage.getItem(appKey));return journal.foods.some(x=>x.name==='Synthetic Somniel oats')&&journal.moves.some(x=>x.name==='Synthetic Somniel walk')}catch{return false}
+      },'MeTABolic did not save both test diary entries');
+      const scope=hv.location.origin+'/metabolic/';
+      const worker=await new Promise((resolve,reject)=>{
+        const end=Date.now()+10000;
+        async function poll(){
+          const regs=await hv.navigator.serviceWorker.getRegistrations();
+          const own=regs.find(r=>r.scope===scope && r.active?.scriptURL===scope+'sw.js');
+          if(own)resolve(own);else if(Date.now()>=end)reject(Error('Scoped MeTABolic worker did not activate'));else setTimeout(poll,150);
+        }
+        poll().catch(reject);
+      });
+      const prev=storage.getItem(appKey);
+      const refresh=waitHealthLoad();
+      hv.location.reload();
+      await refresh;
+      await until(()=>!health.contentDocument.querySelector('#boot-recovery'),'MeTABolic boot did not recover after reload');
+      if(storage.getItem(appKey)!==prev || storage.getItem('metabolic-v1')!==oldJournal || storage.getItem('somniel-unrelated:fixture')!=='preserved')
+        throw Error('MeTABolic changed existing or unrelated storage');
+      health.style.width='1200px';
+      const hd=health.contentDocument;
+      hd.querySelector('.profile-shortcut').click();
+      const note=await until(()=>hd.querySelector('#metabolic-route-account-note'),'MeTABolic missing its account migration notice');
+      if(!note.textContent.includes('Social sign-in is not available')||!hd.querySelector('#accountEmail')||
+          [...hd.querySelectorAll('[data-provider]')].some(b=>!b.disabled&&!b.hidden&&b.getClientRects().length))
+        throw Error('MeTABolic implies unverified social sign-in is available');
+      if([...hv.performance.getEntriesByType('resource')].some(e=>new URL(e.name).pathname.startsWith('/api/')))
+        throw Error('MeTABolic sent a request to a Somniel root API');
+      if(hd.documentElement.scrollWidth>1200)throw Error('MeTABolic desktop layout overflows');
+      storage.removeItem(appKey);storage.removeItem('metabolic-v1');storage.removeItem('somniel-unrelated:fixture');
+      results.push({metabolic:'in-place mobile and desktop; USDA nutrition search; nutrition and fitness test entries survived reload; app-only service worker and storage; account panel does not advertise social login'});
+    } else if(!health.contentDocument.querySelector('[data-somniel-project="metabolic"]')){
+      throw Error('Expected true MeTABolic UI or known safe handoff');
+    }
     document.getElementById('result').dataset.status = 'pass';
     document.getElementById('result').textContent = JSON.stringify(results);
   } catch (error) {
