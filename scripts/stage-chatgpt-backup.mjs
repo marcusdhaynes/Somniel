@@ -39,8 +39,9 @@ export async function stageChatGPTBackup(destination) {
     const openUnknown = "window.open(url,'_blank','noopener');status.textContent='Opened in a new tab';live=false";
     const reopenImage = "image.onclick=()=>window.open(url,'_blank','noopener');";
     const previewImage = "blob.type.startsWith('image/')";
+    const autoOpen = "if(type==='image')link.click();";
     if ((js.split(rendering).length - 1)!==2 || !js.includes(openUnknown) ||
-        !js.includes(reopenImage) || !js.includes(previewImage)) throw Error('archive renderer entry points changed');
+        !js.includes(reopenImage) || !js.includes(previewImage) || !js.includes(autoOpen)) throw Error('archive renderer entry points changed');
     const localDownload = "const a=document.createElement('a');a.download=label.replace(/[\\\\/]/g,'_');a.href=URL.createObjectURL(blob.slice(0,blob.size,'application/octet-stream'));a.rel='noopener noreferrer';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);status.textContent='Downloaded local attachment';live=false";
     files.set('app.js',js.replace(constructor,()=>localWorker)
       .replaceAll("'appearance'","'somniel:chatgptbackup:appearance:v1'")
@@ -48,6 +49,7 @@ export async function stageChatGPTBackup(destination) {
       .replace('function makeAttachment(',()=>allowlistedRenderer+'function makeAttachment(')
       .replaceAll(rendering,'appendSafeArchiveMarkdown(content,p.text)')
       .replace(reopenImage,'')
+      .replace(autoOpen,'')
       .replace(previewImage,"['image/png','image/jpeg','image/gif','image/webp'].includes(blob.type)")
       .replace(openUnknown,()=>localDownload));
     files.delete('parser.worker.js');
