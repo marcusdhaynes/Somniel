@@ -161,7 +161,7 @@ const dataPrefix='somniel:metabolic:';
 const connect="https://tbrqqjrzknhdnwcpkqro.supabase.co";
 const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' "+connect+"; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
 const noProxy = "throw Error('Use the built-in USDA or Open Food Facts catalog, or enter the food manually. This hosted version cannot use a custom proxy.')";
-const accountNote = 'Email sign-in uses your existing Somniel account. Social sign-in is not available at this address yet. The guest journal here is separate from the old site; nothing was moved or erased.';
+const accountNote = 'Email sign-in uses your existing Somniel account. Social sign-in is not available at this address yet. New account signup is also unavailable until its confirmation return is qualified. The guest journal here is separate from the old site; nothing was moved or erased.';
 function replace(source,key,value){
   if(!source.includes(key)) throw Error('source adaptation did not apply for '+key.slice(0,50));
   return source.replace(key,()=>value);
@@ -219,6 +219,7 @@ export async function stageMetabolic(destination){
     if(!gate) throw Error('social provider gate not found');
     account=replace(account,gate,"const hosted=false;");
     account=replace(account,"status.textContent=authError;","status.textContent=authError;const routeNote=document.createElement('p');routeNote.id='metabolic-route-account-note';routeNote.textContent="+JSON.stringify(accountNote)+";el.append(routeNote);");
+    account=replace(account,"$('showSignup').onclick=()=>mode(true);","$('showSignup').hidden=true;$('showSignup').disabled=true;");
     set(files,'somniel.mjs',account);
     let sw=text(files,'sw.js');
     sw=replace(sw,"'metabolic-shell-v9:'","'somniel-metabolic-shell-v1:'");
