@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { knownProjectRoutes, projectDownloads, projectLaunchHref, projectRoute } from '../src/data/projectRoutes.mjs';
+import { qualifiedMetabolic } from './stage-metabolic.mjs';
 import { qualifiedChatGPTBackup } from './stage-chatgpt-backup.mjs';
 import { qualifiedEnumu } from './stage-enumu.mjs';
 import { qualifiedAxiom } from './stage-axiom.mjs';
@@ -18,6 +19,7 @@ assert.equal(projectLaunchHref('not-reviewed','https://example.com/','/'),'https
 assert.equal(projectLaunchHref('Iris','https://example.com/','./'),'https://example.com/');
 const catalog = await read('projects/index.html');
 let mountedAxiom = false;
+let mountedMetabolic = false;
 let mountedEnumu = false;
 let mountedChatGPTBackup = false;
 let count = 0;
@@ -55,6 +57,20 @@ for(const app of knownProjectRoutes){
     assert.doesNotMatch(html,/manifest\.webmanifest/);
     assert.match(script,/somniel:chatgptbackup:appearance:v1/);
     assert.doesNotMatch(script,/serviceWorker\.register|localStorage\.(getItem|setItem)\('appearance'/);
+  } else if (app.slug==='metabolic' && html.includes('id="header-quick"')) {
+    mountedMetabolic=true;
+    assert.doesNotMatch(html,/metabolic-preview|dev-preview\.mjs|\sonclick=/);
+    const manifest=JSON.parse(await read('metabolic/manifest.webmanifest'));
+    assert.equal(manifest.scope,'./'); assert.equal(manifest.start_url,'./');
+    assert.match(await read('metabolic/.htaccess'),/Service-Worker-Allowed "\.\/"/);
+    const sw=await read('metabolic/sw.js');
+    assert.match(sw,/somniel-metabolic-shell-v1:/);
+    assert.doesNotMatch(sw,/dev-preview/);
+    const app=await read('metabolic/app.mjs');
+    assert.match(app,/somniel:metabolic:journal:v1/);
+    assert.match(app,/navigator.serviceWorker.register\('\.\/sw\.js',\{scope:'\.\/'\}\)/);
+    assert.doesNotMatch(app,/new URL\('\/api\/|id="proxy"/);
+    assert.match(await read('metabolic/somniel.mjs'),/const hosted=false;/);
   } else {
     assert.ok(html.includes('data-somniel-project="'+app.slug+'"'));
     assert.ok(html.includes('href="'+app.url+'"'));
@@ -73,6 +89,8 @@ assert.equal(count,10);
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedAxiom,'The audited Axiom bundle did not mount');
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedEnumu,'The audited Enumu bundle did not mount');
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedChatGPTBackup,'The audited local archive viewer did not mount');
+if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedMetabolic,'The audited MeTABolic browser build did not mount');
+await assert.rejects(qualifiedMetabolic(async () => new Response('unverified bytes')),/wrong length|unreviewed/);
 await assert.rejects(qualifiedChatGPTBackup(async () => new Response('unverified bytes')),/unreviewed/);
 await assert.rejects(qualifiedEnumu(async () => new Response('unverified bytes')),/unreviewed/);
 await assert.rejects(qualifiedAxiom(async () => new Response('unverified bytes')),/unreviewed/);
