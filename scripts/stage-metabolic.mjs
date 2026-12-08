@@ -213,6 +213,10 @@ export async function stageMetabolic(destination){
     app=replace(app,settingsForm,"'<p class=\"muted\">");
     app=replace(app,"navigator.serviceWorker.register('./sw.js')","navigator.serviceWorker.register('./sw.js',{scope:'./'})");
     app+="\nwindow.document.getElementById('auth-dismiss')?.addEventListener('click',e=>{e.currentTarget.parentElement.hidden=true});\n";
+    // The root carries the status attribute too. Updating its text would
+    // remove HEAD and BODY when a journal starts syncing.
+    app=replace(app,"document.querySelectorAll('[data-sync-status]')","(document.body?.querySelectorAll('[data-sync-status]')||[])");
+    app=replace(app,"function render(){const prior=motionBefore();","function render(){if(!document.head||!document.getElementById('main'))return;const prior=motionBefore();");
     set(files,'app.mjs',app);
     const motion=text(files,'motion.mjs');
     set(files,'motion.mjs',replace(motion,"'translate3d('+sign*18+'px,4px,0)'","'translate3d('+(matchMedia('(max-width: 640px)').matches?0:sign*18)+'px,4px,0)'"));
@@ -227,6 +231,7 @@ export async function stageMetabolic(destination){
     account=replace(account,gate,"const hosted=false;");
     account=replace(account,"status.textContent=authError;","status.textContent=authError;const routeNote=document.createElement('p');routeNote.id='metabolic-route-account-note';routeNote.textContent="+JSON.stringify(accountNote)+";el.append(routeNote);");
     account=replace(account,"$('showSignup').onclick=()=>mode(true);","$('showSignup').hidden=true;$('showSignup').disabled=true;");
+    account=replace(account,"document.querySelectorAll('[data-sync-status]')","(document.body?.querySelectorAll('[data-sync-status]')||[])");
     set(files,'somniel.mjs',account);
     let sw=text(files,'sw.js');
     sw=replace(sw,'METABOLIC_BUILD_ID',release);
