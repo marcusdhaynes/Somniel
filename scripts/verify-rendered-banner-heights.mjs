@@ -224,9 +224,10 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
     if(!chat)throw Error('Archive viewer could not index synthetic ZIP: '+viewer.body.innerText.slice(-460));
     chat.click();
     const renderedUntil=Date.now()+6000;
-    while(!viewer.body.textContent.includes('This synthetic chat archive stayed on this device.')&&Date.now()<renderedUntil)
+    const openedChat = () => viewer.querySelector('#message-list')?.textContent.includes('This synthetic chat archive stayed on this device.');
+    while(!openedChat()&&Date.now()<renderedUntil)
       await new Promise(resolve=>setTimeout(resolve,80));
-    if(!viewer.body.textContent.includes('This synthetic chat archive stayed on this device.'))
+    if(!openedChat())
       throw Error('Archive viewer did not render the synthetic chat messages');
     const messages=[...viewer.querySelectorAll('#message-list .msg-content')];
     const fixtureText=messages.map(m=>m.textContent).join(' ');
