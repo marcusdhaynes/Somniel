@@ -90,17 +90,48 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           return { cardHeight: Number(outer.height.toFixed(1)), width: Number(outer.width.toFixed(1)),
             imageHeight: Number(thumb.height.toFixed(1)), ratio: Number(ratio.toFixed(2)) };
         });
-        const downloads = [...iframe.contentDocument.querySelectorAll('a.project-download')];
-        if (downloads.length !== 10) throw Error('Missing released download logos');
-        for (const download of downloads) {
-          const rect = download.getBoundingClientRect(), card = download.closest('.project-preview-card').getBoundingClientRect();
-          if (!download.getAttribute('aria-label')?.startsWith('Download ') || !download.title ||
-              !download.querySelector('svg[aria-hidden="true"]') || download.textContent.trim() ||
-              rect.width < 32 || rect.height < 32 || rect.right > card.right || rect.bottom > card.bottom)
-            throw Error('Invisible, clipped or inaccessible icon download on '+viewport+'px');
+        const galleryDoc = iframe.contentDocument;
+        if (galleryDoc.querySelector('#project-downloads')) throw Error('Downloads escaped individual app cards');
+        const downloads = [...galleryDoc.querySelectorAll('a.project-download')];
+        const platforms = 'windows,macos,linux,android';
+        if (downloads.length !== 10 || new Set(downloads.map(link=>link.href)).size !== downloads.length ||
+            downloads.some(link=>!link.closest('.project-preview-card') || !link.href.startsWith('https://github.com/marcusdhaynes/') || !link.href.includes('/releases/download/')))
+          throw Error('Released downloads missing, duplicated, or misplaced');
+        for (const card of previewCards) {
+          const name = card.querySelector('h3').textContent;
+          const group = card.querySelector('.project-download-options');
+          if (!group || group.getAttribute('aria-label') !== name + ' downloads') throw Error('Missing app platform group: ' + name);
+          const options = [...group.children];
+          if (options.slice(0,4).map(el=>el.dataset.platform).join(',') !== platforms ||
+              options.length !== (name === 'Confluence' ? 5 : 4)) throw Error('Incorrect platform set: ' + name);
+          for (const option of options) {
+            const control = option.matches('details') ? option.querySelector('summary') : option;
+            const box = control.getBoundingClientRect(), outer = card.getBoundingClientRect();
+            if (!control.title || !control.getAttribute('aria-label') || !control.querySelector('svg[aria-hidden="true"]') ||
+                box.width < 36 || box.height < 36 || box.right > outer.right || box.bottom > outer.bottom)
+              throw Error('Invisible, clipped or inaccessible logo for ' + name + ' at ' + viewport + 'px');
+            if (option.matches('span') && (option.hasAttribute('tabindex') || !option.getAttribute('aria-label').includes('no verified download')))
+              throw Error('Unavailable installer shown as actionable for ' + name);
+          }
         }
-        const strip = iframe.contentDocument.querySelector('#root #project-downloads');
-        const topLinks = [...(strip?.querySelectorAll('.project-download-top') || [])];
+        const variants = [...galleryDoc.querySelectorAll('.project-download-formats')];
+        if (variants.map(item=>[item.dataset.platform,item.querySelectorAll('a').length].join(':')).join(',') !== 'windows:2,linux:3')
+          throw Error('Known platform variants missing');
+        for (const details of variants) {
+          const control=details.querySelector('summary'), release=details.querySelector('a');
+          control.focus({preventScroll:true});
+          if (galleryDoc.activeElement!==control || details.open) throw Error('Options not keyboard-focusable or not compact');
+          control.click();
+          release.focus({preventScroll:true});
+          if (!details.open || galleryDoc.activeElement!==release || release.getBoundingClientRect().width===0)
+            throw Error('Revealed option not visible and focusable');
+          details.open=false;
+        }
+        const staticCards = [...galleryDoc.querySelectorAll('#somniel-static-shell .download-icons')];
+        const staticLinks = staticCards.flatMap(group=>[...group.querySelectorAll('a')]);
+        if (!staticCards.length || staticCards.some(group=>[...group.children].slice(0,4).map(el=>el.dataset.platform).join(',')!==platforms) ||
+           staticLinks.map(link=>link.href).sort().join(',') !== downloads.map(link=>link.href).sort().join(','))
+          throw Error('Static app platform controls differ from interactive catalog');
         const firstCards = previewCards.slice(0, 4).map(card =>
           card.querySelector('a[aria-label^="Open "]')?.getAttribute('aria-label')
           .replace(/^Open | live site$/g,'').replaceAll(' ','').toLowerCase());
@@ -115,24 +146,6 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           throw Error('Catalog order for first four apps changed: '+JSON.stringify(firstCards));
         if(previewCards.slice(0,4).some(card=>card.querySelector('.project-download')))
           throw Error('A browser-only app incorrectly lists a separate installer');
-        if (!strip || strip.querySelector('h3')?.textContent !== 'Downloads' ||
-            !strip.textContent.includes('no separate installers') ||
-            strip.getBoundingClientRect().bottom > previewCards[0].getBoundingClientRect().top)
-          throw Error('Downloads not visible before the first gallery card at '+viewport+'px');
-        const fingerprints = links => links.map(a=>a.getAttribute('aria-label')+' '+a.href).sort().join('\\n');
-        if (topLinks.length !== downloads.length || fingerprints(topLinks) !== fingerprints(downloads))
-          throw Error('Missing or mismatched quick download shortcuts at '+viewport+'px');
-        for (const link of topLinks) {
-          const box = link.getBoundingClientRect(), outer = strip.getBoundingClientRect();
-          if (!link.title || !link.querySelector('svg[aria-hidden="true"]') || link.textContent.trim() ||
-              box.width < 32 || box.height < 32 || box.left < outer.left || box.right > outer.right ||
-              box.top < outer.top || box.bottom > outer.bottom)
-            throw Error('Quick download icon is clipped or inaccessible at '+viewport+'px');
-        }
-        strip.scrollIntoView({block:'start'});
-        topLinks[0].focus({preventScroll:true});
-        if (iframe.contentDocument.activeElement !== topLinks[0])
-          throw Error('Download shortcut did not receive keyboard focus');
         if (!previewCards.some(card => !!card.querySelector('a[href="/metabolic/"]')))
           throw Error('Missing MeTABolic branded route in React');
         thumbnailMeasurements = { count: thumbnails.length, first: thumbnails[0] };
