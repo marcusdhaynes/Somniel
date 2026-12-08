@@ -150,6 +150,53 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       if(apply && !apply.disabled) throw Error('Enumu browser preview exposed a native filesystem write');
       results.push({enumu:'verified live local filename preview'});
     } else if(!en.contentDocument.querySelector('[data-somniel-project="enumu"]')) throw Error('Enumu route did not load');
+    const archive=document.createElement('iframe');
+    archive.src='/chatgptbackup/';
+    localStorage.setItem('appearance','sentinel-original-somniel-preference');
+    const loadFrame = () => new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('Archive viewer load timed out')),12000);
+      archive.addEventListener('load',()=>{clearTimeout(timer);resolve();},{once:true});
+    });
+    const firstLoad=loadFrame();
+    document.body.append(archive);
+    await firstLoad;
+    const viewer=archive.contentDocument, view=archive.contentWindow;
+    const fetchBlocked=await view.eval("fetch('/?archiveCspCanary').then(() => false, () => true)");
+    if(!fetchBlocked) throw Error('Archive viewer can bypass its no-connect policy');
+    viewer.querySelector('#top-theme').click();
+    if(localStorage.getItem('appearance')!=='sentinel-original-somniel-preference' ||
+      !localStorage.getItem('somniel:chatgptbackup:appearance:v1'))
+      throw Error('Archive viewer overwrote a different application theme');
+    const registration=await view.navigator.serviceWorker.getRegistration(view.location.href);
+    if(registration)throw Error('Archive viewer registered a service worker');
+    const archiveInput=viewer.querySelector('#file-input');
+    const packed=Uint8Array.from(atob('UEsDBBQAAAAAAFSKiF0VE9/jTgEAAE4BAAASAAAAY29udmVyc2F0aW9ucy5qc29uW3siaWQiOiAic21va2UiLCAidGl0bGUiOiAiU29tbmllbCBBcmNoaXZlIFNtb2tlIFRlc3QiLCAiY3VycmVudF9ub2RlIjogImNoYXQxIiwgImNyZWF0ZV90aW1lIjogMTcwMDAwMDAwMCwgIm1hcHBpbmciOiB7ImNoYXQxIjogeyJpZCI6ICJjaGF0MSIsICJwYXJlbnQiOiBudWxsLCAiY2hpbGRyZW4iOiBbXSwgIm1lc3NhZ2UiOiB7ImlkIjogIm0xIiwgImF1dGhvciI6IHsicm9sZSI6ICJ1c2VyIn0sICJjb250ZW50IjogeyJjb250ZW50X3R5cGUiOiAidGV4dCIsICJwYXJ0cyI6IFsiVGhpcyBzeW50aGV0aWMgY2hhdCBhcmNoaXZlIHN0YXllZCBvbiB0aGlzIGRldmljZS4iXX19fX19XVBLAQIUAxQAAAAAAFSKiF0VE9/jTgEAAE4BAAASAAAAAAAAAAAAAACAAQAAAABjb252ZXJzYXRpb25zLmpzb25QSwUGAAAAAAEAAQBAAAAAfgEAAAAA'),b=>b.charCodeAt(0));
+    const files=new view.DataTransfer();
+    files.items.add(new view.File([packed],'synthetic-chat-export.zip',{type:'application/zip'}));
+    archiveInput.files=files.files;
+    archiveInput.dispatchEvent(new view.Event('change',{bubbles:true}));
+    const importedUntil=Date.now()+12000;
+    let chat;
+    while(!chat && Date.now()<importedUntil){
+      chat=[...viewer.querySelectorAll('#conversation-list button')].find(n=>n.textContent.includes('Somniel Archive Smoke Test'));
+      if(!chat)await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    if(!chat)throw Error('Archive viewer could not index synthetic ZIP: '+viewer.body.innerText.slice(-460));
+    chat.click();
+    const renderedUntil=Date.now()+6000;
+    while(!viewer.body.textContent.includes('This synthetic chat archive stayed on this device.')&&Date.now()<renderedUntil)
+      await new Promise(resolve=>setTimeout(resolve,80));
+    if(!viewer.body.textContent.includes('This synthetic chat archive stayed on this device.'))
+      throw Error('Archive viewer did not render the synthetic chat messages');
+    const reloaded=loadFrame();
+    view.location.reload();
+    await reloaded;
+    if(archive.contentDocument.body.textContent.includes('Somniel Archive Smoke Test'))
+      throw Error('Imported archive persisted across reload');
+    if(!archive.contentDocument.querySelector('#file-input'))throw Error('Reload left the in-place archive viewer');
+    localStorage.removeItem('appearance');
+    localStorage.removeItem('somniel:chatgptbackup:appearance:v1');
+    results.push({chatgptbackup:'ZIP parsed, indexed, and rendered in place; reload cleared archive; CSP blocked egress; storage isolated'});
     document.getElementById('result').dataset.status = 'pass';
     document.getElementById('result').textContent = JSON.stringify(results);
   } catch (error) {
