@@ -1,0 +1,27 @@
+name: Project routes qualification
+on:
+  pull_request:
+  push:
+    branches: [verify/somniel-project-routes]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/verify-project-gallery.mjs
+      - run: SOMNIEL_WEB=true npm run build
+      - run: node scripts/prerender-public.mjs dreamhost
+      - run: node scripts/verify-public-prerender.mjs dreamhost
+      - run: SOMNIEL_REQUIRE_AXIOM=1 node scripts/verify-project-routes.mjs dreamhost
+      - run: node scripts/verify-rendered-banner-heights.mjs
+      - run: GITHUB_PAGES=true npm run build
+      - run: node scripts/prerender-public.mjs pages
+      - run: SOMNIEL_REQUIRE_AXIOM=1 node scripts/verify-project-routes.mjs pages

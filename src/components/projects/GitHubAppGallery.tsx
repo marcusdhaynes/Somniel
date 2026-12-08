@@ -1,3 +1,4 @@
+import { knownProjectRoutes, platformLogoPaths, projectDownloads, projectLaunchHref, projectRoute } from '../../data/projectRoutes.mjs';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Github, RefreshCw, Moon, Sun } from 'lucide-react';
 import { canonicalAppName, canonicalAppRepo, canonicalAppUrl } from '../../data/appOrigins.mjs';
@@ -28,7 +29,7 @@ type ManifestApp = {
 };
 type Manifest = { schema: number; apps: Record<string, ManifestApp> };
 
-const STARTER_APPS: App[] = [
+const STARTER_DETAILS: App[] = [
   { repo: 'Somniel', name: 'Somniel', description: 'Somniel Holdings and its application ecosystem.', url: 'https://somniel.com/' },
   { repo: 'Wishless', name: 'Wishless', description: 'A fantasy adventure video game.', url: 'https://github.com/marcusdhaynes/Wishless', thumbnail: 'thumbnails/wishless-original-06673c18.webp' },
   { repo: 'PluTrade', name: 'PluTrade', description: 'Trading charts, paper trading, orders, and journal.', url: 'https://plutrade.com/' },
@@ -43,6 +44,11 @@ const STARTER_APPS: App[] = [
   { repo: 'ProSeU', name: 'ProSeU', description: 'Legal education and curriculum platform.', url: 'https://marcusdhaynes.github.io/ProSeU/' },
   { repo: 'Starborn', name: 'Starborn', description: 'Interactive entertainment application.', url: 'https://marcusdhaynes.github.io/Starborn/', thumbnail: 'thumbnails/starborn.png' },
   { repo: 'Subversion', name: 'Subversion', description: 'Web application.', url: 'https://marcusdhaynes.github.io/Subversion/' },
+];
+const STARTER_APPS: App[] = [
+  ...STARTER_DETAILS,
+  ...knownProjectRoutes.filter(route => !STARTER_DETAILS.some(app => app.repo === route.repo))
+    .map(route => ({ repo:route.repo, name:route.name, url:route.url, description:'Explore this application.' }))
 ];
 // Public, deployed apps only: never expose private repositories or retired products.
 const EXCLUDED_REPOS = new Set(['inbox-reborn', 'somniel-holdings', 'candlelight', 'sennet']);
@@ -135,6 +141,8 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
     app.name.replace(/[&<>\"]/g, '') + '</text>' +
     '<text x="400" y="317" fill="#a5b3c9" font-family="Arial,sans-serif" font-size="19" text-anchor="middle">Application Preview</text></svg>'
   );
+  const downloadLinks = projectDownloads(app.repo);
+  const launchHref = projectLaunchHref(app.repo, app.url, import.meta.env.BASE_URL);
   const repoUrl = 'https://github.com/marcusdhaynes/' + encodeURIComponent(app.repo);
   useEffect(() => {
     setFallback(0); setFailed(false); setImageReady(false); setRefresh(0);
@@ -155,7 +163,7 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
   return (
     <article className="project-preview-card group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface/70 shadow-sm transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-lg">
       <div className={'relative overflow-hidden bg-subtle ' + (artwork ? 'aspect-[1536/1104]' : 'aspect-[16/10]')}>
-        <a href={app.url} target="_blank" rel="noopener noreferrer"
+        <a href={launchHref} target="_blank" rel="noopener noreferrer"
           aria-label={'Open ' + app.name + ' live site'}
           className="absolute inset-0 block">
           <>
@@ -198,9 +206,9 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
         <p className="mt-2 min-h-10 flex-1 text-xs leading-relaxed text-muted">{app.description}</p>
         <p className="mt-1 text-[10px] text-muted/70">{elapsed(app.pushedAt) || 'Published Application'}</p>
         <div className="mt-4 flex items-center gap-2">
-          <a href={app.url} target="_blank" rel="noopener noreferrer"
+          <a href={launchHref} target="_blank" rel="noopener noreferrer"
             className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-bold text-bg transition-opacity hover:opacity-85">
-            Open App <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true"/>
+            {projectRoute(app.repo)?.kind === 'source' ? 'Project Info' : 'Open App'} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true"/>
           </a>
           <a href={repoUrl} target="_blank" rel="noopener noreferrer"
             title={'View ' + app.name + ' on GitHub'} aria-label={'View ' + app.name + ' repository'}
@@ -213,6 +221,19 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
             <RefreshCw className={'h-4 w-4 ' + (refresh && !imageReady && !failed ? 'animate-spin' : '')} aria-hidden="true"/>
           </button>
         </div>
+        {!!downloadLinks.length && (
+          <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label={app.name + ' downloads'}>
+            {downloadLinks.map(({ url, platform, icon }) => (
+              <a key={url} href={url} rel="noopener noreferrer" aria-label={'Download ' + app.name + ' · ' + platform}
+                title={'Download ' + platform}
+                className="project-download inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" fillRule="evenodd" focusable="false" aria-hidden="true">
+                  <path d={platformLogoPaths[icon]}/>
+                </svg>
+              </a>
+            ))}
+          </div>
+        )}
       </div>
     </article>
   );
