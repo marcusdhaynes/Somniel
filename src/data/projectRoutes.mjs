@@ -33,3 +33,8 @@ export const projectDownloads = repo => {
   return downloads.filter(entry => slug && entry.slug === slug);
 };
 export const platformLogoPaths = Object.freeze({"windows":"M2 4.5 11 3v8.3H2zm10 6.8V2.8l10-1.6v10.1zM2 12.5h9V21l-9-1.5zm10 0h10v10.1l-10-1.6z","macos":"M17.1 12.4c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-2.9.9-3.7.9-.8 0-2-.9-3.3-.9-1.7.1-3.3 1-4.2 2.5-1.8 3.2-.5 8 1.3 10.7.9 1.2 1.9 2.5 3.3 2.4 1.3-.1 1.8-.8 3.4-.8 1.6 0 2.1.8 3.5.8s2.3-1.2 3.1-2.4c1-1.5 1.4-2.9 1.4-3-.1 0-2.8-1.1-2.8-4.5zM14.7 5.2c.7-.9 1.2-2 1.1-3.2-1 .1-2.2.7-2.9 1.6-.7.8-1.2 1.9-1 3.1 1.1.1 2.2-.6 2.8-1.5z","android":"M5 15.5h14v3H5zm0-1.2a7 7 0 0 1 2.5-5.4L6.2 6.5l1-.6 1.4 2.3a7 7 0 0 1 6.8 0l1.4-2.3 1 .6-1.3 2.4a7 7 0 0 1 2.5 5.4zm4-2.8a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6zm6 0a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6z","linux":"M12 2c3 0 4.9 2.7 4.9 5.5 0 3.2 3.1 5.5 3.1 9 0 1.2-.5 2.3-1.3 3l1.8 1c.7.4.4 1.5-.4 1.5h-4.3c-.9 0-1.5-.4-2.1-.8a9.8 9.8 0 0 1-3.4 0c-.6.4-1.2.8-2.1.8H3.9c-.8 0-1.1-1.1-.4-1.5l1.8-1a4.1 4.1 0 0 1-1.3-3c0-3.5 3.1-5.8 3.1-9C7.1 4.7 9 2 12 2zm-2 4.3a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6zm4 0a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6zM12 8 9.5 9.4l2.5 1.7 2.5-1.7L12 8zm0 4c-2.5 0-4 2.4-4 4.5s1.5 3 4 3 4-.9 4-3-1.5-4.5-4-4.5z","minternet":"M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zm-5.5 5h2.1l3.4 5.2 3.4-5.2h2.1v9.2h-2.1v-5.9L12 16 8.6 10.8v5.9H6.5z"});
+
+export const projectDownloadGroups = Object.freeze(knownProjectRoutes.map(app => ({
+  app, links: projectDownloads(app.repo),
+})).filter(group => group.links.length).map(Object.freeze));
+export const projectDownloadsLead = "Official downloads are listed below. Axiom, Calliopen, Calypso, and ChatGPT Backup can be opened in your browser; no separate installers are listed for them.";
