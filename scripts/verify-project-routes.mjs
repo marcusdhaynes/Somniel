@@ -72,7 +72,7 @@ for(const app of knownProjectRoutes){
     assert.match(html,/aria-label="Download /);
   }
 }
-assert.equal(count,10);
+assert.equal(count,11);
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedAxiom,'The audited Axiom bundle did not mount');
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedEnumu,'The audited Enumu bundle did not mount');
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedChatGPTBackup,'The audited local archive viewer did not mount');
