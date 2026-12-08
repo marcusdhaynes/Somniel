@@ -13,7 +13,7 @@ const validCode=code=>/^[-A-Za-z0-9._~]{8,2048}$/.test(code??'');
 const allowed=new Set(['code','error','error_code','error_description']);
 function exact(url,path){
   let u;try{u=new URL(url)}catch{return null}
-  return u.origin===ORIGIN&&u.pathname===path&&!u.username&&!u.password&&!u.hash?u:null;
+  return u.origin===ORIGIN&&u.pathname===path&&!u.username&&!u.password?u:null;
 }
 function oneTokenStore(){
   let value=null;
@@ -28,7 +28,7 @@ export function createMetabolicAuthFixture({
   const enabled=()=>mode==='local-fixture'&&typeof locks?.request==='function';
   function signInContext(){
     const page=exact(url(),'/metabolic/');
-    if(!enabled()||!page||page.search)throw Error('Fixture requires exact MeTABolic origin and an exclusive lock');
+    if(!enabled()||!page||page.search||!(/^(?:#(?:today|food|move|progress|settings))?$/.test(page.hash)))throw Error('Fixture requires exact MeTABolic origin and an exclusive lock');
   }
   function collect(){
     const entries=[];
@@ -98,7 +98,7 @@ export function createMetabolicAuthFixture({
         const p=callback.searchParams;
         if(pending.length!==1)return result('no-valid-attempt');
         if(local.getItem(APP_KEY))return result('existing-session-preserved');
-        if([...p.keys()].some(k=>!allowed.has(k)||p.getAll(k).length!==1)
+        if(callback.hash||[...p.keys()].some(k=>!allowed.has(k)||p.getAll(k).length!==1)
           ||p.has('error')||p.has('error_code')||p.has('error_description')||!validCode(p.get('code')))
           return result('callback-rejected');
         const isolated=oneTokenStore(), identity=createIdentity(isolated);
