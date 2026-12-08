@@ -14,6 +14,9 @@ assert.equal(projectRoute('__proto__'), undefined);
 assert.equal(projectRoute('marmaladeplayer').url,'https://marmaladeum.com/');
 assert.equal(projectRoute('plutrade').url,'https://plutrade.com/');
 assert.deepEqual(projectDownloads('metabolic'),[]);
+assert.deepEqual(projectDownloads('Enumu').map(({icon,url}) => [icon,url]),[
+  ['linux','https://github.com/marcusdhaynes/Enumu/releases/download/v0.1.0/Enumu_0.1.0_amd64.deb'],
+]);
 assert.equal(projectLaunchHref('not-reviewed','https://example.com/','/'),'https://example.com/');
 assert.equal(projectLaunchHref('Iris','https://example.com/','./'),'https://example.com/');
 const catalog = await read('projects/index.html');
