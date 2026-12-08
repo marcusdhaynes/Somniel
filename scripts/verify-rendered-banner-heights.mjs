@@ -210,7 +210,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
     if(existing && ![existing.active,existing.waiting,existing.installing].some(w=>w?.scriptURL===view.location.origin+'/sw.js'))
       throw Error('Unverified worker can control the archive viewer');
     const archiveInput=viewer.querySelector('#file-input');
-    const packed=Uint8Array.from(atob('UEsDBBQAAAAAALqKiF16QnKWCgIAAAoCAAASAAAAY29udmVyc2F0aW9ucy5qc29uW3siaWQiOiAic21va2UiLCAidGl0bGUiOiAiU29tbmllbCBBcmNoaXZlIFNtb2tlIFRlc3QiLCAiY3VycmVudF9ub2RlIjogImNoYXQxIiwgImNyZWF0ZV90aW1lIjogMTcwMDAwMDAwMCwgIm1hcHBpbmciOiB7ImNoYXQxIjogeyJpZCI6ICJjaGF0MSIsICJwYXJlbnQiOiBudWxsLCAiY2hpbGRyZW4iOiBbXSwgIm1lc3NhZ2UiOiB7ImlkIjogIm0xIiwgImF1dGhvciI6IHsicm9sZSI6ICJ1c2VyIn0sICJjb250ZW50IjogeyJjb250ZW50X3R5cGUiOiAidGV4dCIsICJwYXJ0cyI6IFsiVGhpcyBzeW50aGV0aWMgY2hhdCBhcmNoaXZlIHN0YXllZCBvbiB0aGlzIGRldmljZS5cblxuPGltZyBzcmM9XCJodHRwczovL2V4YW1wbGUuaW52YWxpZC9hcmNoaXZlLXNlbnRpbmVsLnBuZ1wiIG9uZXJyb3I9XCJJTkVSVF9TRU5USU5FTFwiPlxuW2JhZCBsaW5rXShqYXZhc2NyaXB0OklORVJUX1NFTlRJTkVMKVxuW29yZGluYXJ5IHdlYiBsaW5rXShodHRwczovL2V4YW1wbGUuaW52YWxpZC9vcmRpbmFyeS1saW5rKSJdfX19fX1dUEsBAhQDFAAAAAAAuoqIXXpCcpYKAgAACgIAABIAAAAAAAAAAAAAAIABAAAAAGNvbnZlcnNhdGlvbnMuanNvblBLBQYAAAAAAQABAEAAAAA6AgAAAAA='),b=>b.charCodeAt(0));
+    const packed=Uint8Array.from(atob('UEsDBBQAAAAAAPWKiF217Y2dZwMAAGcDAAASAAAAY29udmVyc2F0aW9ucy5qc29uW3siaWQiOiAic21va2UiLCAidGl0bGUiOiAiU29tbmllbCBBcmNoaXZlIFNtb2tlIFRlc3QiLCAiY3VycmVudF9ub2RlIjogImNoYXQxIiwgImNyZWF0ZV90aW1lIjogMTcwMDAwMDAwMCwgIm1hcHBpbmciOiB7ImNoYXQxIjogeyJpZCI6ICJjaGF0MSIsICJwYXJlbnQiOiBudWxsLCAiY2hpbGRyZW4iOiBbXSwgIm1lc3NhZ2UiOiB7ImlkIjogIm0xIiwgImF1dGhvciI6IHsicm9sZSI6ICJ1c2VyIn0sICJjb250ZW50IjogeyJjb250ZW50X3R5cGUiOiAidGV4dCIsICJwYXJ0cyI6IFsiVGhpcyBzeW50aGV0aWMgY2hhdCBhcmNoaXZlIHN0YXllZCBvbiB0aGlzIGRldmljZS4iLCAiPGltZyBzcmM9XCJodHRwczovL2V4YW1wbGUuaW52YWxpZC9hcmNoaXZlLXNlbnRpbmVsLnBuZ1wiIG9uZXJyb3I9XCJJTkVSVF9TRU5USU5FTFwiPiIsICJbYmFkIGxpbmtdKGphdmFzY3JpcHQ6SU5FUlRfU0VOVElORUwpIiwgIltkYXRhIGxpbmtdKGRhdGE6dGV4dC9odG1sLElORVJUX1NFTlRJTkVMKSIsICI8YSBocmVmPVwiICBqYXZhJiN4NzM7Y3JpcHQ6SU5FUlRfU0VOVElORUxcIj5lbnRpdHkgc2VudGluZWw8L2E+IiwgIiFbb2ZmLW9yaWdpbiBpbWFnZV0oaHR0cHM6Ly9leGFtcGxlLmludmFsaWQvZXh0ZXJuYWwtbWVkaWEucG5nKSIsICI8bGluayByZWw9XCJpY29uXCIgaHJlZj1cImh0dHBzOi8vZXhhbXBsZS5pbnZhbGlkL2Zhdmljb24ucG5nXCI+IiwgIltvcmRpbmFyeSB3ZWIgbGlua10oaHR0cHM6Ly9leGFtcGxlLmludmFsaWQvb3JkaW5hcnktbGluaykiXX0sICJtZXRhZGF0YSI6IHsiYXR0YWNobWVudHMiOiBbeyJmaWxlX25hbWUiOiAiYXJjaGl2ZWQtaW5mby5odG1sIiwgImZpbGVfaWQiOiAiYXJjaGl2ZWQtaW5mbyJ9XX19fX19XVBLAwQUAAAAAAD1iohdDqcwEIAAAACAAAAAEgAAAGFyY2hpdmVkLWluZm8uaHRtbDwhZG9jdHlwZSBodG1sPjx0aXRsZT5Mb2NhbCBhcmNoaXZlIGZpeHR1cmU8L3RpdGxlPjxwPlRoaXMgZmlsZSBtdXN0IGJlIGRvd25sb2FkZWQgcmF0aGVyIHRoYW4gb3BlbmVkIG9uIHRoZSBTb21uaWVsIG9yaWdpbi48L3A+UEsBAhQDFAAAAAAA9YqIXbXtjZ1nAwAAZwMAABIAAAAAAAAAAAAAAIABAAAAAGNvbnZlcnNhdGlvbnMuanNvblBLAQIUAxQAAAAAAPWKiF0OpzAQgAAAAIAAAAASAAAAAAAAAAAAAACAAZcDAABhcmNoaXZlZC1pbmZvLmh0bWxQSwUGAAAAAAIAAgCAAAAARwQAAAAA'),b=>b.charCodeAt(0));
     const files=new view.DataTransfer();
     files.items.add(new view.File([packed],'synthetic-chat-export.zip',{type:'application/zip'}));
     archiveInput.files=files.files;
@@ -228,13 +228,36 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       await new Promise(resolve=>setTimeout(resolve,80));
     if(!viewer.body.textContent.includes('This synthetic chat archive stayed on this device.'))
       throw Error('Archive viewer did not render the synthetic chat messages');
-    const message=viewer.querySelector('.msg-content');
-    if(!message?.textContent.includes('INERT_SENTINEL') || message.querySelector('img,[onerror],a[href^="javascript:"]'))
-      throw Error('Imported text became active HTML or a script link');
-    const safeLink=message.querySelector('a[href="https://example.invalid/ordinary-link"]');
+    const messages=[...viewer.querySelectorAll('#message-list .msg-content')];
+    const fixtureText=messages.map(m=>m.textContent).join(' ');
+    const forbidden=messages.flatMap(m=>[...m.querySelectorAll('img,link,iframe,script,object,embed,[onerror],[onload]')]);
+    const unsafeLinks=messages.flatMap(m=>[...m.querySelectorAll('a')]).filter(a=>new URL(a.href).protocol!=='https:');
+    if(!fixtureText.includes('INERT_SENTINEL') || forbidden.length || unsafeLinks.length)
+      throw Error('Unsafe or missing synthetic content: '+JSON.stringify({
+        messages:messages.length,sentinel:fixtureText.includes('INERT_SENTINEL'),
+        forbidden:forbidden.map(n=>n.tagName),unsafeLinks:unsafeLinks.length
+      }));
+    const safeLink=messages.flatMap(m=>[...m.querySelectorAll('a')]).find(a=>a.host==='example.invalid' && a.pathname==='/ordinary-link');
     if(!safeLink?.rel.includes('noreferrer'))throw Error('Explicit safe link behavior regressed');
     if(view.performance.getEntriesByType('resource').some(e=>e.name.includes('example.invalid')))
       throw Error('Archive rendering made an unexpected remote resource request');
+    const unsafeAttachment=[...viewer.querySelectorAll('button.attachment.available')].find(el=>el.textContent.includes('archived-info.html'));
+    if(!unsafeAttachment)throw Error('Synthetic HTML file was not recognized as an attachment');
+    let openedAttachment=false,downloadedAttachment=false;
+    const originalOpen=view.open,originalClick=view.HTMLAnchorElement.prototype.click;
+    try {
+      view.open=()=>{openedAttachment=true;return null};
+      view.HTMLAnchorElement.prototype.click=function(){
+        if(this.download==='archived-info.html' && this.href.startsWith('blob:')) downloadedAttachment=true;
+        else return originalClick.apply(this,arguments);
+      };
+      unsafeAttachment.click();
+      const downloadUntil=Date.now()+4000;
+      while(!openedAttachment&&!downloadedAttachment&&Date.now()<downloadUntil)
+        await new Promise(resolve=>setTimeout(resolve,80));
+      if(openedAttachment||!downloadedAttachment)
+        throw Error('An untrusted attachment opened in a browsing context or failed to download');
+    } finally { view.open=originalOpen;view.HTMLAnchorElement.prototype.click=originalClick; }
     const reloaded=loadFrame();
     view.location.reload();
     await reloaded;
