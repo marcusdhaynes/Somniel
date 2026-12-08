@@ -350,7 +350,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       if(storage.getItem(appKey)!==prev || storage.getItem('metabolic-v1')!==oldJournal || storage.getItem('somniel-unrelated:fixture')!=='preserved')
         throw Error('MeTABolic changed existing or unrelated storage');
       health.style.width='1200px';
-      const hd=health.contentDocument;
+      const hd=health.contentDocument, initialHead=hd.head, initialBody=hd.body;
       hd.querySelector('.profile-shortcut').click();
       const note=await until(()=>hd.querySelector('#metabolic-route-account-note'),'MeTABolic missing its account migration notice');
       if(!note.textContent.includes('Social sign-in is not available')||!hd.querySelector('#accountEmail')||
@@ -420,7 +420,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         hd.getElementById('accountPassword').value='test-only fixture; never sent';
         hd.getElementById('authForm').dispatchEvent(new hv.Event('submit',{bubbles:true,cancelable:true}));
         await until(()=>hd.body.textContent.includes('Sign Out')&&storage.getItem(accountKey)==='test-only-local-refresh','Returning fixture account did not sign in');
-        if(hd.querySelector('#metabolic-setup')||!storage.getItem(accountJournalKey)?.includes('Existing synthetic cloud bike ride'))
+        if(hd.head!==initialHead||hd.body!==initialBody||!hd.querySelector('#main h1')||hd.querySelector('#metabolic-setup')||!storage.getItem(accountJournalKey)?.includes('Existing synthetic cloud bike ride'))
           throw Error('Repeat sign-in reopened setup or lost the existing simulated account diary');
         storage.removeItem(planKey);
 
