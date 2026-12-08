@@ -44,12 +44,17 @@ for(const app of knownProjectRoutes){
     mountedChatGPTBackup=true;
     const script=await read('chatgptbackup/app.js');
     assert.match(html,/Content-Security-Policy/);
-    assert.ok(html.includes("connect-src 'none'"));
-    assert.ok(html.includes("worker-src blob:"));
+    const archiveCsp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];
+    const headers = await read('chatgptbackup/.htaccess');
+    const headerCsp = headers.match(/set Content-Security-Policy "([^"]+)"/)?.[1];
+    assert.ok(archiveCsp?.includes("connect-src 'none'"));
+    assert.ok(archiveCsp?.includes("worker-src blob:"));
+    assert.ok(archiveCsp?.includes("script-src 'self'"));
+    assert.doesNotMatch(archiveCsp, /unsafe-inline|unsafe-eval|https?:/);
+    assert.equal(headerCsp, archiveCsp + "; frame-ancestors 'none'");
     assert.doesNotMatch(html,/manifest\.webmanifest/);
     assert.match(script,/somniel:chatgptbackup:appearance:v1/);
     assert.doesNotMatch(script,/serviceWorker\.register|localStorage\.(getItem|setItem)\('appearance'/);
-    assert.match(await read('chatgptbackup/.htaccess'),/frame-ancestors 'none'/);
   } else {
     assert.ok(html.includes('data-somniel-project="'+app.slug+'"'));
     assert.ok(html.includes('href="'+app.url+'"'));
