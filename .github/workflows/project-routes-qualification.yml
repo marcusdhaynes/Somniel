@@ -2,7 +2,7 @@ name: Project routes qualification
 on:
   pull_request:
   push:
-    branches: [verify/somniel-project-routes]
+    branches: [verify/somniel-project-routes, verify/somniel-enumu-route]
 permissions:
   contents: read
 jobs:

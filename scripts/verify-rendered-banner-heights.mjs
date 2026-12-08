@@ -128,6 +128,27 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       if(!doc.querySelector('#status a[download="audit.txt.axm"]')) throw Error('Mounted Axiom did not compress a file: '+doc.querySelector('#status').textContent);
       results.push({axiom:'verified real local file compression'});
     } else if (!app.contentDocument.querySelector('[data-somniel-project="axiom"]')) throw Error('Axiom route is neither hosted nor a defined fallback');
+    const en = document.createElement('iframe');
+    en.src = '/enumu/';
+    document.body.append(en);
+    await new Promise((resolve, reject) => {
+      const timer=setTimeout(()=>reject(new Error('Enumu document did not load')),16000);
+      en.addEventListener('load',()=>{clearTimeout(timer);resolve();},{once:true});
+    });
+    if(en.contentDocument.querySelector('#app')){
+      const doc=en.contentDocument;
+      const sample=doc.querySelector('button.sample');
+      if(!sample) throw Error('Enumu browser preview did not render');
+      sample.click();
+      const deadline=Date.now()+8000;
+      while(!doc.querySelector('.queue-row') && Date.now()<deadline)
+        await new Promise(resolve=>setTimeout(resolve,80));
+      if(!doc.body.textContent.includes('Summer Holiday') || !doc.querySelector('.queue-row'))
+        throw Error('Enumu browser preview did not inspect actual sample filenames');
+      const apply=doc.querySelector('.apply');
+      if(apply && !apply.disabled) throw Error('Enumu browser preview exposed a native filesystem write');
+      results.push({enumu:'verified live local filename preview'});
+    } else if(!en.contentDocument.querySelector('[data-somniel-project="enumu"]')) throw Error('Enumu route did not load');
     document.getElementById('result').dataset.status = 'pass';
     document.getElementById('result').textContent = JSON.stringify(results);
   } catch (error) {

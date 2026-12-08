@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { knownProjectRoutes, platformLogoPaths, projectDownloads } from '../src/data/projectRoutes.mjs';
+import { stageEnumu } from './stage-enumu.mjs';
 import { stageAxiom } from './stage-axiom.mjs';
 const safe = value => String(value).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[s]);
 
@@ -28,5 +29,6 @@ export async function renderProjectRoutes({base, source, output='dist', mount=st
     await mkdir(destination,{recursive:true});
     await writeFile(join(destination,'index.html'), app.slug==='somniel' ? source : renderHandoff(app,base));
     if(app.slug==='axiom') await mount(destination);
+    if(app.slug==='enumu') await stageEnumu(destination);
   }
 }

@@ -3,7 +3,7 @@
 const source = [["Axiom","Axiom"],["Calliopen","Calliopen","calliopen.com"],["Calypso","Calypso"],["ChatGPTBackup","ChatGPTBackup"],["Confluence","Confluence"],["Deltos","Deltos"],["Enumu","Enumu"],["Iris","Iris"],["MarmaladePlayer","Marmaladeum","marmaladeum.com"],["MeTABolic","MeTABolic"],["Minternet","Minternet"],["Mnemosyne","Mnemosyne"],["Pheme","Pheme"],["PluTrade","PluTrade","plutrade.com"],["ProSeU","ProSeU"],["REAlity","REAlity"],["SDGGold","SDGGold"],["Seneternal","Seneternal","seneternal.com"],["Shellagram","Shellagram"],["Somniel","Somniel","somniel.com"],["Starborn","Starborn"],["Subversion","Subversion"],["Wishless","Wishless"]];
 const routes = Object.freeze(Object.fromEntries(source.map(([repo,name,host]) => {
   const slug = name.toLowerCase();
-  const kind = ['axiom','mnemosyne','somniel'].includes(slug) ? 'hosted' : slug === 'wishless' ? 'source' : 'handoff';
+  const kind = ['axiom','enumu','mnemosyne','somniel'].includes(slug) ? 'hosted' : slug === 'wishless' ? 'source' : 'handoff';
   const url = kind === 'source' ? 'https://github.com/marcusdhaynes/Wishless' :
     host ? 'https://' + host + '/' : 'https://marcusdhaynes.github.io/' + repo + '/';
   return [repo.toLowerCase(), Object.freeze({repo,name,slug,kind,url})];
