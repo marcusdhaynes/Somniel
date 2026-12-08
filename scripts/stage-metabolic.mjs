@@ -201,6 +201,7 @@ export async function stageMetabolic(destination){
     let app=text(files,'app.mjs');
     if((app.match(/'metabolic-v1'/g)||[]).length<2||!app.includes("'metabolic-sync:'")) throw Error('unreviewed storage access');
     app=app.replaceAll("'metabolic-v1'","'"+dataPrefix+"journal:v1'").replaceAll("'metabolic-sync:'","'"+dataPrefix+"sync:'");
+    app=replace(app,"'metabolic-plan-completed:'","'"+dataPrefix+"plan-completed:'");
     app=replace(app,"if(location.hostname.endsWith('.github.io'))throw err","throw err");
     const proxyStart=app.indexOf("if(!data.proxy&&location.hostname.endsWith('.github.io'))throw Error(");
     const proxyEnd=app.indexOf("\n",proxyStart);
