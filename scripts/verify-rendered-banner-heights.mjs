@@ -99,6 +99,34 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
               rect.width < 32 || rect.height < 32 || rect.right > card.right || rect.bottom > card.bottom)
             throw Error('Invisible, clipped or inaccessible icon download on '+viewport+'px');
         }
+        const strip = iframe.contentDocument.querySelector('#root #project-downloads');
+        const topLinks = [...(strip?.querySelectorAll('.project-download-top') || [])];
+        const firstCards = previewCards.slice(0, 4).map(card =>
+          card.querySelector('a[aria-label^="Open "]')?.getAttribute('aria-label')
+          .replace(/^Open | live site$/g,'').replace(/\\s/g,'').toLowerCase());
+        const names = ['axiom','calliopen','calypso','chatgptbackup'];
+        if(JSON.stringify(firstCards) !== JSON.stringify(names))
+          throw Error('Catalog order for first four apps changed: '+JSON.stringify(firstCards));
+        if(previewCards.slice(0,4).some(card=>card.querySelector('.project-download')))
+          throw Error('A browser-only app incorrectly lists a separate installer');
+        if (!strip || strip.querySelector('h3')?.textContent !== 'Downloads' ||
+            !strip.textContent.includes('no separate installers') ||
+            strip.getBoundingClientRect().bottom > previewCards[0].getBoundingClientRect().top)
+          throw Error('Downloads not visible before the first gallery card at '+viewport+'px');
+        const fingerprints = links => links.map(a=>a.getAttribute('aria-label')+' '+a.href).sort().join('\\n');
+        if (topLinks.length !== downloads.length || fingerprints(topLinks) !== fingerprints(downloads))
+          throw Error('Missing or mismatched quick download shortcuts at '+viewport+'px');
+        for (const link of topLinks) {
+          const box = link.getBoundingClientRect(), outer = strip.getBoundingClientRect();
+          if (!link.title || !link.querySelector('svg[aria-hidden="true"]') || link.textContent.trim() ||
+              box.width < 32 || box.height < 32 || box.left < outer.left || box.right > outer.right ||
+              box.top < outer.top || box.bottom > outer.bottom)
+            throw Error('Quick download icon is clipped or inaccessible at '+viewport+'px');
+        }
+        strip.scrollIntoView({block:'start'});
+        topLinks[0].focus({preventScroll:true});
+        if (iframe.contentDocument.activeElement !== topLinks[0])
+          throw Error('Download shortcut did not receive keyboard focus');
         if (!previewCards.some(card => !!card.querySelector('a[href="/metabolic/"]')))
           throw Error('Missing MeTABolic branded route in React');
         thumbnailMeasurements = { count: thumbnails.length, first: thumbnails[0] };
