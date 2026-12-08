@@ -339,8 +339,49 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       if([...hv.performance.getEntriesByType('resource')].some(e=>new URL(e.name).pathname.startsWith('/api/')))
         throw Error('MeTABolic sent a request to a Somniel root API');
       if(hd.documentElement.scrollWidth>1200)throw Error('MeTABolic desktop layout overflows');
+      const accountKey='somniel:metabolic:account:v1', fakeId='00000000-0000-4000-8000-000000000123';
+      const accountJournalKey='somniel:metabolic:sync:'+fakeId;
+      const visited=[];
+      const canonical='https://tbrqqjrzknhdnwcpkqro.supabase.co';
+      const actualFetch=hv.fetch;
+      const fakeJournal={...JSON.parse(prev),foods:[],moves:[{id:'cloud-fixture',name:'Existing synthetic cloud bike ride',
+        date:'2026-01-01',minutes:19,intensity:'moderate'}]};
+      // Keep all auth and journal writes off the network. The unchanged app
+      // still creates its requests to the exact existing first-party endpoint.
+      hv.fetch=async (value,options)=>{
+        const address=new URL(value,hv.location.href);
+        if(address.origin===hv.location.origin)return actualFetch(value,options);
+        if(address.origin!==canonical)throw Error('Unexpected account request origin: '+address.origin);
+        visited.push(address.pathname+address.search);
+        let data;
+        if(address.pathname==='/auth/v1/token'&&address.searchParams.get('grant_type')==='password')
+          data={access_token:'test-only-local-access',refresh_token:'test-only-local-refresh',expires_in:3600};
+        else if(address.pathname==='/auth/v1/user')data={id:fakeId,email:'metabolic-fixture@example.invalid',is_anonymous:false};
+        else if(address.pathname==='/rest/v1/rpc/metabolic_read')data={revision:2,journal:fakeJournal};
+        else if(address.pathname==='/rest/v1/rpc/metabolic_write')data={saved:true,revision:3};
+        else throw Error('Unexpected auth endpoint '+address.pathname);
+        return new hv.Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});
+      };
+      try {
+        hd.getElementById('accountEmail').value='metabolic-fixture@example.invalid';
+        hd.getElementById('accountPassword').value='test-only fixture; never sent';
+        hd.getElementById('authForm').dispatchEvent(new hv.Event('submit',{bubbles:true,cancelable:true}));
+        await until(()=>{
+          const cache=storage.getItem(accountJournalKey);
+          return storage.getItem(accountKey)==='test-only-local-refresh'&&cache?.includes('Existing synthetic cloud bike ride');
+        },'Email sign-in did not connect and load the existing fixture account diary');
+        if(!visited.includes('/auth/v1/user')||!visited.includes('/rest/v1/rpc/metabolic_read')||
+            storage.getItem(appKey)!==prev || storage.getItem('metabolic-v1')!==oldJournal)
+          throw Error('Account sign-in did not read the cloud diary independently of guest storage');
+        if(hv.location.pathname!=='/metabolic/')
+          throw Error('Email sign-in did not stay on the MeTABolic route');
+      } finally {
+        // Remove only the fixture keys from this disposable test browser.
+        storage.removeItem(accountKey);storage.removeItem(accountJournalKey);
+        health.remove();
+      }
       storage.removeItem(appKey);storage.removeItem('metabolic-v1');storage.removeItem('somniel-unrelated:fixture');
-      results.push({metabolic:'in-place mobile and desktop; USDA nutrition search; nutrition and fitness test entries survived reload; app-only service worker and storage; account panel does not advertise social login'});
+      results.push({metabolic:'in-place mobile and desktop; USDA nutrition search; nutrition and fitness test entries survived reload; app-only service worker and storage; stubbed email sign-in stays in place and reads the existing cloud diary through unchanged endpoints; no real identity writes'});
     } else if(!health.contentDocument.querySelector('[data-somniel-project="metabolic"]')){
       throw Error('Expected true MeTABolic UI or known safe handoff');
     }
