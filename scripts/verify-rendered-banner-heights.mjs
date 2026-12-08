@@ -310,7 +310,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       exercise.dispatchEvent(new hv.Event('submit',{bubbles:true,cancelable:true}));
       const appKey='somniel:metabolic:journal:v1';
       await until(()=>{
-        try{const journal=JSON.parse(storage.getItem(appKey));return journal.foods.some(x=>x.name==='Synthetic Somniel oats')&&journal.moves.some(x=>x.name==='Synthetic Somniel walk')}catch{return false}
+        try{const journal=JSON.parse(storage.getItem(appKey));return journal.foods.some(x=>x.name==='Synthetic Somniel Oats'&&x.grams===90)&&journal.moves.some(x=>x.name==='Synthetic Somniel walk')}catch{return false}
       },'MeTABolic did not save both test diary entries');
       const scope=hv.location.origin+'/metabolic/';
       const worker=await new Promise((resolve,reject)=>{
