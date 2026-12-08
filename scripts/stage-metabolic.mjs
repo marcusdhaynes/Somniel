@@ -4,17 +4,18 @@ import { dirname, join } from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const source='https://marcusdhaynes.github.io/MeTABolic/';
-const release='32bb55895729f47727c95b74347d51223c85a191';
+const release='b12d1b20b350fca6a23b3e60c001a5404d80b8bf';
+const immutableSource='https://raw.githubusercontent.com/marcusdhaynes/MeTABolic/'+release+'/public/';
 const entries=[
  [
   "index.html",
-  "19e64a50f71f208c5416bcd7500a65d802931a05bf47cd5b0720695245a44c8c",
-  4744
+  "84eef4f58176b498152f732a02375227b8b028058c843011c778db22fd1607e1",
+  4725
  ],
  [
   "app.mjs",
-  "b09e5447415283f3bb605acc95f2620907ce7a82e7a3521c24eafafcbf0ab3cb",
-  51484
+  "b85b6ac5ab101331fb0e1cab94ff73bf59d82d26a45a5a4d6801b27e7f47e5fe",
+  51523
  ],
  [
   "aurora.mjs",
@@ -123,8 +124,8 @@ const entries=[
  ],
  [
   "somniel.mjs",
-  "4033131e3c754973bf7249bb2b6f767ac3d31136287185cc90a78b4fc940fc76",
-  5767
+  "95222a3899e1ff583bebedcb6261b3d875be185fe09a372ea578ad535deb1b4f",
+  5895
  ],
  [
   "style.css",
@@ -133,8 +134,8 @@ const entries=[
  ],
  [
   "sw.js",
-  "190df67904f9f0f3db3750f2ccdb20ef90a7dfc51f14ea70571b40c85e3c361d",
-  2500
+  "f6d208617d3ed47f02d86951918c1522625396b616a99289670ebebaf4adca91",
+  2454
  ],
  [
   "catalog.json",
@@ -157,6 +158,7 @@ const entries=[
   14422
  ]
 ];
+const generated=new Set(['catalog.json','exercises.json','barcode-licenses.txt']);
 const dataPrefix='somniel:metabolic:';
 const connect="https://tbrqqjrzknhdnwcpkqro.supabase.co";
 const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' "+connect+"; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
@@ -171,7 +173,8 @@ const set=(files,name,value)=>files.set(name,Buffer.from(value,'utf8'));
 
 export async function qualifiedMetabolic(fetcher=fetch){
   return new Map(await Promise.all(entries.map(async ([path,sha,size])=>{
-    const res=await fetcher(source+path,{redirect:'error',credentials:'omit',signal:AbortSignal.timeout(20_000)});
+    const url=path==='zxing-browser.min.js' ? 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js' : (generated.has(path)?source:immutableSource)+path;
+    const res=await fetcher(url,{redirect:'error',credentials:'omit',signal:AbortSignal.timeout(20_000)});
     if(!res.ok||!res.body) throw Error('missing published module '+path);
     let total=0; const buffers=[];
     for await (const bytes of res.body) {
@@ -189,7 +192,7 @@ export async function stageMetabolic(destination){
   try {
     files=await qualifiedMetabolic();
     let html=text(files,'index.html');
-    if(!html.includes('name="metabolic-build" content="'+release+'"')) throw Error('unexpected live release ID');
+    html=replace(html,'METABOLIC_RELEASE_SHA',release);
     html=replace(html,'<head>','<head><meta http-equiv="Content-Security-Policy" content="'+policy+'"><meta name="referrer" content="no-referrer">');
     html=replace(html,'<meta name="metabolic-preview" content="enabled">','');
     html=replace(html,'<script type="module" src="dev-preview.mjs"></script>','');
@@ -222,6 +225,7 @@ export async function stageMetabolic(destination){
     account=replace(account,"$('showSignup').onclick=()=>mode(true);","$('showSignup').hidden=true;$('showSignup').disabled=true;");
     set(files,'somniel.mjs',account);
     let sw=text(files,'sw.js');
+    sw=replace(sw,'METABOLIC_BUILD_ID',release);
     sw=replace(sw,"'metabolic-shell-v9:'","'somniel-metabolic-shell-v1:'");
     sw=replace(sw,"'./dev-preview.mjs', ",'');
     const manifest=JSON.parse(text(files,'manifest.webmanifest'));
