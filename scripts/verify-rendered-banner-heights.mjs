@@ -161,7 +161,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
     document.body.append(archive);
     await firstLoad;
     const viewer=archive.contentDocument, view=archive.contentWindow;
-    const fetchBlocked=await view.eval("fetch('/?archiveCspCanary').then(() => false, () => true)");
+    const fetchBlocked=await view.fetch(new URL('/?archiveCspCanary',view.location.href)).then(()=>false,()=>true);
     if(!fetchBlocked) throw Error('Archive viewer can bypass its no-connect policy');
     viewer.querySelector('#top-theme').click();
     if(localStorage.getItem('appearance')!=='sentinel-original-somniel-preference' ||
