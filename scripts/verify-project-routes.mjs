@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { knownProjectRoutes, projectDownloads, projectLaunchHref, projectRoute } from '../src/data/projectRoutes.mjs';
+import { qualifiedChatGPTBackup } from './stage-chatgpt-backup.mjs';
 import { qualifiedEnumu } from './stage-enumu.mjs';
 import { qualifiedAxiom } from './stage-axiom.mjs';
 const base = process.argv[2] === 'pages' ? '/Somniel/' : '/';
@@ -18,6 +19,7 @@ assert.equal(projectLaunchHref('Iris','https://example.com/','./'),'https://exam
 const catalog = await read('projects/index.html');
 let mountedAxiom = false;
 let mountedEnumu = false;
+let mountedChatGPTBackup = false;
 let count = 0;
 for(const app of knownProjectRoutes){
   const url = base + app.slug + '/';
@@ -38,6 +40,16 @@ for(const app of knownProjectRoutes){
     assert.match(html,/href="\.\/assets\/index-[A-Za-z0-9_-]+\.css"/);
     assert.ok(!html.includes('/Enumu/assets/'));
     for(const [,file] of html.matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)) assert.ok((await read('enumu/' + file)).length);
+  } else if (app.slug==='chatgptbackup' && html.includes('id="file-input"')) {
+    mountedChatGPTBackup=true;
+    const script=await read('chatgptbackup/app.js');
+    assert.match(html,/Content-Security-Policy/);
+    assert.ok(html.includes("connect-src 'none'"));
+    assert.ok(html.includes("worker-src blob:"));
+    assert.doesNotMatch(html,/manifest\.webmanifest/);
+    assert.match(script,/somniel:chatgptbackup:appearance:v1/);
+    assert.doesNotMatch(script,/serviceWorker\.register|localStorage\.(getItem|setItem)\('appearance'/);
+    assert.match(await read('chatgptbackup/.htaccess'),/frame-ancestors 'none'/);
   } else {
     assert.ok(html.includes('data-somniel-project="'+app.slug+'"'));
     assert.ok(html.includes('href="'+app.url+'"'));
@@ -55,6 +67,8 @@ for(const app of knownProjectRoutes){
 assert.equal(count,10);
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedAxiom,'The audited Axiom bundle did not mount');
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedEnumu,'The audited Enumu bundle did not mount');
+if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedChatGPTBackup,'The audited local archive viewer did not mount');
+await assert.rejects(qualifiedChatGPTBackup(async () => new Response('unverified bytes')),/unreviewed/);
 await assert.rejects(qualifiedEnumu(async () => new Response('unverified bytes')),/unreviewed/);
 await assert.rejects(qualifiedAxiom(async () => new Response('unverified bytes')),/unreviewed/);
 console.log('PASS: 23 project routes, protected catalog exclusions, exact download destinations; Axiom mount '+mountedAxiom);
