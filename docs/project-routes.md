@@ -19,7 +19,7 @@ The existing publishers remain authoritative. The dedicated pre-merge workflow b
 | --- | --- |
 | Calliopen | Live bundle contains legacy Firebase browser persistence, cookie bootstrap, account/OAuth logic. |
 | Calypso | Live `app.js` uses its workspace bridge API and registers its PWA worker. |
-| ChatGPTBackup | Live `app.js` directly writes generic `appearance` in localStorage and registers a worker; it opens private exported chats. |
+| ChatGPT Backup | In place using seven SHA-256-pinned owner files. Archive contents stay in memory, no PWA registration; its local parser uses a blob worker under a deny-egress CSP. Only a namespaced appearance preference is saved; no old data is copied or migrated. |
 | Confluence | `bootstrap.mjs` dynamically imports its deployed live app and requires WebRTC/remote integration. |
 | Deltos | Google identity client, account-keyed localStorage/IndexedDB and a scoped service worker. |
 | Iris | Live account overlay persists session state, uses Google OAuth/Supabase and opens WebRTC calls. |
