@@ -1,0 +1,7 @@
+# Enumu browser asset snapshot
+
+The files in this directory are the exact official Pages output from Enumu commit [f99681d82e7afe0240ce2c95f1edcf10738e145d](https://github.com/marcusdhaynes/Enumu/commit/f99681d82e7afe0240ce2c95f1edcf10738e145d), [successful Pages run 48189203472](https://github.com/marcusdhaynes/Enumu/actions/runs/48189203472). The full upstream commit is embedded in the JavaScript. `stage-enumu.mjs` checks all three SHA-256 digests before adapting only the HTML base path and policy. Normal site builds do not fetch mutable Enumu Pages.
+
+Audit: this is the publisher's in-memory filename preview, not native filesystem rename. The JS has no local storage, IndexedDB, worker, or automatic external requests; the sole `fetch` is Vite's module-preload shim, with no preload markup here. Native write controls require the Tauri `com.somniel.enumu` runtime. CSS has no imported or external URLs. The dedicated policy denies all network connections and workers. Re-audit executable bytes and static dependencies before updating the snapshot.
+
+DreamHost sends root `dist/assets/` separately and excludes directories named `assets` in the final sync. Route-local assets intentionally use `dist/enumu/preview-assets/`; do not rename that directory to `assets` or alter the root deploy filter to compensate. Qualification checks real CSS and JS responses (including MIME), applied stylesheet, visible app, and sample preview. No installer or publishing workflow is modified.

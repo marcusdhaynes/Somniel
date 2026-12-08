@@ -36,10 +36,17 @@ for(const app of knownProjectRoutes){
     assert.match(await read('axiom/app.js'), /serviceWorker.register\('\.\/sw\.js'\)/);
   } else if (app.slug==='enumu' && html.includes('id="app"')) {
     mountedEnumu = true;
-    assert.match(html,/src="\.\/assets\/index-[A-Za-z0-9_-]+\.js"/);
-    assert.match(html,/href="\.\/assets\/index-[A-Za-z0-9_-]+\.css"/);
-    assert.ok(!html.includes('/Enumu/assets/'));
-    for(const [,file] of html.matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)) assert.ok((await read('enumu/' + file)).length);
+    assert.match(html,/src="\.\/preview-assets\/index-[A-Za-z0-9_-]+\.js"/);
+    assert.match(html,/href="\.\/preview-assets\/index-[A-Za-z0-9_-]+\.css"/);
+    assert.ok(!html.includes('/Enumu/assets/') && !html.includes('./assets/'));
+    assert.match(html,/Content-Security-Policy/);
+    assert.ok(html.includes("connect-src 'none'"));
+    const routes=html.match(/(?:src|href)="\.\/preview-assets\/[^\"]+"/g)||[];
+    assert.equal(routes.length,2,'Both Enumu preview assets must survive the DreamHost assets exclusion');
+    const pinned=await qualifiedEnumu();
+    for(const [name,bytes] of pinned)if(name!=='index.html')
+      assert.equal(await read('enumu/preview-assets/'+name),bytes.toString('utf8'));
+    for(const [,file] of html.matchAll(/(?:src|href)="\.\/(preview-assets\/[^"]+)"/g)) assert.ok((await read('enumu/' + file)).length);
   } else if (app.slug==='chatgptbackup' && html.includes('id="file-input"')) {
     mountedChatGPTBackup=true;
     const script=await read('chatgptbackup/app.js');
@@ -74,6 +81,6 @@ if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedAxiom,'The audited 
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedEnumu,'The audited Enumu bundle did not mount');
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedChatGPTBackup,'The audited local archive viewer did not mount');
 await assert.rejects(qualifiedChatGPTBackup(async () => new Response('unverified bytes')),/unreviewed/);
-await assert.rejects(qualifiedEnumu(async () => new Response('unverified bytes')),/unreviewed/);
+await assert.rejects(qualifiedEnumu(async () => Buffer.from('unverified bytes')),/unreviewed/);
 await assert.rejects(qualifiedAxiom(async () => new Response('unverified bytes')),/unreviewed/);
 console.log('PASS: 23 project routes, protected catalog exclusions, exact download destinations; Axiom mount '+mountedAxiom);
