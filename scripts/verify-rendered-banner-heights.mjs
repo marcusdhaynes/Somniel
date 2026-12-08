@@ -305,8 +305,15 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
     if(health.contentDocument.querySelector('#header-quick')){
       const doc=health.contentDocument;
       await until(()=>doc.querySelector('#main h1')&&!doc.querySelector('#boot-recovery'),'MeTABolic did not render real application UI');
-      if(hv.location.pathname!=='/metabolic/' || doc.documentElement.scrollWidth>390)
-        throw Error('MeTABolic left its requested URL or overflowed its phone layout');
+      if(hv.location.pathname!=='/metabolic/')
+        throw Error('MeTABolic unexpectedly navigated to '+hv.location.pathname);
+      if(doc.documentElement.scrollWidth > hv.innerWidth + 2){
+        const extent=[...doc.querySelectorAll('body *')].map(e=>({e,b:e.getBoundingClientRect()}))
+          .filter(({b})=>b.width>0 && b.right>hv.innerWidth+2)
+          .sort((a,b)=>b.b.right-a.b.right).slice(0,6)
+          .map(({e,b})=>[e.tagName,e.id||String(e.className),Math.round(b.right)]);
+        throw Error('MeTABolic phone overflow '+JSON.stringify({viewport:hv.innerWidth,scroll:doc.documentElement.scrollWidth,extent}));
+      }
       doc.querySelector('nav [data-page="food"]').click();
       const nutrition=await until(()=>doc.querySelector('#manual'),'Nutrition form missing at in-place MeTABolic route');
       const search=doc.querySelector('#search');
