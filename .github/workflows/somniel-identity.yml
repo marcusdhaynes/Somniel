@@ -15,4 +15,4 @@ jobs:
         with:
           node-version: '22'
       - run: node --check public/somniel-login/account/portal.mjs
-      - run: node --test scripts/test-somniel-identity.mjs
+      - run: node --test scripts/test-somniel-identity.mjs test/metabolic-return.test.mjs
