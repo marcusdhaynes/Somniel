@@ -105,6 +105,12 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           card.querySelector('a[aria-label^="Open "]')?.getAttribute('aria-label')
           .replace(/^Open | live site$/g,'').replace(/\\s/g,'').toLowerCase());
         const names = ['axiom','calliopen','calypso','chatgptbackup'];
+        for (const [i,card] of previewCards.slice(0,4).entries()) {
+          const expected = '/' + names[i] + '/';
+          const action = [...card.querySelectorAll('a')].find(link => link.textContent.trim() === 'Open App');
+          if (card.querySelector('a[aria-label^="Open "]')?.getAttribute('href') !== expected || action?.getAttribute('href') !== expected)
+            throw Error('Gallery preview or Open App does not start at ' + expected);
+        }
         if(JSON.stringify(firstCards) !== JSON.stringify(names))
           throw Error('Catalog order for first four apps changed: '+JSON.stringify(firstCards));
         if(previewCards.slice(0,4).some(card=>card.querySelector('.project-download')))
