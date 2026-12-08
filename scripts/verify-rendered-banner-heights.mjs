@@ -210,7 +210,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
     if(existing && ![existing.active,existing.waiting,existing.installing].some(w=>w?.scriptURL===view.location.origin+'/sw.js'))
       throw Error('Unverified worker can control the archive viewer');
     const archiveInput=viewer.querySelector('#file-input');
-    const packed=Uint8Array.from(atob('UEsDBBQAAAAAAFSKiF0VE9/jTgEAAE4BAAASAAAAY29udmVyc2F0aW9ucy5qc29uW3siaWQiOiAic21va2UiLCAidGl0bGUiOiAiU29tbmllbCBBcmNoaXZlIFNtb2tlIFRlc3QiLCAiY3VycmVudF9ub2RlIjogImNoYXQxIiwgImNyZWF0ZV90aW1lIjogMTcwMDAwMDAwMCwgIm1hcHBpbmciOiB7ImNoYXQxIjogeyJpZCI6ICJjaGF0MSIsICJwYXJlbnQiOiBudWxsLCAiY2hpbGRyZW4iOiBbXSwgIm1lc3NhZ2UiOiB7ImlkIjogIm0xIiwgImF1dGhvciI6IHsicm9sZSI6ICJ1c2VyIn0sICJjb250ZW50IjogeyJjb250ZW50X3R5cGUiOiAidGV4dCIsICJwYXJ0cyI6IFsiVGhpcyBzeW50aGV0aWMgY2hhdCBhcmNoaXZlIHN0YXllZCBvbiB0aGlzIGRldmljZS4iXX19fX19XVBLAQIUAxQAAAAAAFSKiF0VE9/jTgEAAE4BAAASAAAAAAAAAAAAAACAAQAAAABjb252ZXJzYXRpb25zLmpzb25QSwUGAAAAAAEAAQBAAAAAfgEAAAAA'),b=>b.charCodeAt(0));
+    const packed=Uint8Array.from(atob('UEsDBBQAAAAAALqKiF16QnKWCgIAAAoCAAASAAAAY29udmVyc2F0aW9ucy5qc29uW3siaWQiOiAic21va2UiLCAidGl0bGUiOiAiU29tbmllbCBBcmNoaXZlIFNtb2tlIFRlc3QiLCAiY3VycmVudF9ub2RlIjogImNoYXQxIiwgImNyZWF0ZV90aW1lIjogMTcwMDAwMDAwMCwgIm1hcHBpbmciOiB7ImNoYXQxIjogeyJpZCI6ICJjaGF0MSIsICJwYXJlbnQiOiBudWxsLCAiY2hpbGRyZW4iOiBbXSwgIm1lc3NhZ2UiOiB7ImlkIjogIm0xIiwgImF1dGhvciI6IHsicm9sZSI6ICJ1c2VyIn0sICJjb250ZW50IjogeyJjb250ZW50X3R5cGUiOiAidGV4dCIsICJwYXJ0cyI6IFsiVGhpcyBzeW50aGV0aWMgY2hhdCBhcmNoaXZlIHN0YXllZCBvbiB0aGlzIGRldmljZS5cblxuPGltZyBzcmM9XCJodHRwczovL2V4YW1wbGUuaW52YWxpZC9hcmNoaXZlLXNlbnRpbmVsLnBuZ1wiIG9uZXJyb3I9XCJJTkVSVF9TRU5USU5FTFwiPlxuW2JhZCBsaW5rXShqYXZhc2NyaXB0OklORVJUX1NFTlRJTkVMKVxuW29yZGluYXJ5IHdlYiBsaW5rXShodHRwczovL2V4YW1wbGUuaW52YWxpZC9vcmRpbmFyeS1saW5rKSJdfX19fX1dUEsBAhQDFAAAAAAAuoqIXXpCcpYKAgAACgIAABIAAAAAAAAAAAAAAIABAAAAAGNvbnZlcnNhdGlvbnMuanNvblBLBQYAAAAAAQABAEAAAAA6AgAAAAA='),b=>b.charCodeAt(0));
     const files=new view.DataTransfer();
     files.items.add(new view.File([packed],'synthetic-chat-export.zip',{type:'application/zip'}));
     archiveInput.files=files.files;
@@ -228,6 +228,13 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       await new Promise(resolve=>setTimeout(resolve,80));
     if(!viewer.body.textContent.includes('This synthetic chat archive stayed on this device.'))
       throw Error('Archive viewer did not render the synthetic chat messages');
+    const message=viewer.querySelector('.msg-content');
+    if(!message?.textContent.includes('INERT_SENTINEL') || message.querySelector('img,[onerror],a[href^="javascript:"]'))
+      throw Error('Imported text became active HTML or a script link');
+    const safeLink=message.querySelector('a[href="https://example.invalid/ordinary-link"]');
+    if(!safeLink?.rel.includes('noreferrer'))throw Error('Explicit safe link behavior regressed');
+    if(view.performance.getEntriesByType('resource').some(e=>e.name.includes('example.invalid')))
+      throw Error('Archive rendering made an unexpected remote resource request');
     const reloaded=loadFrame();
     view.location.reload();
     await reloaded;
