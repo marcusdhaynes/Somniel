@@ -90,7 +90,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
             imageHeight: Number(thumb.height.toFixed(1)), ratio: Number(ratio.toFixed(2)) };
         });
         const downloads = [...iframe.contentDocument.querySelectorAll('a.project-download')];
-        if (downloads.length !== 6) throw Error('Missing released download logos');
+        if (downloads.length !== 10) throw Error('Missing released download logos');
         for (const download of downloads) {
           const rect = download.getBoundingClientRect(), card = download.closest('.project-preview-card').getBoundingClientRect();
           if (!download.getAttribute('aria-label')?.startsWith('Download ') || !download.title ||
