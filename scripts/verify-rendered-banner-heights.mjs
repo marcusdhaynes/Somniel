@@ -103,7 +103,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         const topLinks = [...(strip?.querySelectorAll('.project-download-top') || [])];
         const firstCards = previewCards.slice(0, 4).map(card =>
           card.querySelector('a[aria-label^="Open "]')?.getAttribute('aria-label')
-          .replace(/^Open | live site$/g,'').replace(/\\s/g,'').toLowerCase());
+          .replace(/^Open | live site$/g,'').replaceAll(' ','').toLowerCase());
         const names = ['axiom','calliopen','calypso','chatgptbackup'];
         for (const [i,card] of previewCards.slice(0,4).entries()) {
           const expected = '/' + names[i] + '/';
