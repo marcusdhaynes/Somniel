@@ -1,4 +1,4 @@
-import { projectDownloadGroups, projectDownloadsLead, knownProjectRoutes, platformLogoPaths, projectDownloads, projectLaunchHref, projectRoute } from '../../data/projectRoutes.mjs';
+import { projectDownloadOptions, knownProjectRoutes, platformLogoPaths, projectLaunchHref, projectRoute } from '../../data/projectRoutes.mjs';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Github, RefreshCw, Moon, Sun } from 'lucide-react';
 import { canonicalAppName, canonicalAppRepo, canonicalAppUrl } from '../../data/appOrigins.mjs';
@@ -141,7 +141,7 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
     app.name.replace(/[&<>\"]/g, '') + '</text>' +
     '<text x="400" y="317" fill="#a5b3c9" font-family="Arial,sans-serif" font-size="19" text-anchor="middle">Application Preview</text></svg>'
   );
-  const downloadLinks = projectDownloads(app.repo);
+  const platformOptions = projectDownloadOptions(app.repo);
   const launchHref = projectLaunchHref(app.repo, app.url, import.meta.env.BASE_URL);
   const repoUrl = 'https://github.com/marcusdhaynes/' + encodeURIComponent(app.repo);
   useEffect(() => {
@@ -221,19 +221,29 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
             <RefreshCw className={'h-4 w-4 ' + (refresh && !imageReady && !failed ? 'animate-spin' : '')} aria-hidden="true"/>
           </button>
         </div>
-        {!!downloadLinks.length && (
-          <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label={app.name + ' downloads'}>
-            {downloadLinks.map(({ url, platform, icon }) => (
-              <a key={url} href={url} rel="noopener noreferrer" aria-label={'Download ' + app.name + ' · ' + platform}
-                title={'Download ' + platform}
-                className="project-download inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" fillRule="evenodd" focusable="false" aria-hidden="true">
-                  <path d={platformLogoPaths[icon]}/>
-                </svg>
-              </a>
-            ))}
-          </div>
-        )}
+        <div className="project-download-options mt-2 flex flex-wrap items-start gap-1" role="group" aria-label={app.name + ' downloads'}>
+          {platformOptions.map(({icon,name,links}) => {
+            const tile = "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border";
+            const active = tile + " text-fg hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
+            const logo = <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" fillRule="evenodd" aria-hidden="true" focusable="false"><path d={platformLogoPaths[icon]}/></svg>;
+            const downloadLabel = (platform: string) => 'Download ' + app.name + ' · ' + platform;
+            if (!links.length) {
+              const label = app.name + ' for ' + name + ': no verified download';
+              return <span key={icon} data-platform={icon} className={tile + " cursor-default text-muted opacity-50"} role="img" aria-label={label} title={label}>{logo}</span>;
+            }
+            if (links.length === 1) {
+              const label = downloadLabel(links[0].platform);
+              return <a key={icon} data-platform={icon} className={'project-download ' + active} href={links[0].url} rel="noopener noreferrer" aria-label={label} title={label}>{logo}</a>;
+            }
+            const label = app.name + ' · ' + name + ' download options';
+            return <details key={icon} data-platform={icon} className="project-download-formats">
+              <summary className={active + " cursor-pointer list-none [&::-webkit-details-marker]:hidden"} aria-label={label} title={label}>{logo}</summary>
+              <ul className="mt-1 grid gap-1 text-xs">{links.map(pkg =>
+                <li key={pkg.url}><a className="project-download block rounded-md px-2 py-2 text-fg underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" href={pkg.url} rel="noopener noreferrer" aria-label={downloadLabel(pkg.platform)}>{pkg.platform}</a></li>
+              )}</ul>
+            </details>;
+          })}
+        </div>
       </div>
     </article>
   );
@@ -352,31 +362,6 @@ const GitHubAppGallery: React.FC = () => {
             <RefreshCw className="h-3.5 w-3.5"/>
           </button>
         </div>
-      </div>
-      <section id="project-downloads" className="mb-5 rounded-xl border border-border bg-surface/70 px-3 py-2.5 sm:px-4" aria-labelledby="project-downloads-heading">
-        <h3 id="project-downloads-heading" className="text-sm font-semibold text-fg">Downloads</h3>
-        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-2">
-          {projectDownloadGroups.map(({ app, links }) => (
-            <div key={app.repo} className="min-w-0" role="group" aria-label={app.name + ' downloads'}>
-              <p className="mb-0.5 text-[11px] font-semibold leading-tight text-muted">{app.name}</p>
-              <div className="flex flex-wrap gap-1">
-                {links.map(({ url, platform, icon }) => (
-                  <a key={url} href={url} rel="noopener noreferrer"
-                    aria-label={'Download ' + app.name + ' · ' + platform} title={'Download ' + platform}
-                    className="project-download-top inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-fg hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" fillRule="evenodd" focusable="false" aria-hidden="true">
-                      <path d={platformLogoPaths[icon]}/>
-                    </svg>
-                  </a>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-2 text-[11px] leading-snug text-muted">{projectDownloadsLead}</p>
-      </section>
-      <div aria-live="polite" className="sr-only">
-        {syncedAt ? 'Application catalog updated ' + new Date(syncedAt).toLocaleTimeString() : 'Loading application catalog'}
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {apps.filter(app => app.repo.toLowerCase() !== 'wishless').map(app => <AppCard key={app.repo} app={app} captured={captures[slug(app.repo)]}/>)}
