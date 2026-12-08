@@ -214,6 +214,8 @@ export async function stageMetabolic(destination){
     app=replace(app,"navigator.serviceWorker.register('./sw.js')","navigator.serviceWorker.register('./sw.js',{scope:'./'})");
     app+="\nwindow.document.getElementById('auth-dismiss')?.addEventListener('click',e=>{e.currentTarget.parentElement.hidden=true});\n";
     set(files,'app.mjs',app);
+    const motion=text(files,'motion.mjs');
+    set(files,'motion.mjs',replace(motion,"'translate3d('+sign*18+'px,4px,0)'","'translate3d('+(matchMedia('(max-width: 640px)').matches?0:sign*18)+'px,4px,0)'"));
     const sync=text(files,'journal-sync.mjs');
     set(files,'journal-sync.mjs',replace(sync,"'metabolic-sync:'","'"+dataPrefix+"sync:'"));
     let account=text(files,'somniel.mjs');
