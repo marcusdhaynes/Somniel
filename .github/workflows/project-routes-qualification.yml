@@ -2,7 +2,7 @@ name: Project routes qualification
 on:
   pull_request:
   push:
-    branches: [verify/somniel-project-routes, verify/somniel-enumu-route]
+    branches: [verify/somniel-project-routes, verify/somniel-enumu-route, verify/dreamhost-node20-chromium]
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: '24'
+          node-version: '20'
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: node scripts/verify-project-gallery.mjs
@@ -21,7 +21,7 @@ jobs:
       - run: node scripts/prerender-public.mjs dreamhost
       - run: node scripts/verify-public-prerender.mjs dreamhost
       - run: SOMNIEL_REQUIRE_AXIOM=1 node scripts/verify-project-routes.mjs dreamhost
-      - run: node scripts/verify-rendered-banner-heights.mjs
+      - run: node --experimental-websocket scripts/verify-rendered-banner-heights.mjs
       - run: GITHUB_PAGES=true npm run build
       - run: node scripts/prerender-public.mjs pages
       - run: SOMNIEL_REQUIRE_AXIOM=1 node scripts/verify-project-routes.mjs pages
