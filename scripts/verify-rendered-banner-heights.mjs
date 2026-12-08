@@ -190,6 +190,21 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
     });
     if(en.contentDocument.querySelector('#app')){
       const doc=en.contentDocument;
+      const prepared=Array.from(doc.querySelectorAll('script[src],link[rel="stylesheet"]'));
+      if(prepared.length!==2)throw Error('Missing Enumu JavaScript or stylesheet');
+      for(const node of prepared){
+        const raw=node.getAttribute(node.tagName==='SCRIPT'?'src':'href');
+        const url=new URL(raw,doc.URL);
+        if(!url.pathname.startsWith('/enumu/preview-assets/'))
+          throw Error('Enumu used an asset directory excluded by DreamHost');
+        const asset=await fetch(url.href);
+        const mime=asset.headers.get('content-type')||'';
+        if(!asset.ok || !(node.tagName==='SCRIPT'?/^(text|application)\/javascript/i:/^text\/css/i).test(mime) ||
+            /<!doctype html|^\s*<html/i.test((await asset.text()).slice(0,140)))
+          throw Error('Enumu asset returned a fallback or wrong content type: '+url.pathname+' '+mime);
+      }
+      if(en.contentWindow.getComputedStyle(doc.documentElement).backgroundColor!=='rgb(10, 13, 19)')
+        throw Error('Enumu stylesheet did not apply to the real browser preview');
       const sample=doc.querySelector('button.sample');
       if(!sample) throw Error('Enumu browser preview did not render');
       sample.click();
