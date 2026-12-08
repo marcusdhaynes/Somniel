@@ -82,7 +82,7 @@ jobs:
           node scripts/verify-public-prerender.mjs dreamhost
 
       - name: Verify actual rendered card heights in headless Chrome
-        run: node scripts/verify-rendered-banner-heights.mjs
+        run: node --experimental-websocket scripts/verify-rendered-banner-heights.mjs
 
       - name: Verify web paths, asset base, and Apache route fallback
         run: node scripts/verify-site-build.mjs dreamhost
