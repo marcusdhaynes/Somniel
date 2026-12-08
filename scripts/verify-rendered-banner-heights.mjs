@@ -364,7 +364,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       const visited=[];
       const canonical='https://tbrqqjrzknhdnwcpkqro.supabase.co';
       const actualFetch=hv.fetch;
-      const fakeJournal={...JSON.parse(prev),foods:[],moves:[{id:'cloud-fixture',name:'Existing synthetic cloud bike ride',
+      let fakeJournal={...JSON.parse(prev),foods:[],moves:[{id:'cloud-fixture',name:'Existing synthetic cloud bike ride',
         date:'2026-01-01',minutes:19,intensity:'moderate'}]};
       // Keep all auth and journal writes off the network. The unchanged app
       // still creates its requests to the exact existing first-party endpoint.
@@ -378,7 +378,8 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           data={access_token:'test-only-local-access',refresh_token:'test-only-local-refresh',expires_in:3600};
         else if(address.pathname==='/auth/v1/user')data={id:fakeId,email:'metabolic-fixture@example.invalid',is_anonymous:false};
         else if(address.pathname==='/rest/v1/rpc/metabolic_read')data={revision:2,journal:fakeJournal};
-        else if(address.pathname==='/rest/v1/rpc/metabolic_write')data={saved:true,revision:3};
+        else if(address.pathname==='/rest/v1/rpc/metabolic_write'){fakeJournal=JSON.parse(options.body).payload;data={saved:true,revision:3};}
+        else if(address.pathname==='/auth/v1/logout')data={};
         else throw Error('Unexpected auth endpoint '+address.pathname);
         return new hv.Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});
       };
@@ -395,6 +396,33 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           throw Error('Account sign-in did not read the cloud diary independently of guest storage');
         if(hv.location.pathname!=='/metabolic/')
           throw Error('Email sign-in did not stay on the MeTABolic route');
+        const planKey='somniel:metabolic:plan-completed:'+fakeId;
+        const plan=await until(()=>hd.querySelector('#metabolic-setup'),'Welcome questionnaire was not visible after first account sign-in');
+        if(!hd.querySelector('.plan-welcome h1')?.textContent.includes('Welcome from Somniel'))
+          throw Error('First-login questionnaire did not identify the verified test account');
+        for(const [name,value] of Object.entries({sex:'female',age:'36',height:'171',weight:'71'}))plan.elements[name].value=value;
+        plan.dispatchEvent(new hv.Event('submit',{bubbles:true,cancelable:true}));
+        const activity=await until(()=>hd.querySelector('#metabolic-setup [name=exerciseMinutes]')?.form,'Questionnaire activity step missing');
+        activity.elements.exerciseMinutes.value='24';
+        activity.dispatchEvent(new hv.Event('submit',{bubbles:true,cancelable:true}));
+        const target=await until(()=>hd.querySelector('#metabolic-setup [name=target]')?.form,'Questionnaire budget step missing');
+        target.elements.target.value='2010';
+        target.dispatchEvent(new hv.Event('submit',{bubbles:true,cancelable:true}));
+        await until(()=>!hd.querySelector('#metabolic-setup')&&fakeJournal.target===2010&&storage.getItem(planKey)==='1',
+          'Completing first-login plan did not return to dashboard and sync through the simulated account');
+        if(storage.getItem('metabolic-plan-completed:'+fakeId))throw Error('Questionnaire used an older non-namespaced profile key');
+        hd.querySelector('.profile-shortcut').click();
+        const signOut=await until(()=>[...hd.querySelectorAll('button')].find(b=>b.textContent.trim()==='Sign Out'),'Missing sign-out in account panel');
+        signOut.click();
+        await until(()=>hd.getElementById('authForm')&&!storage.getItem(accountKey),'Fixture logout did not return to the sign-in panel');
+        hd.getElementById('accountEmail').value='metabolic-fixture@example.invalid';
+        hd.getElementById('accountPassword').value='test-only fixture; never sent';
+        hd.getElementById('authForm').dispatchEvent(new hv.Event('submit',{bubbles:true,cancelable:true}));
+        await until(()=>hd.body.textContent.includes('Sign Out')&&storage.getItem(accountKey)==='test-only-local-refresh','Returning fixture account did not sign in');
+        if(hd.querySelector('#metabolic-setup')||!storage.getItem(accountJournalKey)?.includes('Existing synthetic cloud bike ride'))
+          throw Error('Repeat sign-in reopened setup or lost the existing simulated account diary');
+        storage.removeItem(planKey);
+
       } finally {
         // Remove only the fixture keys from this disposable test browser.
         storage.removeItem(accountKey);storage.removeItem(accountJournalKey);
