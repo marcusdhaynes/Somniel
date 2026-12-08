@@ -240,7 +240,7 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
 };
 
 const GitHubAppGallery: React.FC = () => {
-  const [apps, setApps] = useState<App[]>(() => cachedApps() ?? STARTER_APPS);
+  const [apps, setApps] = useState<App[]>(() => [...(cachedApps() ?? STARTER_APPS)].sort((a,b) => a.name.localeCompare(b.name)));
   const [captures, setCaptures] = useState<Record<string, Capture>>({});
   const [syncedAt, setSyncedAt] = useState<string>('');
   const lastFetch = useRef(0);
