@@ -202,7 +202,10 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       !localStorage.getItem('somniel:chatgptbackup:appearance:v1'))
       throw Error('Archive viewer overwrote a different application theme');
     const registration=await view.navigator.serviceWorker.getRegistration(view.location.href);
-    if(registration)throw Error('Archive viewer registered a service worker');
+    if(registration)throw Error('Archive viewer unexpectedly has service worker '+JSON.stringify({
+      scope:registration.scope, script:registration.active?.scriptURL || registration.waiting?.scriptURL || registration.installing?.scriptURL,
+      viewer:view.location.href
+    }));
     const archiveInput=viewer.querySelector('#file-input');
     const packed=Uint8Array.from(atob('UEsDBBQAAAAAAFSKiF0VE9/jTgEAAE4BAAASAAAAY29udmVyc2F0aW9ucy5qc29uW3siaWQiOiAic21va2UiLCAidGl0bGUiOiAiU29tbmllbCBBcmNoaXZlIFNtb2tlIFRlc3QiLCAiY3VycmVudF9ub2RlIjogImNoYXQxIiwgImNyZWF0ZV90aW1lIjogMTcwMDAwMDAwMCwgIm1hcHBpbmciOiB7ImNoYXQxIjogeyJpZCI6ICJjaGF0MSIsICJwYXJlbnQiOiBudWxsLCAiY2hpbGRyZW4iOiBbXSwgIm1lc3NhZ2UiOiB7ImlkIjogIm0xIiwgImF1dGhvciI6IHsicm9sZSI6ICJ1c2VyIn0sICJjb250ZW50IjogeyJjb250ZW50X3R5cGUiOiAidGV4dCIsICJwYXJ0cyI6IFsiVGhpcyBzeW50aGV0aWMgY2hhdCBhcmNoaXZlIHN0YXllZCBvbiB0aGlzIGRldmljZS4iXX19fX19XVBLAQIUAxQAAAAAAFSKiF0VE9/jTgEAAE4BAAASAAAAAAAAAAAAAACAAQAAAABjb252ZXJzYXRpb25zLmpzb25QSwUGAAAAAAEAAQBAAAAAfgEAAAAA'),b=>b.charCodeAt(0));
     const files=new view.DataTransfer();
