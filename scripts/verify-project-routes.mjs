@@ -14,6 +14,9 @@ assert.equal(projectRoute('__proto__'), undefined);
 assert.equal(projectRoute('marmaladeplayer').url,'https://marmaladeum.com/');
 assert.equal(projectRoute('plutrade').url,'https://plutrade.com/');
 assert.deepEqual(projectDownloads('metabolic'),[]);
+assert.deepEqual(projectDownloads('Enumu').map(({icon,url}) => [icon,url]),[
+  ['linux','https://github.com/marcusdhaynes/Enumu/releases/download/v0.1.0/Enumu_0.1.0_amd64.deb'],
+]);
 assert.equal(projectLaunchHref('not-reviewed','https://example.com/','/'),'https://example.com/');
 assert.equal(projectLaunchHref('Iris','https://example.com/','./'),'https://example.com/');
 const catalog = await read('projects/index.html');
@@ -73,10 +76,12 @@ for(const app of knownProjectRoutes){
     assert.ok(catalog.includes('href="'+entry.url+'"'));
     assert.match(entry.url,/^https:\/\/github\.com\/marcusdhaynes\/[^/]+\/releases\/download\//);
     assert.ok(!/debug|unsigned|simulator|history|sha256/i.test(entry.url));
-    assert.match(html,/aria-label="Download /);
+    // Every published installer lives on the catalog card. A handoff can
+    // repeat it, but the in-place Enumu app intentionally stays unmodified.
+    if (app.slug!=='enumu'||!mountedEnumu) assert.match(html,/aria-label="Download /);
   }
 }
-assert.equal(count,10);
+assert.equal(count,11);
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedAxiom,'The audited Axiom bundle did not mount');
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedEnumu,'The audited Enumu bundle did not mount');
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedChatGPTBackup,'The audited local archive viewer did not mount');

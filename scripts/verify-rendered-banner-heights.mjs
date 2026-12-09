@@ -94,7 +94,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         if (galleryDoc.querySelector('#project-downloads')) throw Error('Downloads escaped individual app cards');
         const downloads = [...galleryDoc.querySelectorAll('a.project-download')];
         const platforms = 'windows,macos,linux,android';
-        if (downloads.length !== 10 || new Set(downloads.map(link=>link.href)).size !== downloads.length ||
+        if (downloads.length !== 11 || new Set(downloads.map(link=>link.href)).size !== downloads.length ||
             downloads.some(link=>!link.closest('.project-preview-card') || !link.href.startsWith('https://github.com/marcusdhaynes/') || !link.href.includes('/releases/download/')))
           throw Error('Released downloads missing, duplicated, or misplaced');
         for (const card of previewCards) {
@@ -114,6 +114,11 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
               throw Error('Unavailable installer shown as actionable for ' + name);
           }
         }
+        const enumuCard = previewCards.find(card => card.querySelector('h3').textContent === 'Enumu');
+        const enumuLinks = [...(enumuCard?.querySelectorAll('a.project-download') ?? [])];
+        if (enumuLinks.length !== 1 || enumuLinks[0].dataset.platform !== 'linux' ||
+            enumuLinks[0].href !== 'https://github.com/marcusdhaynes/Enumu/releases/download/v0.1.0/Enumu_0.1.0_amd64.deb')
+          throw Error('Enumu must link only its qualified Linux package');
         const variants = [...galleryDoc.querySelectorAll('.project-download-formats')];
         if (variants.map(item=>[item.dataset.platform,item.querySelectorAll('a').length].join(':')).join(',') !== 'windows:2,linux:3')
           throw Error('Known platform variants missing');
