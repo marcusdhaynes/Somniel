@@ -27,7 +27,7 @@ export const PUBLIC_DEFAULTS = {
   founders: [
     { 
       id: '1', 
-      name: 'Marcus D. Haynes', 
+      name: 'Marcus Oniel', 
       role: 'CEO & Founder', 
       bio: 'Visionary leader with a passion for scalable systems and enterprise architecture.', 
       photo: 'https://picsum.photos/seed/founder/200/200',

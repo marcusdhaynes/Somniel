@@ -279,6 +279,13 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               contracts: data.contracts
                 ? { ...DEFAULT_CONTENT.contracts, ...data.contracts }
                 : DEFAULT_CONTENT.contracts,
+              // Keep the renamed founder consistent with older saved CMS content.
+              founders: Array.isArray(data.founders)
+                ? data.founders.map((founder: CMSContent['founders'][number]) =>
+                    founder.id === '1' && founder.name === 'Marcus D. Haynes'
+                      ? { ...founder, name: 'Marcus Oniel' }
+                      : founder)
+                : DEFAULT_CONTENT.founders,
               cryptos: Array.isArray(data.cryptos) && data.cryptos.length > 0 ? data.cryptos : DEFAULT_CONTENT.cryptos,
             } as CMSContent);
           } else if (!snapshot.metadata.fromCache && isAdmin) {
