@@ -94,7 +94,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         if (galleryDoc.querySelector('#project-downloads')) throw Error('Downloads escaped individual app cards');
         const downloads = [...galleryDoc.querySelectorAll('a.project-download')];
         const platforms = 'windows,macos,linux,android';
-        if (downloads.length !== 13 || new Set(downloads.map(link=>link.href)).size !== downloads.length ||
+        if (downloads.length !== 17 || new Set(downloads.map(link=>link.href)).size !== downloads.length ||
             downloads.some(link=>!link.closest('.project-preview-card') || !link.href.startsWith('https://github.com/marcusdhaynes/') || !link.href.includes('/releases/download/')))
           throw Error('Released downloads missing, duplicated, or misplaced');
         for (const card of previewCards) {
@@ -117,7 +117,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         const actualAndroid = downloads.filter(link=>link.dataset.platform==='android')
           .map(link=>link.closest('.project-preview-card').querySelector('h3').textContent)
           .sort().join(',');
-        if (actualAndroid!=='Deltos,Iris,Marmaladeum,Minternet')
+        if (actualAndroid!=='ChatGPT Backup,Deltos,Iris,Marmaladeum,MeTABolic,Minternet,PluTrade,SDGGold')
           throw Error('Android downloads do not match their own cards: ' + actualAndroid);
         const enumuCard = previewCards.find(card => card.querySelector('h3').textContent === 'Enumu');
         const enumuLinks = [...(enumuCard?.querySelectorAll('a.project-download') ?? [])];
@@ -154,8 +154,10 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         }
         if(JSON.stringify(firstCards) !== JSON.stringify(names))
           throw Error('Catalog order for first four apps changed: '+JSON.stringify(firstCards));
-        if(previewCards.slice(0,4).some(card=>card.querySelector('.project-download')))
-          throw Error('A browser-only app incorrectly lists a separate installer');
+        // Preview installers on these early cards must match the same
+        // Android ownership check above; browser entry points stay intact.
+        if(previewCards.slice(0,4).some(card=>card.querySelector('.project-download:not([data-platform="android"])')))
+          throw Error('Unexpected non-Android installer on an early catalog card');
         if (!previewCards.some(card => !!card.querySelector('a[href="/metabolic/"]')))
           throw Error('Missing MeTABolic branded route in React');
         thumbnailMeasurements = { count: thumbnails.length, first: thumbnails[0] };

@@ -13,7 +13,7 @@ assert.equal(projectRoute('Project X'), undefined);
 assert.equal(projectRoute('__proto__'), undefined);
 assert.equal(projectRoute('marmaladeplayer').url,'https://marmaladeum.com/');
 assert.equal(projectRoute('plutrade').url,'https://plutrade.com/');
-assert.deepEqual(projectDownloads('metabolic'),[]);
+assert.deepEqual(projectDownloads('metabolic').map(({icon,url})=>[icon,url]),[['android','https://github.com/marcusdhaynes/MeTABolic/releases/download/preview-apk-20261211-6c48eb59b9/MeTABolic-Preview.apk']]);
 assert.deepEqual(projectDownloads('Enumu').map(({icon,url}) => [icon,url]),[
   ['linux','https://github.com/marcusdhaynes/Enumu/releases/download/v0.1.0/Enumu_0.1.0_amd64.deb'],
 ]);
@@ -76,14 +76,18 @@ for(const app of knownProjectRoutes){
     assert.ok(catalog.includes('href="'+entry.url+'"'));
     assert.match(entry.url,/^https:\/\/github\.com\/marcusdhaynes\/[^/]+\/releases\/download\//);
     assert.ok(!/debug|unsigned|simulator|history|sha256/i.test(entry.url));
-    // Every published installer lives on the catalog card. A handoff can
-    // repeat it, but the in-place Enumu app intentionally stays unmodified.
-    if (app.slug!=='enumu'||!mountedEnumu) assert.match(html,/aria-label="Download /);
+    // Keep audited mounted apps untouched. Their installer belongs on the
+    // gallery card; an ordinary handoff page can repeat the control.
+    const isolatedMount = (app.slug==='enumu' && mountedEnumu) ||
+      (app.slug==='axiom' && mountedAxiom) ||
+      (app.slug==='chatgptbackup' && mountedChatGPTBackup) ||
+      app.slug==='somniel' || app.slug==='mnemosyne';
+    if (!isolatedMount) assert.match(html,/aria-label="Download /);
   }
 }
-assert.equal(count,13);
+assert.equal(count,17);
 assert.deepEqual(knownProjectRoutes.filter(app=>projectDownloads(app.repo).some(entry=>entry.icon==='android')).map(app=>app.slug).sort(),
-  ['deltos','iris','marmaladeum','minternet']);
+  ["chatgptbackup","deltos","iris","marmaladeum","metabolic","minternet","plutrade","sdggold"]);
 assert.match(projectDownloads('Deltos').find(x=>x.icon==='android').platform,/Beta/);
 assert.match(projectDownloads('MarmaladePlayer').find(x=>x.icon==='android').platform,/Preview/);
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedAxiom,'The audited Axiom bundle did not mount');
