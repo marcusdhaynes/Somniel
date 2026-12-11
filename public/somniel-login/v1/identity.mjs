@@ -1,3 +1,4 @@
+import {PROVISIONED_CUSTOM_PROVIDERS} from './provider-readiness.mjs';
 // Somniel Identity v1. One Supabase Auth user across applications. Per-client session storage, no cross-app token handoff.
 export const PROJECT='https://tbrqqjrzknhdnwcpkqro.supabase.co';
 export const PUBLIC_KEY="sb_publishable_BlALANbrrBPf_0IHiuL7HQ_55P6XiTS";
@@ -7,6 +8,7 @@ export function oauthURL(provider,redirectTo,challenge){
  if(typeof challenge!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(challenge))throw Error('Invalid authentication challenge.');
  const target=new URL(redirectTo);
  if(target.protocol!=='https:'&&!(target.protocol==='http:'&&['localhost','127.0.0.1'].includes(target.hostname)))throw Error('Secure redirect required.');
+ if(target.username||target.password||target.hash)throw Error('Invalid sign-in redirect.');
  const url=new URL(PROJECT+'/auth/v1/authorize');
  const params={provider,redirect_to:target.href,code_challenge:challenge,code_challenge_method:'s256'};
  for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
@@ -20,8 +22,39 @@ export class SomnielIdentity {
   async restore(){let refresh;try{refresh=this.storage?.getItem(this.sessionKey);}catch{}if(!refresh)return false;return this.restoreWith(refresh);}
   async restoreWith(refresh){const gen=this.#generation;try{const data=await this.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh});if(gen!==this.#generation)return false;this.#set(data);return true;}catch(e){if(gen===this.#generation)this.clear();throw e;}}
   async exchangeCode(code,verifier){this.clear();const gen=this.#generation;const data=await this.request('/auth/v1/token?grant_type=pkce',{auth_code:code,code_verifier:verifier});if(gen!==this.#generation)throw Error('Sign-in cancelled.');this.#set(data);}
+  async exchangeLinkedCode(code,verifier,{userId,provider}={}){
+    if(!SOCIAL_PROVIDERS.includes(provider)||!userId)throw Error('Invalid linking request.');
+    const gen=this.#generation;
+    const active=await this.getUser();
+    if(gen!==this.#generation||active.id!==userId)throw Error('The original account is not signed in. Link it again from your account.');
+    const data=await this.request('/auth/v1/token?grant_type=pkce',{auth_code:code,code_verifier:verifier});
+    const candidate=await this.#getVerifiedUser(data?.access_token);
+    if(gen!==this.#generation||active.id!==candidate.id||!candidate.identities?.some(i=>i.provider===provider))throw Error('The sign-in method was not linked to your original account.');
+    this.#set(data);
+    return candidate;
+  }
+  async linkURL(provider,redirectTo,challenge,userId){
+    const gen=this.#generation;
+    const active=await this.getUser();
+    if(!userId||active.id!==userId||gen!==this.#generation)throw Error('Sign in to the original account before linking.');
+    const signIn=new URL(oauthURL(provider,redirectTo,challenge));
+    const url=new URL(PROJECT+'/auth/v1/user/identities/authorize');
+    url.search=signIn.search;
+    url.searchParams.set('skip_http_redirect','true');
+    const token=await this.authenticatedToken();
+    if(gen!==this.#generation)throw Error('Your session ended. Sign in again.');
+    const response=await this.fetcher(url.href,{headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+    if(gen!==this.#generation)throw Error('Your session ended. Sign in again.');
+    if(!response.ok&&response.status===422)throw Error('Linking isn’t available for this sign-in method yet. Your account is unchanged.');
+    if(!response.ok)throw Error('Couldn’t start linking. Your current account is unchanged.');
+    const data=await response.json();
+    let target;try{target=new URL(data.url);}catch{throw Error('The sign-in service returned an invalid address.');}
+    if(target.protocol!=='https:'||target.username||target.password||target.hash||
+       (provider==='custom:telegram'&&target.origin!=='https://oauth.telegram.org'))throw Error('The sign-in service returned an invalid address.');
+    return target.href;
+  }
   get signedIn(){return !!this.#token;}
-  async providers(){const response=await this.fetcher(PROJECT+'/auth/v1/settings',{headers:{apikey:PUBLIC_KEY},cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('Sign-in options could not be loaded.');const data=await response.json();return Object.fromEntries(SOCIAL_PROVIDERS.map(p=>[p,data.external?.[p]===true]));}
+  async providers(){const response=await this.fetcher(PROJECT+'/auth/v1/settings',{headers:{apikey:PUBLIC_KEY},cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('Sign-in options could not be loaded.');const data=await response.json();return Object.fromEntries(SOCIAL_PROVIDERS.map(p=>[p,data.external?.[p]===true||PROVISIONED_CUSTOM_PROVIDERS.includes(p)]));}
   async request(path,body,token=null){
     const headers={apikey:PUBLIC_KEY,'Content-Type':'application/json'};
     if(token)headers.Authorization='Bearer '+token;
@@ -87,12 +120,18 @@ export class SomnielIdentity {
     if(gen!==this.#generation)throw Error('Session ended.');
     return result;
   }
-  async getUser(){
-    const gen=this.#generation,token=await this.authenticatedToken();
+  async #getVerifiedUser(token){
+    if(typeof token!=='string'||!token)throw Error('The sign-in service did not return a valid session.');
     const response=await this.fetcher(PROJECT+'/auth/v1/user',{headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
-    if(!response.ok||gen!==this.#generation)throw Error('Identity could not be verified. Sign in again.');
+    if(!response.ok)throw Error('Identity could not be verified. Sign in again.');
     const user=await response.json();
     if(!user?.id||typeof user.id!=='string'||user.is_anonymous===true)throw Error('Verified Somniel account required.');
+    return user;
+  }
+  async getUser(){
+    const gen=this.#generation;
+    const user=await this.#getVerifiedUser(await this.authenticatedToken());
+    if(gen!==this.#generation)throw Error('Your session ended. Sign in again.');
     return user;
   }
 }

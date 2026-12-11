@@ -3,6 +3,9 @@ export const USERNAME_RULE=/^[a-z0-9_]{3,24}$/;
 const RESERVED=new Set(['admin','administrator','somniel','support','system','root','moderator','official','null','undefined']);
 export const normalizeUsername=value=>String(value??'').trim().replace(/^@/,'').toLowerCase();
 export const validUsername=value=>USERNAME_RULE.test(value)&&!RESERVED.has(value);
+const LABELS=Object.freeze({email:'Email',google:'Google',apple:'Apple',azure:'Microsoft',github:'GitHub',facebook:'Facebook',twitter:'X',linkedin_oidc:'LinkedIn',discord:'Discord',twitch:'Twitch','custom:telegram':'Telegram','custom:amazon':'Amazon','custom:tiktok':'TikTok','custom:reddit':'Reddit','custom:snapchat':'Snapchat','custom:line':'LINE'});
+export const providerLabel=id=>Object.hasOwn(LABELS,id)?LABELS[id]:'Other sign-in method';
+export const providerNames=user=>[...new Set((user.identities||[]).map(i=>providerLabel(i.provider)))];
 export const ACCOUNT_PORTAL='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
 const PROJECT='https://tbrqqjrzknhdnwcpkqro.supabase.co',PUBLIC_KEY='sb_publishable_BlALANbrrBPf_0IHiuL7HQ_55P6XiTS';
 export async function accountRest(identity,table,query='',method='GET',body,prefer='return=representation'){
@@ -30,8 +33,25 @@ export function mountAccountManager(root,{identity,user,username='',onSaved=()=>
   const edit=enabled=>{++revision;clearTimeout(timer);checking=false;input.readOnly=!enabled;help.hidden=!enabled;note.hidden=!enabled;buttons.hidden=!enabled;change.hidden=enabled;cancel.hidden=!current;change.textContent=current?'Change':'Create';input.value=current;save.disabled=true;if(enabled){note.textContent=current?'':'Choose your unique username.';input.focus();}};
   collapseEdit=()=>edit(false);change.onclick=()=>edit(true);cancel.onclick=()=>edit(false);edit(!username);
  }
- const linked=document.createElement('div');linked.className='somniel-linked-methods';const title=document.createElement('strong');title.textContent='Linked Sign-In Accounts';linked.append(title);const names=document.createElement('small');names.textContent=[...new Set((user.identities||[]).map(i=>i.provider))].join(', ')||'Email';linked.append(names);
- if(onLink){const sel=document.createElement('select');sel.setAttribute('aria-label','Account provider to link');const placeholder=new Option('Add Sign-In Account','');sel.add(placeholder);for(const [id,enabled] of Object.entries(providers))if(enabled&&!user.identities?.some(i=>i.provider===id))sel.add(new Option(id.replace(/^custom:/,'').replace('azure','Microsoft').replace('linkedin_oidc','LinkedIn'),id));const btn=document.createElement('button');btn.type='button';btn.textContent='Link Account';btn.disabled=true;sel.onchange=()=>btn.disabled=!sel.value;btn.onclick=async()=>{btn.disabled=true;try{await onLink(sel.value);}catch(e){note.textContent=e.message;btn.disabled=false;}};linked.append(sel,btn);}
+ const linked=document.createElement('div');linked.className='somniel-linked-methods';
+ const title=document.createElement('strong');title.textContent='Sign-in methods';linked.append(title);
+ const names=document.createElement('small');names.textContent=providerNames(user).join(', ')||'No linked methods to display';linked.append(names);
+ if(onLink){
+  const ids=Object.keys(providers).filter(id=>Object.hasOwn(LABELS,id)&&providers[id]===true&&!user.identities?.some(i=>i.provider===id));
+  ids.sort((a,b)=>Number(b==='custom:telegram')-Number(a==='custom:telegram')||providerLabel(a).localeCompare(providerLabel(b)));
+  const help=document.createElement('small');
+  help.textContent=ids.length?'Add another way to sign in to this same account. Your existing app data stays with this account.':'No additional methods are available right now.';
+  linked.append(help);
+  if(ids.length){
+   const sel=document.createElement('select');sel.setAttribute('aria-label','Sign-in method to add');sel.add(new Option('Choose a sign-in method',''));
+   for(const id of ids)sel.add(new Option(providerLabel(id),id));
+   const btn=document.createElement('button');btn.type='button';btn.textContent='Connect';btn.disabled=true;
+   const status=document.createElement('small');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+   sel.onchange=()=>{btn.disabled=!sel.value;btn.textContent=sel.value?'Connect '+providerLabel(sel.value):'Connect';status.textContent='';};
+   btn.onclick=async()=>{if(btn.disabled)return;btn.disabled=true;sel.disabled=true;status.textContent='Opening '+providerLabel(sel.value)+'…';try{await onLink(sel.value);}catch(e){status.textContent=e.message||'Unable to connect. Try again.';sel.disabled=false;btn.disabled=false;}};
+   linked.append(sel,btn,status);
+  }
+ }
  else{const a=document.createElement('a');a.href=ACCOUNT_PORTAL;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Add / Manage Sign-In Accounts';linked.append(a);}
- if(onLink){const a=document.createElement('a');a.href=ACCOUNT_PORTAL;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Manage All Sign-In Accounts';linked.append(a);}if(compact){const manage=document.createElement('button');manage.type='button';manage.className='sl-manage-accounts';manage.textContent='Manage All Sign-In Accounts';linked.hidden=true;const back=document.createElement('button');back.type='button';back.textContent='Back To Account';back.className='sl-small-action';linked.prepend(back);const toggle=enabled=>{linked.hidden=!enabled;form.hidden=enabled;manage.hidden=enabled;const view=root.closest('.sl-account-view');if(view)view.toggleAttribute('data-managing-accounts',enabled);if(enabled)back.focus();else manage.focus();};manage.onclick=()=>toggle(true);back.onclick=()=>toggle(false);root.append(form,manage,linked);}else root.append(form,linked);return {dispose(){disposed=true;++revision;clearTimeout(timer);},check:verify};
+ if(compact){const manage=document.createElement('button');manage.type='button';manage.className='sl-manage-accounts';manage.textContent='Manage All Sign-In Accounts';linked.hidden=true;const back=document.createElement('button');back.type='button';back.textContent='Back To Account';back.className='sl-small-action';linked.prepend(back);const toggle=enabled=>{linked.hidden=!enabled;form.hidden=enabled;manage.hidden=enabled;const view=root.closest('.sl-account-view');if(view)view.toggleAttribute('data-managing-accounts',enabled);if(enabled)back.focus();else manage.focus();};manage.onclick=()=>toggle(true);back.onclick=()=>toggle(false);root.append(form,manage,linked);}else root.append(form,linked);return {dispose(){disposed=true;++revision;clearTimeout(timer);},check:verify};
 }
