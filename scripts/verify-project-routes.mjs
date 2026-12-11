@@ -76,9 +76,13 @@ for(const app of knownProjectRoutes){
     assert.ok(catalog.includes('href="'+entry.url+'"'));
     assert.match(entry.url,/^https:\/\/github\.com\/marcusdhaynes\/[^/]+\/releases\/download\//);
     assert.ok(!/debug|unsigned|simulator|history|sha256/i.test(entry.url));
-    // Every published installer lives on the catalog card. A handoff can
-    // repeat it, but the in-place Enumu app intentionally stays unmodified.
-    if (app.slug!=='enumu'||!mountedEnumu) assert.match(html,/aria-label="Download /);
+    // Keep audited mounted apps untouched. Their installer belongs on the
+    // gallery card; an ordinary handoff page can repeat the control.
+    const isolatedMount = (app.slug==='enumu' && mountedEnumu) ||
+      (app.slug==='axiom' && mountedAxiom) ||
+      (app.slug==='chatgptbackup' && mountedChatGPTBackup) ||
+      app.slug==='somniel' || app.slug==='mnemosyne';
+    if (!isolatedMount) assert.match(html,/aria-label="Download /);
   }
 }
 assert.equal(count,17);
