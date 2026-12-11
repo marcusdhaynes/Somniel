@@ -117,7 +117,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         const actualAndroid = downloads.filter(link=>link.dataset.platform==='android')
           .map(link=>link.closest('.project-preview-card').querySelector('h3').textContent)
           .sort().join(',');
-        if (actualAndroid!=='ChatGPTBackup,Deltos,Iris,Marmaladeum,MeTABolic,Minternet,PluTrade,SDGGold')
+        if (actualAndroid!=='ChatGPT Backup,Deltos,Iris,Marmaladeum,MeTABolic,Minternet,PluTrade,SDGGold')
           throw Error('Android downloads do not match their own cards: ' + actualAndroid);
         const enumuCard = previewCards.find(card => card.querySelector('h3').textContent === 'Enumu');
         const enumuLinks = [...(enumuCard?.querySelectorAll('a.project-download') ?? [])];
