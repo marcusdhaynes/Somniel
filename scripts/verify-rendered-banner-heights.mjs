@@ -154,8 +154,10 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         }
         if(JSON.stringify(firstCards) !== JSON.stringify(names))
           throw Error('Catalog order for first four apps changed: '+JSON.stringify(firstCards));
-        if(previewCards.slice(0,4).some(card=>card.querySelector('.project-download')))
-          throw Error('A browser-only app incorrectly lists a separate installer');
+        // Preview installers on these early cards must match the same
+        // Android ownership check above; browser entry points stay intact.
+        if(previewCards.slice(0,4).some(card=>card.querySelector('.project-download:not([data-platform="android"])')))
+          throw Error('Unexpected non-Android installer on an early catalog card');
         if (!previewCards.some(card => !!card.querySelector('a[href="/metabolic/"]')))
           throw Error('Missing MeTABolic branded route in React');
         thumbnailMeasurements = { count: thumbnails.length, first: thumbnails[0] };
