@@ -16,6 +16,7 @@ assert.equal(projectRoute('plutrade').url,'https://plutrade.com/');
 assert.deepEqual(projectDownloads('metabolic').map(({icon,url})=>[icon,url]),[['android','https://github.com/marcusdhaynes/MeTABolic/releases/download/preview-apk-20261211-6c48eb59b9/MeTABolic-Preview.apk']]);
 assert.deepEqual(projectDownloads('Enumu').map(({icon,url}) => [icon,url]),[
   ['linux','https://github.com/marcusdhaynes/Enumu/releases/download/v0.1.0/Enumu_0.1.0_amd64.deb'],
+  ['android','https://github.com/marcusdhaynes/Enumu/releases/download/preview-apk-20261211-f5b4aec4f2/Enumu-Android-Prefix-Preview.apk'],
 ]);
 assert.equal(projectLaunchHref('not-reviewed','https://example.com/','/'),'https://example.com/');
 assert.equal(projectLaunchHref('Iris','https://example.com/','./'),'https://example.com/');
@@ -85,9 +86,9 @@ for(const app of knownProjectRoutes){
     if (!isolatedMount) assert.match(html,/aria-label="Download /);
   }
 }
-assert.equal(count,17);
+assert.equal(count,27);
 assert.deepEqual(knownProjectRoutes.filter(app=>projectDownloads(app.repo).some(entry=>entry.icon==='android')).map(app=>app.slug).sort(),
-  ["chatgptbackup","deltos","iris","marmaladeum","metabolic","minternet","plutrade","sdggold"]);
+  ["axiom","calliopen","chatgpt backup","deltos","enumu","iris","marmaladeum","metabolic","minternet","pheme","plutrade","proseu","reality","sdggold","seneternal","somniel","starborn","subversion"]);
 assert.match(projectDownloads('Deltos').find(x=>x.icon==='android').platform,/Beta/);
 assert.match(projectDownloads('MarmaladePlayer').find(x=>x.icon==='android').platform,/Preview/);
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedAxiom,'The audited Axiom bundle did not mount');
