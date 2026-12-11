@@ -13,7 +13,7 @@ assert.equal(projectRoute('Project X'), undefined);
 assert.equal(projectRoute('__proto__'), undefined);
 assert.equal(projectRoute('marmaladeplayer').url,'https://marmaladeum.com/');
 assert.equal(projectRoute('plutrade').url,'https://plutrade.com/');
-assert.deepEqual(projectDownloads('metabolic'),[]);
+assert.deepEqual(projectDownloads('metabolic').map(({icon,url})=>[icon,url]),[['android','https://github.com/marcusdhaynes/MeTABolic/releases/download/preview-apk-20261211-6c48eb59b9/MeTABolic-Preview.apk']]);
 assert.deepEqual(projectDownloads('Enumu').map(({icon,url}) => [icon,url]),[
   ['linux','https://github.com/marcusdhaynes/Enumu/releases/download/v0.1.0/Enumu_0.1.0_amd64.deb'],
 ]);
