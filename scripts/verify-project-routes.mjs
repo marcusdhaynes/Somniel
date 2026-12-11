@@ -81,9 +81,9 @@ for(const app of knownProjectRoutes){
     if (app.slug!=='enumu'||!mountedEnumu) assert.match(html,/aria-label="Download /);
   }
 }
-assert.equal(count,13);
+assert.equal(count,17);
 assert.deepEqual(knownProjectRoutes.filter(app=>projectDownloads(app.repo).some(entry=>entry.icon==='android')).map(app=>app.slug).sort(),
-  ['deltos','iris','marmaladeum','minternet']);
+  ["chatgptbackup","deltos","iris","marmaladeum","metabolic","minternet","plutrade","sdggold"]);
 assert.match(projectDownloads('Deltos').find(x=>x.icon==='android').platform,/Beta/);
 assert.match(projectDownloads('MarmaladePlayer').find(x=>x.icon==='android').platform,/Preview/);
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedAxiom,'The audited Axiom bundle did not mount');
