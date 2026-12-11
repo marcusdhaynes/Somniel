@@ -2,7 +2,9 @@ name: Somniel Identity contract
 on:
   push:
     branches: [main]
-    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','.github/workflows/somniel-identity.yml']
+    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','test/telegram-*','.github/workflows/somniel-identity.yml']
+  pull_request:
+    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','test/telegram-*','.github/workflows/somniel-identity.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,4 +17,11 @@ jobs:
         with:
           node-version: '22'
       - run: node --check public/somniel-login/account/portal.mjs
-      - run: node --test scripts/test-somniel-identity.mjs test/metabolic-return.test.mjs
+      - run: node --test scripts/test-somniel-identity.mjs test/metabolic-return.test.mjs test/telegram-login.test.mjs
+      - name: Run the real browser against the isolated OAuth fixture
+        run: |
+          npm install --prefix "$RUNNER_TEMP/somniel-browser" --no-audit --no-fund playwright-core@1.56.1
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/somniel-chromium"
+          node "$RUNNER_TEMP/somniel-browser/node_modules/playwright-core/cli.js" install chromium --only-shell --with-deps
+          export SOMNIEL_PLAYWRIGHT_MODULE="$RUNNER_TEMP/somniel-browser/node_modules/playwright-core/index.mjs"
+          node test/telegram-portal.browser.mjs
