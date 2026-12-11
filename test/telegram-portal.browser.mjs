@@ -44,7 +44,7 @@ const withFixture=async()=>{
     assert.equal(url.searchParams.get('redirect_to'),portal);
     assert.equal(url.searchParams.get('code_challenge_method'),'s256');
     challenge=url.searchParams.get('code_challenge');
-    return linking?json({url:'https://oauth.telegram.org/auth?link=1'}):route.fulfill({status:302,headers:{location:'https://oauth.telegram.org/auth'}});
+    return linking?json({url:'https://oauth.telegram.org/auth?link=1'}):route.fulfill({contentType:'text/html',body:"<script>location.replace('https://oauth.telegram.org/auth')</script>"});
    }
    if(url.pathname==='/auth/v1/token'){
     if(url.searchParams.get('grant_type')==='pkce'){
@@ -107,8 +107,8 @@ try {
  await page.getByText('@after_link',{exact:true}).waitFor();
  await ctx.close();
  const next=await withFixture();
- await next.page.getByRole('button',{name:'Telegram',exact:true}).click();
- await next.page.getByText('@after_link',{exact:true}).waitFor();
+ await next.page.getByRole('button',{name:'Continue with Telegram',exact:true}).click();
+ try{await next.page.getByText('@after_link',{exact:true}).waitFor({timeout:5000});}catch(e){console.error(next.page.url(),await next.page.locator('body').innerText(),failures);throw e;}
  assert.equal(next.page.url(),portal);
  assert.equal(verifierChecks,2);
  assert.deepEqual(failures,[]);
