@@ -1,6 +1,6 @@
 import {mountSomnielLogin,applyProviderAvailability} from '../v1/panel.mjs';
 import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY} from '../v1/identity.mjs';
-import {mountAccountManager,readUsername} from '../v1/account-manager.mjs?v=20261202-username1';
+import {mountAccountManager,readUsername,providerLabel} from '../v1/account-manager.mjs?v=20261212-merge1';
 import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
 import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=3';
 import {relaySeneternalOAuth} from './seneternal-oauth-relay.mjs?v=1';
@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id);
 const root=$('login'),member=$('member');
 mountSomnielLogin(root,{stage:$('stage')});
 const account=new SomnielIdentity(undefined,undefined,sessionStorage,{sessionKey:'somniel.account.portal.v1'});
-const pendingKey='somniel.account.pending.v1',redirect=()=>location.origin+location.pathname;
+const pendingKey='somniel.account.pending.v1',mergeKey='somniel.account.merge.v1',redirect=()=>location.origin+location.pathname;
 let mode='login',busy=false,enabled={},pendingEmail='';
 function msg(s){$('accountInlineStatus').textContent=s;$('memberStatus').textContent=s;}
 function availability(){applyProviderAvailability(root,enabled,busy);for(const id of ['accountLogin','accountSignup','showLogin','showSignup','backToLogin','resendEmail'])$(id).disabled=busy;}
@@ -27,7 +27,36 @@ async function linkAccount(provider,userId){
  if(!response.ok)throw Error('Identity linking is unavailable. The authentication administrator may need to enable manual linking.');
  const data=await response.json(),target=new URL(data.url);if(target.protocol!=='https:')throw Error('Invalid linking redirect.');location.assign(target.href);
 }
-async function signedIn(){const user=await account.getUser();$('name').textContent=user.user_metadata?.display_name||user.user_metadata?.full_name||'Your account';$('email').textContent=user.email||'';$('providers').textContent='Linked sign-in methods: '+([...new Set((user.identities||[]).map(i=>i.provider))].join(', ')||'Account');root.hidden=true;member.hidden=false;msg('');localStorage.removeItem(pendingKey);const username=await readUsername(account,user.id);manager?.dispose();manager=mountAccountManager($('accountManager'),{identity:account,user,username,providers:enabled,onSaved:value=>{$('name').textContent='@'+value;},onLink:provider=>linkAccount(provider,user.id)});$('name').textContent=username?'@'+username:'Choose Your Somniel Username';}
+async function mergeAccount(provider,userId){
+ if(enabled[provider]!==true)throw Error('Provider not configured.');
+ const keeperRefresh=sessionStorage.getItem('somniel.account.portal.v1');
+ if(!keeperRefresh)throw Error('Sign in again before merging.');
+ sessionStorage.setItem(mergeKey,JSON.stringify({keeperRefresh,keeperId:userId,provider,time:Date.now()}));
+ location.assign(oauthURL(provider,redirect(),await challenge()));
+}
+async function finishMerge(){
+ let m;try{m=JSON.parse(sessionStorage.getItem(mergeKey)||'null')}catch{}
+ sessionStorage.removeItem(mergeKey);
+ if(!m||Date.now()-m.time>600000)return null;
+ const label=providerLabel(m.provider);
+ const restoreKeeper=async()=>{try{await account.restoreWith(m.keeperRefresh);}catch{account.clear();}};
+ const duplicate=await account.getUser().catch(()=>null);
+ if(!duplicate){await restoreKeeper();return 'Merge could not be completed. Please try again.';}
+ if(duplicate.id===m.keeperId)return 'That '+label+' sign-in is already this account — nothing to merge.';
+ try{
+  const duplicateToken=await account.authenticatedToken();
+  const keeperSession=await account.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:m.keeperRefresh});
+  const response=await fetch(PROJECT+'/functions/v1/somniel-merge-accounts',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+duplicateToken,'Content-Type':'application/json'},body:JSON.stringify({keeper_access_token:keeperSession.access_token}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
+  const data=await response.json().catch(()=>null);
+  await account.restoreWith(keeperSession.refresh_token);
+  if(!response.ok||!data?.ok)throw Error(data?.error==='same_account'?'That '+label+' sign-in is already this account — nothing to merge.':'Merge failed. Your accounts were not changed.');
+  return 'Accounts merged. '+label+' now signs into this account.';
+ }catch(e){
+  if(!account.signedIn||(await account.getUser().catch(()=>null))?.id!==m.keeperId)await restoreKeeper();
+  return e.message||'Merge failed. Your accounts were not changed.';
+ }
+}
+async function signedIn(){const user=await account.getUser();$('name').textContent=user.user_metadata?.display_name||user.user_metadata?.full_name||'Your account';$('email').textContent=user.email||'';$('providers').textContent='Linked sign-in methods: '+([...new Set((user.identities||[]).map(i=>i.provider))].join(', ')||'Account');root.hidden=true;member.hidden=false;msg('');localStorage.removeItem(pendingKey);const username=await readUsername(account,user.id);manager?.dispose();manager=mountAccountManager($('accountManager'),{identity:account,user,username,providers:enabled,onSaved:value=>{$('name').textContent='@'+value;},onLink:provider=>linkAccount(provider,user.id),onMerge:provider=>mergeAccount(provider,user.id)});$('name').textContent=username?'@'+username:'Choose Your Somniel Username';}
 $('showLogin').onclick=()=>screen('login');$('showSignup').onclick=()=>screen('signup');$('backToLogin').onclick=()=>screen('login');
 $('togglePassword').onclick=()=>{const p=$('accountPassword');p.type=p.type==='password'?'text':'password';$('togglePassword').textContent=p.type==='password'?'Show':'Hide';};
 $('authForm').onsubmit=e=>{e.preventDefault();run(async()=>{const email=$('accountEmail').value.trim(),password=$('accountPassword').value;if(mode==='signup'){if(email.toLowerCase()!==$('confirmEmail').value.trim().toLowerCase())throw Error('Email addresses do not match.');if(password!==$('confirmPassword').value)throw Error('Passwords do not match.');pendingEmail=email;const ok=await account.signUp(email,password,{name:$('signupName').value.trim(),challenge:await challenge(),redirectTo:redirect()});if(!ok){screen('verify');return;}}else await account.signIn(email,password);await signedIn();});};
@@ -36,7 +65,7 @@ for(const b of root.querySelectorAll('[data-provider]'))b.onclick=()=>run(async(
 async function logout(everywhere){try{await account.signOut({everywhere});}finally{member.hidden=true;root.hidden=false;screen('login');}}
 $('logout').onclick=()=>run(()=>logout(false));$('globalLogout').onclick=()=>{if(confirm('Sign out of Somniel on all devices?'))run(()=>logout(true));};
 screen('login');
-run(async()=>{const url=new URL(location.href),code=url.searchParams.get('code'),p=pending();if(code||url.searchParams.has('error')||url.hash){history.replaceState(null,'',url.pathname);if(code&&p?.verifier){await account.exchangeCode(code,p.verifier);if(p.linkUser&&(await account.getUser()).id!==p.linkUser){account.clear();throw Error('Linked sign-in returned a different account. Sign in again.');}}else if(code||url.searchParams.has('error'))throw Error('Sign-in could not be completed. Please try again.');}else await account.restore();if(account.signedIn)await signedIn();});
+run(async()=>{const url=new URL(location.href),code=url.searchParams.get('code'),p=pending();let mergeMsg=null;if(code||url.searchParams.has('error')||url.hash){history.replaceState(null,'',url.pathname);if(code&&p?.verifier){await account.exchangeCode(code,p.verifier);if(p.linkUser&&(await account.getUser()).id!==p.linkUser){account.clear();throw Error('Linked sign-in returned a different account. Sign in again.');}mergeMsg=await finishMerge();}else if(code||url.searchParams.has('error')){sessionStorage.removeItem(mergeKey);throw Error('Sign-in could not be completed. Please try again.');}}else{sessionStorage.removeItem(mergeKey);await account.restore();}if(account.signedIn)await signedIn();if(mergeMsg)msg(mergeMsg);});
 account.providers().then(p=>{enabled=p;availability();if(account.signedIn)void signedIn().catch(e=>msg(e.message));}).catch(()=>{});
 
 }
