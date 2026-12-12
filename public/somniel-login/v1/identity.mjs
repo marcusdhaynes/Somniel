@@ -2,6 +2,8 @@
 export const PROJECT='https://tbrqqjrzknhdnwcpkqro.supabase.co';
 export const PUBLIC_KEY="sb_publishable_BlALANbrrBPf_0IHiuL7HQ_55P6XiTS";
 export const SOCIAL_PROVIDERS=Object.freeze(['apple','google','azure','github','custom:amazon','facebook','twitter','linkedin_oidc','custom:tiktok','custom:reddit','custom:snapchat','custom:telegram','custom:line','discord','twitch']);
+// Custom providers never appear in /auth/v1/settings, so configured ones are listed here.
+export const CUSTOM_PROVIDERS_ENABLED=Object.freeze(['custom:telegram']);
 export function oauthURL(provider,redirectTo,challenge){
  if(!SOCIAL_PROVIDERS.includes(provider))throw Error('Unsupported sign-in provider.');
  if(typeof challenge!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(challenge))throw Error('Invalid authentication challenge.');
@@ -21,7 +23,7 @@ export class SomnielIdentity {
   async restoreWith(refresh){const gen=this.#generation;try{const data=await this.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh});if(gen!==this.#generation)return false;this.#set(data);return true;}catch(e){if(gen===this.#generation)this.clear();throw e;}}
   async exchangeCode(code,verifier){this.clear();const gen=this.#generation;const data=await this.request('/auth/v1/token?grant_type=pkce',{auth_code:code,code_verifier:verifier});if(gen!==this.#generation)throw Error('Sign-in cancelled.');this.#set(data);}
   get signedIn(){return !!this.#token;}
-  async providers(){const response=await this.fetcher(PROJECT+'/auth/v1/settings',{headers:{apikey:PUBLIC_KEY},cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('Sign-in options could not be loaded.');const data=await response.json();return Object.fromEntries(SOCIAL_PROVIDERS.map(p=>[p,data.external?.[p]===true]));}
+  async providers(){const response=await this.fetcher(PROJECT+'/auth/v1/settings',{headers:{apikey:PUBLIC_KEY},cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('Sign-in options could not be loaded.');const data=await response.json();return Object.fromEntries(SOCIAL_PROVIDERS.map(p=>[p,data.external?.[p]===true||CUSTOM_PROVIDERS_ENABLED.includes(p)]));}
   async request(path,body,token=null){
     const headers={apikey:PUBLIC_KEY,'Content-Type':'application/json'};
     if(token)headers.Authorization='Bearer '+token;
