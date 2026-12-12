@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in with Somniel</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#10142e;color:#eef0ff;padding:20px;box-sizing:border-box}
+  main{width:min(440px,100%)}
+  .card{background:#171c42;border:1px solid #333a6e;border-radius:16px;padding:26px}
+  h1{font-size:21px;margin:0 0 8px}
+  p{color:#c3c9e7;margin:8px 0}
+  ul{color:#c3c9e7;margin:8px 0 8px 20px;padding:0}
+  .row{display:flex;gap:10px;margin-top:20px}
+  button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:700;cursor:pointer;font-size:15px}
+  #allow{background:#f0c85a;color:#171b40}
+  #deny{background:#232a5c;color:#eef0ff}
+  button:disabled{opacity:.5;cursor:default}
+  #status{margin-top:14px;font-size:14px;min-height:20px}
+  #status.err{color:#ff9d9d}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="card hidden" id="consentCard">
+    <h1 id="consentTitle">Sign in with Somniel</h1>
+    <p id="consentText"></p>
+    <ul id="scopeList"></ul>
+    <p id="signedInAs"></p>
+    <div class="row">
+      <button id="deny" type="button">Deny</button>
+      <button id="allow" type="button">Allow</button>
+    </div>
+  </div>
+  <div id="loginMount"></div>
+  <div id="status" role="status" aria-live="polite"></div>
+</main>
+<script type="module" src="./authorize.mjs?v=20261212-oauth1"></script>
+</body>
+</html>
