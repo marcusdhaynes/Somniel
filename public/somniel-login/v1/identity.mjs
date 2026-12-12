@@ -4,6 +4,7 @@ export const PUBLIC_KEY="sb_publishable_BlALANbrrBPf_0IHiuL7HQ_55P6XiTS";
 export const SOCIAL_PROVIDERS=Object.freeze(['apple','google','azure','github','custom:amazon','facebook','twitter','linkedin_oidc','custom:tiktok','custom:reddit','custom:snapchat','custom:telegram','custom:line','discord','twitch']);
 // Custom providers never appear in /auth/v1/settings, so configured ones are listed here.
 export const CUSTOM_PROVIDERS_ENABLED=Object.freeze(['custom:telegram']);
+export const SHARED_SESSION_KEY='somniel.identity.shared.v1';
 export function oauthURL(provider,redirectTo,challenge){
  if(!SOCIAL_PROVIDERS.includes(provider))throw Error('Unsupported sign-in provider.');
  if(typeof challenge!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(challenge))throw Error('Invalid authentication challenge.');
@@ -19,6 +20,7 @@ export class SomnielIdentity {
   #token=null; #refresh=null; #expires=0; #generation=0; #refreshing=null;
   constructor(fetcher=(...args)=>globalThis.fetch(...args),clock=Date.now,storage=null,{sessionKey='somniel.identity.v1',rpcNames=[]}={}){this.fetcher=fetcher;this.clock=clock;this.storage=storage;this.sessionKey=sessionKey;this.rpcNames=new Set(rpcNames);}
   store(){try{if(this.#refresh)this.storage?.setItem(this.sessionKey,this.#refresh);}catch{}}
+  useStorage(storage,sessionKey){try{this.storage?.removeItem(this.sessionKey);}catch{}this.storage=storage;if(sessionKey)this.sessionKey=sessionKey;this.store();}
   async restore(){let refresh;try{refresh=this.storage?.getItem(this.sessionKey);}catch{}if(!refresh)return false;return this.restoreWith(refresh);}
   async restoreWith(refresh){const gen=this.#generation;try{const data=await this.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh});if(gen!==this.#generation)return false;this.#set(data);return true;}catch(e){if(gen===this.#generation)this.clear();throw e;}}
   async exchangeCode(code,verifier){this.clear();const gen=this.#generation;const data=await this.request('/auth/v1/token?grant_type=pkce',{auth_code:code,code_verifier:verifier});if(gen!==this.#generation)throw Error('Sign-in cancelled.');this.#set(data);}
