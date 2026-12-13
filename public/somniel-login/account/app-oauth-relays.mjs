@@ -10,6 +10,7 @@ const APPS=new Map([
  ['starborn_oauth',{name:'Starborn',destinations:new Map([['https://marcusdhaynes.github.io','/Starborn/']])}],
  ['proseu_oauth',{name:'ProSeU',destinations:new Map([['https://marcusdhaynes.github.io','/ProSeU/']])}],
  ['subversion_oauth',{name:'Subversion',destinations:new Map([['https://marcusdhaynes.github.io','/Subversion/']])}],
+ ['pheme_oauth',{name:'Pheme',destinations:new Map([['https://marcusdhaynes.github.io','/Pheme/']])}],
 ]);
 const keyFor=param=>param.replace('_oauth','.oauth.relay.v1');
 const valid=(app,p)=>p&&app.destinations.has(p.origin)&&/^[A-Za-z0-9_-]{32}$/.test(p.nonce)&&Number.isFinite(p.started)&&Date.now()-p.started>=0&&Date.now()-p.started<600000;
