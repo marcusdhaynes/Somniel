@@ -5,7 +5,7 @@ import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
 import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=3';
 import {relaySeneternalOAuth} from './seneternal-oauth-relay.mjs?v=1';
 import {relayMetabolicOAuth} from './metabolic-oauth-relay.mjs?v=1';
-import {relayAppOAuth} from './app-oauth-relays.mjs?v=3';
+import {relayAppOAuth} from './app-oauth-relays.mjs?v=4';
 if(!window.__metabolicReturning&&!relayMetabolicOAuth()&&!relaySeneternalOAuth()&&!relayMarmaladeOAuth()&&!relayIrisOAuth()&&!relayAppOAuth()){
 const $=id=>document.getElementById(id);
 const root=$('login'),member=$('member');
