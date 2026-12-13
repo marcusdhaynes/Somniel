@@ -1,4 +1,4 @@
-import {mountSomnielLogin,applyProviderAvailability} from '../v1/panel.mjs?v=20261212-connect2';
+import {mountSomnielLogin,applyProviderAvailability} from '../v1/panel.mjs?v=20261212-connect3';
 import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY} from '../v1/identity.mjs?v=20261212-consent1';
 import {mountAccountManager,readUsername,providerLabel} from '../v1/account-manager.mjs?v=20261212-connect5';
 import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
