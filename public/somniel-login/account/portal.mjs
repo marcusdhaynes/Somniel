@@ -1,6 +1,6 @@
 import {mountSomnielLogin,applyProviderAvailability} from '../v1/panel.mjs?v=20261212-connect1';
 import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY} from '../v1/identity.mjs?v=20261212-consent1';
-import {mountAccountManager,readUsername,providerLabel} from '../v1/account-manager.mjs?v=20261212-connect2';
+import {mountAccountManager,readUsername,providerLabel} from '../v1/account-manager.mjs?v=20261212-connect3';
 import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
 import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=3';
 import {relaySeneternalOAuth} from './seneternal-oauth-relay.mjs?v=1';
@@ -34,6 +34,30 @@ async function linkAccount(provider,userId){
  if(!response.ok)throw Error('Identity linking is unavailable. The authentication administrator may need to enable manual linking.');
  const data=await response.json(),target=new URL(data.url);if(target.protocol!=='https:')throw Error('Invalid linking redirect.');location.assign(target.href);
 }
+const absorbKey='somniel.account.absorb.v1';
+async function alreadyHaveAccount(provider){
+ if(enabled[provider]!==true)throw Error('Provider not configured.');
+ const currentRefresh=sessionStorage.getItem(portalSessionKey)||localStorage.getItem(SHARED_SESSION_KEY);
+ if(!currentRefresh)throw Error('Sign in again first.');
+ sessionStorage.setItem(absorbKey,JSON.stringify({duplicateRefresh:currentRefresh,provider,time:Date.now()}));
+ location.assign(oauthURL(provider,redirect(),await challenge()));
+}
+async function finishAbsorb(){
+ let a;try{a=JSON.parse(sessionStorage.getItem(absorbKey)||'null')}catch{}
+ sessionStorage.removeItem(absorbKey);
+ if(!a||Date.now()-a.time>600000)return null;
+ const keeper=await account.getUser().catch(()=>null);
+ if(!keeper)return 'Could not finish connecting. Please try again.';
+ try{
+  const keeperToken=await account.authenticatedToken();
+  const duplicateSession=await account.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:a.duplicateRefresh});
+  if(duplicateSession.user?.id===keeper.id)return 'That sign-in is already this account.';
+  const response=await fetch(PROJECT+'/functions/v1/somniel-merge-accounts',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+duplicateSession.access_token,'Content-Type':'application/json'},body:JSON.stringify({keeper_access_token:keeperToken}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data?.ok)throw Error('Connecting failed. Your accounts were not changed.');
+  return 'Connected. All your sign-ins now open this account.';
+ }catch(e){return e.message||'Connecting failed. Your accounts were not changed.';}
+}
 async function mergeAccount(provider,userId){
  if(enabled[provider]!==true)throw Error('Provider not configured.');
  const keeperRefresh=sessionStorage.getItem(portalSessionKey)||localStorage.getItem(SHARED_SESSION_KEY);
@@ -63,7 +87,7 @@ async function finishMerge(){
   return e.message||'Merge failed. Your accounts were not changed.';
  }
 }
-async function signedIn(){const user=await account.getUser();$('name').textContent=user.user_metadata?.display_name||user.user_metadata?.full_name||'Your account';$('email').textContent=user.email||'';$('providers').textContent='Linked sign-in methods: '+([...new Set((user.identities||[]).map(i=>providerLabel(i.provider)))].join(', ')||'Account');root.hidden=true;member.hidden=false;msg('');localStorage.removeItem(pendingKey);const username=await readUsername(account,user.id);manager?.dispose();manager=mountAccountManager($('accountManager'),{identity:account,user,username,providers:enabled,onSaved:value=>{$('name').textContent='@'+value;},onConnect:provider=>linkAccount(provider,user.id),pendingCombine,onCombine:provider=>mergeAccount(provider,user.id),onDismissCombine:()=>{pendingCombine=null;signedIn();}});$('name').textContent=username?'@'+username:'Choose Your Somniel Username';}
+async function signedIn(){const user=await account.getUser();$('name').textContent=user.user_metadata?.display_name||user.user_metadata?.full_name||'Your account';$('email').textContent=user.email||'';$('providers').textContent='Linked sign-in methods: '+([...new Set((user.identities||[]).map(i=>providerLabel(i.provider)))].join(', ')||'Account');root.hidden=true;member.hidden=false;msg('');localStorage.removeItem(pendingKey);const username=await readUsername(account,user.id);manager?.dispose();manager=mountAccountManager($('accountManager'),{identity:account,user,username,providers:enabled,onSaved:value=>{$('name').textContent='@'+value;},onConnect:provider=>linkAccount(provider,user.id),pendingCombine,onCombine:provider=>mergeAccount(provider,user.id),onDismissCombine:()=>{pendingCombine=null;signedIn();},onAlreadyHaveAccount:provider=>alreadyHaveAccount(provider)});$('name').textContent=username?'@'+username:'Choose Your Somniel Username';}
 $('showLogin').onclick=()=>screen('login');$('showSignup').onclick=()=>screen('signup');$('backToLogin').onclick=()=>screen('login');
 $('togglePassword').onclick=()=>{const p=$('accountPassword');p.type=p.type==='password'?'text':'password';$('togglePassword').textContent=p.type==='password'?'Show':'Hide';};
 $('authForm').onsubmit=e=>{e.preventDefault();applyConsent();run(async()=>{const email=$('accountEmail').value.trim(),password=$('accountPassword').value;if(mode==='signup'){if(email.toLowerCase()!==$('confirmEmail').value.trim().toLowerCase())throw Error('Email addresses do not match.');if(password!==$('confirmPassword').value)throw Error('Passwords do not match.');pendingEmail=email;const ok=await account.signUp(email,password,{name:$('signupName').value.trim(),challenge:await challenge(),redirectTo:redirect()});if(!ok){screen('verify');return;}}else await account.signIn(email,password);await signedIn();});};
@@ -72,7 +96,7 @@ for(const b of root.querySelectorAll('[data-provider]'))b.onclick=()=>{applyCons
 async function logout(everywhere){try{await account.signOut({everywhere});}finally{localStorage.removeItem(SHARED_SESSION_KEY);sessionStorage.removeItem(portalSessionKey);member.hidden=true;root.hidden=false;screen('login');}}
 $('logout').onclick=()=>run(()=>logout(false));$('globalLogout').onclick=()=>{if(confirm('Sign out of Somniel on all devices?'))run(()=>logout(true));};
 screen('login');
-run(async()=>{const url=new URL(location.href),code=url.searchParams.get('code'),p=pending();let mergeMsg=null;const hashParams=new URLSearchParams(url.hash.replace(/^#/,''));const errParam=k=>url.searchParams.get(k)||hashParams.get(k);const hasError=url.searchParams.has('error')||hashParams.has('error');const errText=((errParam('error_code')||'')+' '+(errParam('error_description')||'')+' '+(errParam('error')||'')).toLowerCase();if(code||hasError||url.hash){history.replaceState(null,'',url.pathname);if(hasError&&/identity|already/.test(errText)){try{const c=JSON.parse(sessionStorage.getItem('somniel.account.connect.v1')||'null');if(c&&Date.now()-c.time<600000)pendingCombine=c.provider;}catch{}}sessionStorage.removeItem('somniel.account.connect.v1');if(code&&p?.verifier){await account.exchangeCode(code,p.verifier);if(p.linkUser&&(await account.getUser()).id!==p.linkUser){account.clear();throw Error('Linked sign-in returned a different account. Sign in again.');}mergeMsg=await finishMerge();}else if(code||hasError){sessionStorage.removeItem(mergeKey);if(!pendingCombine)throw Error('Sign-in could not be completed. Please try again.');await account.restore();}}else{sessionStorage.removeItem(mergeKey);await account.restore();}if(account.signedIn)await signedIn();if(mergeMsg)msg(mergeMsg);});
+run(async()=>{const url=new URL(location.href),code=url.searchParams.get('code'),p=pending();let mergeMsg=null;const hashParams=new URLSearchParams(url.hash.replace(/^#/,''));const errParam=k=>url.searchParams.get(k)||hashParams.get(k);const hasError=url.searchParams.has('error')||hashParams.has('error');const errText=((errParam('error_code')||'')+' '+(errParam('error_description')||'')+' '+(errParam('error')||'')).toLowerCase();if(code||hasError||url.hash){history.replaceState(null,'',url.pathname);if(hasError&&/identity|already/.test(errText)){try{const c=JSON.parse(sessionStorage.getItem('somniel.account.connect.v1')||'null');if(c&&Date.now()-c.time<600000)pendingCombine=c.provider;}catch{}}sessionStorage.removeItem('somniel.account.connect.v1');if(code&&p?.verifier){await account.exchangeCode(code,p.verifier);if(p.linkUser&&(await account.getUser()).id!==p.linkUser){account.clear();throw Error('Linked sign-in returned a different account. Sign in again.');}mergeMsg=await finishAbsorb()||await finishMerge();}else if(code||hasError){sessionStorage.removeItem(mergeKey);if(!pendingCombine)throw Error('Sign-in could not be completed. Please try again.');await account.restore();}}else{sessionStorage.removeItem(mergeKey);await account.restore();}if(account.signedIn)await signedIn();if(mergeMsg)msg(mergeMsg);});
 account.providers().then(p=>{enabled=p;availability();if(account.signedIn)void signedIn().catch(e=>msg(e.message));}).catch(()=>{});
 
 }
