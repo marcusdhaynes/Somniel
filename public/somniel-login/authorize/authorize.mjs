@@ -2,7 +2,7 @@
 // Supabase Auth redirects here with ?authorization_id=... when a website
 // asks to sign a user in with their Somniel account.
 import { SomnielIdentity, oauthURL, PROJECT, PUBLIC_KEY, SHARED_SESSION_KEY } from '../v1/identity.mjs?v=20261212-consent1';
-import { mountSomnielLogin, applyProviderAvailability } from '../v1/panel.mjs?v=20261212-connect4';
+import { mountSomnielLogin, applyProviderAvailability } from '../v1/panel.mjs?v=20261212-connect5';
 
 const $ = id => document.getElementById(id);
 const authorizationId = new URLSearchParams(location.search).get('authorization_id');
