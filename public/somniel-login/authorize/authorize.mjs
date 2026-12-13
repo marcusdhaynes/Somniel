@@ -76,7 +76,8 @@ async function showConsent(user) {
 }
 
 function showLogin() {
-  const root = mountSomnielLogin($('loginMount'));
+  const root = $('loginMount');
+  mountSomnielLogin(root);
   const keepBox = $('keepSignedIn');
   if (keepBox && persistent) keepBox.checked = true;
   const applyConsent = () => {
