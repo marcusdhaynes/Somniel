@@ -41,7 +41,7 @@
       <li><a href="https://github.com/marcusdhaynes/Mnemosyne/releases/download/beta-0.4.11-33-1af9da718dc9/mnemosyne-0.4.11-33-1af9da718dc9-android.apk">Mnemosyne 0.4.11+33 beta (APK)</a></li>
       <li><a href="https://github.com/marcusdhaynes/Minternet/releases/download/android-100000514/Minternet-Android.apk">Minternet Android 100000514 (APK)</a></li>
       <li><a href="https://github.com/marcusdhaynes/MarmaladePlayer/releases/download/marmalade-backup-d72dbafed169/Marmaladeum-Android-d72dbafed169.apk">Marmaladeum build d72dbafed169, prerelease (APK)</a></li>
-      <li><a href="https://github.com/marcusdhaynes/Deltos/releases/download/v0.1.240/Deltos-Android-Beta-19c26d726f8c6f78dc01e377e6200421b81875c6.apk">Deltos v0.1.240 (APK)</a></li>
+      <li><a href="https://github.com/marcusdhaynes/Deltos/releases/download/v0.1.241/Deltos-Android-Beta-fbf42eb0db12408a20b504b1a404a6a11ae6dee5.apk">Deltos v0.1.241 beta (APK)</a></li>
     </ul>
   </noscript>
   <footer><a href="../">← Somniel</a></footer>
@@ -54,7 +54,7 @@
   function card(app,rel){
     var badge=rel.prerelease?'<span class="badge">Beta / prerelease</span>':'<span class="badge">Full release</span>';
     return '<section class="card"><h2>'+esc(app.name)+badge+'</h2>'
-      +'<p class="desc">'+esc(app.description)+'</p>'
+      +'<p class="desc">'+esc(app.description+(rel.prerelease&&app.betaNote?' '+app.betaNote:''))+'</p>'
       +'<p class="meta">Version '+esc(rel.version)+' · '+esc(rel.date)+' · '+mb(rel.sizeBytes)+'</p>'
       +(app.loginNote?'<p class="login">'+esc(app.loginNote)+'</p>':'')
       +'<a class="dl" href="'+esc(rel.url)+'">Download APK</a></section>';
@@ -72,7 +72,7 @@
           if(re.test(assets[j].name)){
             return {version:(r.name||r.tag_name||'').replace(new RegExp('^'+app.name+'( Android)?\\s+','i'),''),
               date:String(r.published_at||'').slice(0,10),sizeBytes:assets[j].size,
-              url:assets[j].browser_download_url,prerelease:!!r.prerelease};
+              url:assets[j].browser_download_url,prerelease:!!r.prerelease||/beta/i.test(assets[j].name)};
           }
         }
       }
