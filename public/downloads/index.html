@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downloads — Somniel</title>
+<meta name="description" content="Download the Android apps from Somniel Holdings LLC. Full APKs, direct from each app's official release.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
+<style>
+  :root{--bg:#0B0E14;--card:#121826;--line:#24364d;--text:#F3F2EE;--muted:#b9c4d0;--gold:#E8C48C}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;line-height:1.55}
+  main{max-width:880px;margin:0 auto;padding:48px 20px 72px}
+  h1{font-family:"Playfair Display",serif;font-size:2.4rem;margin:0 0 8px}
+  .sub{color:var(--muted);margin:0 0 8px;max-width:62ch}
+  .note{color:var(--muted);font-size:.92rem;margin:0 0 32px;max-width:62ch}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
+  .card h2{margin:0;font-size:1.25rem}
+  .desc{color:var(--muted);margin:0;font-size:.95rem;flex:1}
+  .meta{color:var(--muted);font-size:.88rem;margin:0}
+  .badge{display:inline-block;font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:2px 9px;vertical-align:middle;margin-left:8px}
+  .login{color:var(--muted);font-size:.88rem;margin:0}
+  a.dl{display:inline-block;margin-top:6px;background:var(--gold);color:#0B0E14;font-weight:700;text-decoration:none;text-align:center;border-radius:10px;padding:12px 16px}
+  a.dl:hover{filter:brightness(1.07)}
+  footer{color:var(--muted);font-size:.88rem;margin-top:40px}
+  footer a{color:var(--gold)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Downloads</h1>
+  <p class="sub">The Android apps from Somniel Holdings LLC — the full APK for each app, direct from its official release.</p>
+  <p class="note">Sign in inside each app with your Somniel account (Somniel Login) where the app asks. Android may ask you to allow installing apps from your browser the first time. Beta and prerelease builds are labeled as such; everything else is the current full release. This page checks each app's releases when it loads, so the version, date, and size shown are the latest published.</p>
+  <div class="grid" id="apps"><p class="meta">Loading apps…</p></div>
+  <noscript>
+    <ul>
+      <li><a href="https://github.com/marcusdhaynes/Iris/releases/latest/download/Iris.apk">Iris 1.0.245 (APK)</a></li>
+      <li><a href="https://github.com/marcusdhaynes/Mnemosyne/releases/download/beta-0.4.11-33-1af9da718dc9/mnemosyne-0.4.11-33-1af9da718dc9-android.apk">Mnemosyne 0.4.11+33 beta (APK)</a></li>
+      <li><a href="https://github.com/marcusdhaynes/Minternet/releases/download/android-100000514/Minternet-Android.apk">Minternet Android 100000514 (APK)</a></li>
+      <li><a href="https://github.com/marcusdhaynes/MarmaladePlayer/releases/download/marmalade-backup-d72dbafed169/Marmaladeum-Android-d72dbafed169.apk">Marmaladeum build d72dbafed169, prerelease (APK)</a></li>
+      <li><a href="https://github.com/marcusdhaynes/Deltos/releases/download/v0.1.240/Deltos-Android-Beta-19c26d726f8c6f78dc01e377e6200421b81875c6.apk">Deltos v0.1.240 (APK)</a></li>
+    </ul>
+  </noscript>
+  <footer><a href="../">← Somniel</a></footer>
+</main>
+<script>
+(function(){
+  var grid=document.getElementById('apps');
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function mb(n){return (n/1048576).toFixed(1)+' MB';}
+  function card(app,rel){
+    var badge=rel.prerelease?'<span class="badge">Beta / prerelease</span>':'<span class="badge">Full release</span>';
+    return '<section class="card"><h2>'+esc(app.name)+badge+'</h2>'
+      +'<p class="desc">'+esc(app.description)+'</p>'
+      +'<p class="meta">Version '+esc(rel.version)+' · '+esc(rel.date)+' · '+mb(rel.sizeBytes)+'</p>'
+      +(app.loginNote?'<p class="login">'+esc(app.loginNote)+'</p>':'')
+      +'<a class="dl" href="'+esc(rel.url)+'">Download APK</a></section>';
+  }
+  function pick(app,releases){
+    var re=new RegExp(app.assetPattern,'i');
+    var sorted=releases.filter(function(r){return !r.draft;})
+      .sort(function(a,b){return String(b.published_at).localeCompare(String(a.published_at));});
+    function find(pre){
+      for(var i=0;i<sorted.length;i++){
+        var r=sorted[i];
+        if(!!r.prerelease!==pre)continue;
+        var assets=r.assets||[];
+        for(var j=0;j<assets.length;j++){
+          if(re.test(assets[j].name)){
+            return {version:(r.name||r.tag_name||'').replace(new RegExp('^'+app.name+'( Android)?\\s+','i'),''),
+              date:String(r.published_at||'').slice(0,10),sizeBytes:assets[j].size,
+              url:assets[j].browser_download_url,prerelease:!!r.prerelease};
+          }
+        }
+      }
+      return null;
+    }
+    return find(false)||(app.allowPrerelease?find(true):null);
+  }
+  fetch('apps.json?v='+Date.now()).then(function(r){return r.json();}).then(function(data){
+    var apps=data.apps||[];
+    grid.innerHTML=apps.map(function(app){return card(app,app.fallback);}).join('');
+    apps.forEach(function(app,i){
+      fetch('https://api.github.com/repos/marcusdhaynes/'+encodeURIComponent(app.repo)+'/releases?per_page=30',
+        {headers:{'Accept':'application/vnd.github+json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+        .then(function(releases){
+          var rel=pick(app,releases);
+          if(rel&&grid.children[i])grid.children[i].outerHTML=card(app,rel);
+        }).catch(function(){/* keep verified static fallback */});
+    });
+  }).catch(function(){grid.innerHTML='<p class="meta">Downloads list failed to load. Please reload.</p>';});
+})();
+</script>
+</body>
+</html>
