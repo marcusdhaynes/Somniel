@@ -179,6 +179,81 @@
         "url": "https://github.com/marcusdhaynes/MeTABolic/releases/download/v0.1.177/MeTABolic-Android.apk",
         "version": "v0.1.177"
       }
+    },
+    {
+      "name": "SDGGold",
+      "repo": "SDGGold",
+      "allowPrerelease": false,
+      "assetPattern": "^SDGGold-Android\\.apk$",
+      "description": "SDGGold for Android.",
+      "loginNote": "",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 1017085,
+        "url": "https://github.com/marcusdhaynes/SDGGold/releases/download/v0.1.139/SDGGold-Android.apk",
+        "version": "v0.1.139"
+      }
+    },
+    {
+      "name": "Pheme",
+      "repo": "Pheme",
+      "allowPrerelease": false,
+      "assetPattern": "^Pheme-Android\\.apk$",
+      "description": "Pheme for Android.",
+      "loginNote": "Somniel Login built in.",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 1794249,
+        "url": "https://github.com/marcusdhaynes/Pheme/releases/download/v0.1.235/Pheme-Android.apk",
+        "version": "v0.1.235"
+      }
+    },
+    {
+      "name": "Axiom",
+      "repo": "Axiom",
+      "allowPrerelease": false,
+      "assetPattern": "^Axiom-Android\\.apk$",
+      "description": "Axiom for Android.",
+      "loginNote": "",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 1236679,
+        "url": "https://github.com/marcusdhaynes/Axiom/releases/download/v0.1.19/Axiom-Android.apk",
+        "version": "v0.1.19"
+      }
+    },
+    {
+      "name": "ChatGPTBackup",
+      "repo": "ChatGPTBackup",
+      "allowPrerelease": false,
+      "assetPattern": "^ChatGPTBackup-Android\\.apk$",
+      "description": "ChatGPTBackup for Android.",
+      "loginNote": "",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 41890,
+        "url": "https://github.com/marcusdhaynes/ChatGPTBackup/releases/download/v0.1.22/ChatGPTBackup-Android.apk",
+        "version": "v0.1.22"
+      }
+    },
+    {
+      "name": "PluTrade",
+      "repo": "PluTrade",
+      "allowPrerelease": false,
+      "assetPattern": "^PluTrade-Android\\.apk$",
+      "description": "PluTrade for Android.",
+      "loginNote": "Somniel Login built in.",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 3957449,
+        "url": "https://github.com/marcusdhaynes/PluTrade/releases/download/v0.1.409/PluTrade-Android.apk",
+        "version": "v0.1.409"
+      }
     }
   ],
   "comment": "Somniel downloads data. Add an app = add one object to apps[]. Fields: name, repo (marcusdhaynes/<repo>), assetPattern (regex matched against release asset filenames), allowPrerelease (true only if no full release exists yet; page then labels it beta/prerelease), description, loginNote, fallback {version, date, sizeBytes, url, prerelease} = last verified release, shown instantly and kept if the GitHub API is unreachable. At runtime the page queries the GitHub releases API per app and upgrades each card to the newest matching APK (full releases preferred; prereleases only when allowPrerelease)."
