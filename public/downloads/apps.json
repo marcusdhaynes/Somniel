@@ -119,6 +119,51 @@
         "url": "https://github.com/marcusdhaynes/Subversion/releases/download/v0.1.18/Subversion-Android.apk",
         "version": "v0.1.18"
       }
+    },
+    {
+      "name": "Calliopen",
+      "repo": "Calliopen",
+      "allowPrerelease": false,
+      "assetPattern": "^Calliopen-Android\\.apk$",
+      "description": "Calliopen for Android.",
+      "loginNote": "Somniel Login built in.",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 12474622,
+        "url": "https://github.com/marcusdhaynes/Calliopen/releases/download/v0.1.59/Calliopen-Android.apk",
+        "version": "v0.1.59"
+      }
+    },
+    {
+      "name": "Starborn",
+      "repo": "Starborn",
+      "allowPrerelease": false,
+      "assetPattern": "^Starborn-Android\\.apk$",
+      "description": "Starborn for Android.",
+      "loginNote": "Somniel Login built in.",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 12687614,
+        "url": "https://github.com/marcusdhaynes/Starborn/releases/download/v0.1.26/Starborn-Android.apk",
+        "version": "v0.1.26"
+      }
+    },
+    {
+      "name": "ProSeU",
+      "repo": "ProSeU",
+      "allowPrerelease": false,
+      "assetPattern": "^ProSeU-Android\\.apk$",
+      "description": "ProSeU for Android.",
+      "loginNote": "Somniel Login built in.",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 13056250,
+        "url": "https://github.com/marcusdhaynes/ProSeU/releases/download/v0.1.123/ProSeU-Android.apk",
+        "version": "v0.1.123"
+      }
     }
   ],
   "comment": "Somniel downloads data. Add an app = add one object to apps[]. Fields: name, repo (marcusdhaynes/<repo>), assetPattern (regex matched against release asset filenames), allowPrerelease (true only if no full release exists yet; page then labels it beta/prerelease), description, loginNote, fallback {version, date, sizeBytes, url, prerelease} = last verified release, shown instantly and kept if the GitHub API is unreachable. At runtime the page queries the GitHub releases API per app and upgrades each card to the newest matching APK (full releases preferred; prereleases only when allowPrerelease)."
