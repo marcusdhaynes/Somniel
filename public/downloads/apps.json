@@ -1,1 +1,125 @@
-{"apps":[{"allowPrerelease":false,"assetPattern":"^Iris\\.apk$","description":"Iris for Android.","fallback":{"date":"2026-12-13","prerelease":false,"sizeBytes":3060529,"url":"https://github.com/marcusdhaynes/Iris/releases/latest/download/Iris.apk","version":"1.0.245"},"loginNote":"Somniel Login built in.","name":"Iris","repo":"Iris"},{"allowPrerelease":true,"assetPattern":"-android\\.apk$","description":"Local-first photo manager for Android. Currently beta \u2014 no full release yet.","fallback":{"date":"2026-12-14","prerelease":true,"sizeBytes":178580016,"url":"https://github.com/marcusdhaynes/Mnemosyne/releases/download/beta-0.4.11-33-1af9da718dc9/mnemosyne-0.4.11-33-1af9da718dc9-android.apk","version":"0.4.11+33 beta"},"loginNote":"Somniel Login built in.","name":"Mnemosyne","repo":"Mnemosyne"},{"allowPrerelease":false,"assetPattern":"^Minternet-Android\\.apk$","description":"Minternet browser for Android.","fallback":{"date":"2026-12-13","prerelease":false,"sizeBytes":6527431,"url":"https://github.com/marcusdhaynes/Minternet/releases/download/android-100000514/Minternet-Android.apk","version":"Android 100000514"},"loginNote":"","name":"Minternet","repo":"Minternet"},{"allowPrerelease":true,"assetPattern":"^Marmaladeum-Android-.*\\.apk$","description":"Watch together. Android build currently published as a prerelease.","fallback":{"date":"2026-12-13","prerelease":true,"sizeBytes":30939432,"url":"https://github.com/marcusdhaynes/MarmaladePlayer/releases/download/marmalade-backup-d72dbafed169/Marmaladeum-Android-d72dbafed169.apk","version":"build d72dbafed169"},"loginNote":"Somniel Login built in.","name":"Marmaladeum","repo":"MarmaladePlayer"},{"allowPrerelease":false,"assetPattern":"\\.apk$","betaNote":"Currently beta \u2014 no permanently signed full release yet.","description":"Deltos for Android.","fallback":{"date":"2026-12-14","prerelease":true,"sizeBytes":37063134,"url":"https://github.com/marcusdhaynes/Deltos/releases/download/v0.1.241/Deltos-Android-Beta-fbf42eb0db12408a20b504b1a404a6a11ae6dee5.apk","version":"v0.1.241 beta"},"loginNote":"Somniel Login built in.","name":"Deltos","repo":"Deltos"}],"comment":"Somniel downloads data. Add an app = add one object to apps[]. Fields: name, repo (marcusdhaynes/<repo>), assetPattern (regex matched against release asset filenames), allowPrerelease (true only if no full release exists yet; page then labels it beta/prerelease), description, loginNote, fallback {version, date, sizeBytes, url, prerelease} = last verified release, shown instantly and kept if the GitHub API is unreachable. At runtime the page queries the GitHub releases API per app and upgrades each card to the newest matching APK (full releases preferred; prereleases only when allowPrerelease)."}
+{
+  "apps": [
+    {
+      "allowPrerelease": false,
+      "assetPattern": "^Iris\\.apk$",
+      "description": "Iris for Android.",
+      "fallback": {
+        "date": "2026-12-13",
+        "prerelease": false,
+        "sizeBytes": 3060529,
+        "url": "https://github.com/marcusdhaynes/Iris/releases/latest/download/Iris.apk",
+        "version": "1.0.245"
+      },
+      "loginNote": "Somniel Login built in.",
+      "name": "Iris",
+      "repo": "Iris"
+    },
+    {
+      "allowPrerelease": false,
+      "assetPattern": "-android\\.apk$",
+      "description": "Local-first photo manager for Android.",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 178684203,
+        "url": "https://github.com/marcusdhaynes/Mnemosyne/releases/download/v0.4.12-34-96724a3a1645/mnemosyne-0.4.12-34-96724a3a1645-android.apk",
+        "version": "0.4.12+34"
+      },
+      "loginNote": "Somniel Login built in.",
+      "name": "Mnemosyne",
+      "repo": "Mnemosyne"
+    },
+    {
+      "allowPrerelease": false,
+      "assetPattern": "^Minternet-Android\\.apk$",
+      "description": "Minternet browser for Android.",
+      "fallback": {
+        "date": "2026-12-13",
+        "prerelease": false,
+        "sizeBytes": 6527431,
+        "url": "https://github.com/marcusdhaynes/Minternet/releases/download/android-100000514/Minternet-Android.apk",
+        "version": "Android 100000514"
+      },
+      "loginNote": "",
+      "name": "Minternet",
+      "repo": "Minternet"
+    },
+    {
+      "allowPrerelease": false,
+      "assetPattern": "^Marmaladeum-Android-.*\\.apk$",
+      "description": "Watch together for Android.",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 27602365,
+        "url": "https://github.com/marcusdhaynes/MarmaladePlayer/releases/download/marmaladeum-android-538859b29c/Marmaladeum-Android-538859b29c.apk",
+        "version": "build 538859b29c"
+      },
+      "loginNote": "Somniel Login built in.",
+      "name": "Marmaladeum",
+      "repo": "MarmaladePlayer"
+    },
+    {
+      "allowPrerelease": false,
+      "assetPattern": "^Deltos-Android\\.apk$",
+      "description": "Deltos for Android.",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 37067226,
+        "url": "https://github.com/marcusdhaynes/Deltos/releases/download/v0.1.243/Deltos-Android.apk",
+        "version": "v0.1.243"
+      },
+      "loginNote": "Somniel Login built in.",
+      "name": "Deltos",
+      "repo": "Deltos"
+    },
+    {
+      "name": "Confluence",
+      "repo": "Confluence",
+      "loginNote": "Somniel Login built in.",
+      "allowPrerelease": false,
+      "assetPattern": "^Confluence-Android\\.apk$",
+      "description": "Confluence for Android.",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 6689634,
+        "url": "https://github.com/marcusdhaynes/Confluence/releases/download/v0.1.231/Confluence-Android.apk",
+        "version": "v0.1.231"
+      }
+    },
+    {
+      "name": "Seneternal",
+      "repo": "Seneternal",
+      "loginNote": "Somniel Login built in.",
+      "allowPrerelease": false,
+      "assetPattern": "^Seneternal-Android\\.apk$",
+      "description": "Seneternal for Android.",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 33851653,
+        "url": "https://github.com/marcusdhaynes/Seneternal/releases/download/v0.1.1680/Seneternal-Android.apk",
+        "version": "v0.1.1680"
+      }
+    },
+    {
+      "name": "Subversion",
+      "repo": "Subversion",
+      "loginNote": "Somniel Login built in.",
+      "allowPrerelease": false,
+      "assetPattern": "^Subversion-Android\\.apk$",
+      "description": "Subversion for Android.",
+      "fallback": {
+        "date": "2026-12-14",
+        "prerelease": false,
+        "sizeBytes": 12445950,
+        "url": "https://github.com/marcusdhaynes/Subversion/releases/download/v0.1.18/Subversion-Android.apk",
+        "version": "v0.1.18"
+      }
+    }
+  ],
+  "comment": "Somniel downloads data. Add an app = add one object to apps[]. Fields: name, repo (marcusdhaynes/<repo>), assetPattern (regex matched against release asset filenames), allowPrerelease (true only if no full release exists yet; page then labels it beta/prerelease), description, loginNote, fallback {version, date, sizeBytes, url, prerelease} = last verified release, shown instantly and kept if the GitHub API is unreachable. At runtime the page queries the GitHub releases API per app and upgrades each card to the newest matching APK (full releases preferred; prereleases only when allowPrerelease)."
+}
