@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { knownProjectRoutes, platformLogoPaths, projectDownloads } from '../src/data/projectRoutes.mjs';
+import { stageMetabolic } from './stage-metabolic.mjs';
 import { stageChatGPTBackup } from './stage-chatgpt-backup.mjs';
 import { stageEnumu } from './stage-enumu.mjs';
 import { stageAxiom } from './stage-axiom.mjs';
@@ -32,5 +33,6 @@ export async function renderProjectRoutes({base, source, output='dist', mount=st
     if(app.slug==='axiom') await mount(destination);
     if(app.slug==='enumu') await stageEnumu(destination);
     if(app.slug==='chatgptbackup') await stageChatGPTBackup(destination);
+    if(app.slug==='metabolic') await stageMetabolic(destination);
   }
 }
