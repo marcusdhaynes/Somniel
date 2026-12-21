@@ -31,3 +31,5 @@ python3 sur/tools/verify-artifact.py zip sur/ios/build/Somniel-ios-unsigned.ipa 
   --require '^Payload/[^/]+\.app/www/index\.html$' \
   --forbid 'stories\.json$' \
   --forbid '/www/sw\.js$' \
+
+# CI retry 2026-12-21: macos/iOS jobs cancelled, runner not acquired.
