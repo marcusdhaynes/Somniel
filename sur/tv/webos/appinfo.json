@@ -1,0 +1,8 @@
+{
+ "id": "com.marcusdhaynes.somniel",
+ "version": "1.0.0",
+ "vendor": "Somniel",
+ "type": "web",
+ "main": "index.html",
+ "title": "Somniel"
+}

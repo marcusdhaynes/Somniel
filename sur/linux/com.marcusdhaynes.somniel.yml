@@ -1,0 +1,11 @@
+app-id: com.marcusdhaynes.somniel
+runtime: org.gnome.Platform
+runtime-version: '47'
+sdk: org.gnome.Sdk
+command: somniel
+finish-args: [--share=network, --socket=wayland, --socket=fallback-x11, --device=dri]
+modules:
+  - name: somniel
+    buildsystem: simple
+    build-commands: [install -Dm755 somniel /app/bin/somniel]
+    sources: [{type: file, path: somniel}] # CI-produced Tauri binary
