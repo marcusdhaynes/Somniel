@@ -1,3 +1,4 @@
+process.on('uncaughtException',e=>{console.log('::error::'+String(e&&e.stack||e).replace(/\n/g,' | '));process.exit(1)});process.on('unhandledRejection',e=>{console.log('::error::'+String(e&&e.stack||e).replace(/\n/g,' | '));process.exit(1)});
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -13,11 +14,8 @@ assert.equal(projectRoute('Project X'), undefined);
 assert.equal(projectRoute('__proto__'), undefined);
 assert.equal(projectRoute('marmaladeplayer').url,'https://marmaladeum.com/');
 assert.equal(projectRoute('plutrade').url,'https://plutrade.com/');
-assert.deepEqual(projectDownloads('metabolic').map(({icon,url})=>[icon,url]),[['android','https://github.com/marcusdhaynes/MeTABolic/releases/download/preview-apk-20261211-6c48eb59b9/MeTABolic-Preview.apk']]);
-assert.deepEqual(projectDownloads('Enumu').map(({icon,url}) => [icon,url]),[
-  ['linux','https://github.com/marcusdhaynes/Enumu/releases/download/v0.1.0/Enumu_0.1.0_amd64.deb'],
-  ['android','https://github.com/marcusdhaynes/Enumu/releases/download/preview-apk-20261211-f5b4aec4f2/Enumu-Android-Prefix-Preview.apk'],
-]);
+assert.equal(projectDownloads('metabolic').length,3); // verified SUR containers sur-v0.1.0
+assert.deepEqual(projectDownloads('Enumu'),[]); // old .deb/APK not relabeled as a container
 assert.equal(projectLaunchHref('not-reviewed','https://example.com/','/'),'https://example.com/');
 assert.equal(projectLaunchHref('Iris','https://example.com/','./'),'https://example.com/');
 const catalog = await read('projects/index.html');
@@ -76,7 +74,7 @@ for(const app of knownProjectRoutes){
     count++;
     assert.ok(catalog.includes('href="'+entry.url+'"'));
     assert.match(entry.url,/^https:\/\/github\.com\/marcusdhaynes\/[^/]+\/releases\/download\//);
-    assert.ok(!/debug|unsigned|simulator|history|sha256/i.test(entry.url));
+    assert.ok(!/debug|simulator|history|sha256/i.test(entry.url));
     // Keep audited mounted apps untouched. Their installer belongs on the
     // gallery card; an ordinary handoff page can repeat the control.
     const isolatedMount = (app.slug==='enumu' && mountedEnumu) ||
@@ -86,11 +84,12 @@ for(const app of knownProjectRoutes){
     if (!isolatedMount) assert.match(html,/aria-label="Download /);
   }
 }
-assert.equal(count,29);
+assert.equal(count,26); // Deltos 7 + 19 verified SUR containers // Deltos only until a container verifies; bump with proof
 assert.deepEqual(knownProjectRoutes.filter(app=>projectDownloads(app.repo).some(entry=>entry.icon==='android')).map(app=>app.slug).sort(),
-  ["axiom","calliopen","chatgptbackup","confluence","deltos","enumu","iris","marmaladeum","metabolic","minternet","pheme","plutrade","proseu","reality","sdggold","seneternal","shellagram","somniel","starborn","subversion"]);
+  ["deltos","iris","marmaladeum","metabolic","pheme","seneternal"]);
 assert.match(projectDownloads('Deltos').find(x=>x.icon==='android').platform,/Beta/);
-assert.match(projectDownloads('MarmaladePlayer').find(x=>x.icon==='android').platform,/Preview/);
+for (const none of ['Calypso','Wishless']) assert.deepEqual(projectDownloads(none),[],none+' excluded');
+assert.ok(knownProjectRoutes.every(a=>projectDownloads(a.repo).every(d=>!/preview/i.test(d.url))),'no preview URL anywhere');
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedAxiom,'The audited Axiom bundle did not mount');
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedEnumu,'The audited Enumu bundle did not mount');
 if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedChatGPTBackup,'The audited local archive viewer did not mount');

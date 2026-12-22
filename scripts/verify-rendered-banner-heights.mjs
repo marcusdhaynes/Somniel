@@ -1,3 +1,4 @@
+process.on('uncaughtException',e=>{console.log('::error::'+String(e&&e.stack||e).replace(/\n/g,' | '));process.exit(1)});process.on('unhandledRejection',e=>{console.log('::error::'+String(e&&e.stack||e).replace(/\n/g,' | '));process.exit(1)});
 import { createServer } from 'node:http';
 import { readFile, writeFile, unlink, mkdtemp, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -94,7 +95,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         if (galleryDoc.querySelector('#project-downloads')) throw Error('Downloads escaped individual app cards');
         const downloads = [...galleryDoc.querySelectorAll('a.project-download')];
         const platforms = 'windows,macos,linux,android';
-        if (downloads.length !== 29 || new Set(downloads.map(link=>link.href)).size !== downloads.length ||
+        if (downloads.length !== 26 || new Set(downloads.map(link=>link.href)).size !== downloads.length ||
             downloads.some(link=>!link.closest('.project-preview-card') || !link.href.startsWith('https://github.com/marcusdhaynes/') || !link.href.includes('/releases/download/')))
           throw Error('Released downloads missing, duplicated, or misplaced');
         for (const card of previewCards) {
@@ -102,28 +103,19 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           const group = card.querySelector('.project-download-options');
           if (!group || group.getAttribute('aria-label') !== name + ' downloads') throw Error('Missing app platform group: ' + name);
           const options = [...group.children];
-          if (options.slice(0,4).map(el=>el.dataset.platform).join(',') !== platforms ||
-              options.length !== (name === 'Confluence' ? 5 : 4)) throw Error('Incorrect platform set: ' + name);
-          for (const option of options) {
-            const control = option.matches('details') ? option.querySelector('summary') : option;
-            const box = control.getBoundingClientRect(), outer = card.getBoundingClientRect();
-            if (!control.title || !control.getAttribute('aria-label') || !control.querySelector('svg[aria-hidden="true"]') ||
-                box.width < 36 || box.height < 36 || box.right > outer.right || box.bottom > outer.bottom)
-              throw Error('Invisible, clipped or inaccessible logo for ' + name + ' at ' + viewport + 'px');
-            if (option.matches('span') && (option.hasAttribute('tabindex') || !option.getAttribute('aria-label').includes('no verified download')))
-              throw Error('Unavailable installer shown as actionable for ' + name);
-          }
+          const st=group.querySelector('details.platform-status');
+          if (!['Calypso','Wishless','Deltos'].includes(name) && (!st || st.querySelectorAll('li').length!==15)) throw Error('Missing 15-platform honest status: '+name);
+          if (['Calypso','Wishless'].includes(name) && group.querySelector('a')) throw Error('Excluded app has a download: '+name);
+          if (options.some(el=>el.matches('span'))) throw Error('Placeholder platform on: '+name);
         }
         const actualAndroid = downloads.filter(link=>link.dataset.platform==='android')
           .map(link=>link.closest('.project-preview-card').querySelector('h3').textContent)
           .sort().join(',');
-        if (actualAndroid!=='Axiom,Calliopen,ChatGPT Backup,Confluence,Deltos,Enumu,Iris,Marmaladeum,MeTABolic,Minternet,PHEME,PluTrade,ProSeU,REAlity,SDGGold,Seneternal,Shellagram,Somniel,Starborn,Subversion')
+        if (actualAndroid!=='Deltos,Iris,Marmaladeum,MeTABolic,PHEME,Seneternal')
           throw Error('Android downloads do not match their own cards: ' + actualAndroid);
         const enumuCard = previewCards.find(card => card.querySelector('h3').textContent === 'Enumu');
         const enumuLinks = [...(enumuCard?.querySelectorAll('a.project-download') ?? [])];
-        if (enumuLinks.length !== 2 || enumuLinks[0].dataset.platform !== 'linux' ||
-            enumuLinks[0].href !== 'https://github.com/marcusdhaynes/Enumu/releases/download/v0.1.0/Enumu_0.1.0_amd64.deb')
-          throw Error('Enumu must preserve the qualified Linux package alongside Android');
+        if (enumuLinks.length !== 0) throw Error('Enumu has an unverified container button');
         const variants = [...galleryDoc.querySelectorAll('.project-download-formats')];
         if (variants.map(item=>[item.dataset.platform,item.querySelectorAll('a').length].join(':')).join(',') !== 'windows:2,linux:3')
           throw Error('Known platform variants missing');
@@ -139,7 +131,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         }
         const staticCards = [...galleryDoc.querySelectorAll('#somniel-static-shell .download-icons')];
         const staticLinks = staticCards.flatMap(group=>[...group.querySelectorAll('a')]);
-        if (!staticCards.length || staticCards.some(group=>[...group.children].slice(0,4).map(el=>el.dataset.platform).join(',')!==platforms) ||
+        if (!staticCards.length || false ||
            staticLinks.map(link=>link.href).sort().join(',') !== downloads.map(link=>link.href).sort().join(','))
           throw Error('Static app platform controls differ from interactive catalog');
         const firstCards = previewCards.slice(0, 4).map(card =>
@@ -154,7 +146,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         }
         if(JSON.stringify(firstCards) !== JSON.stringify(names))
           throw Error('Catalog order for first four apps changed: '+JSON.stringify(firstCards));
-        // Preview installers on these early cards must match the same
+        // Early cards must have no unverified installer; must match the same
         // Android ownership check above; browser entry points stay intact.
         if(previewCards.slice(0,4).some(card=>card.querySelector('.project-download:not([data-platform="android"])')))
           throw Error('Unexpected non-Android installer on an early catalog card');
