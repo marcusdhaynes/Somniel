@@ -1,4 +1,4 @@
-import { projectDownloadOptions, knownProjectRoutes, platformLogoPaths, projectLaunchHref } from '../src/data/projectRoutes.mjs';
+import { projectDownloadOptions, projectPlatformStatus, projectVerifiedDownloads, knownProjectRoutes, platformLogoPaths, projectLaunchHref } from '../src/data/projectRoutes.mjs';
 import { renderProjectRoutes } from './render-project-routes.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -37,7 +37,7 @@ const style = '<style id="somniel-first-paint">' +
   '#somniel-static-shell .tile{padding:8px;border-radius:12px;border:1px solid var(--border,#ddd);background:var(--surface,#fff);min-width:0}' +
   '#somniel-static-shell .tile h2{font-size:17px;margin:0 0 10px;font-family:Georgia,serif}' +
   '#somniel-static-shell .tile p{font-size:12px;margin:0;line-height:1.5}' +
-  '#somniel-static-shell .tile:has(.download-icons){height:auto;min-height:7rem}#somniel-static-shell .download-icons{display:flex;clear:both;align-items:flex-start;flex-wrap:wrap;gap:4px;margin-top:6px}#somniel-static-shell .download-icons .platform-control{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:5px;border:1px solid var(--border,#888);color:inherit;list-style:none}#somniel-static-shell .download-icons summary::-webkit-details-marker{display:none}#somniel-static-shell .download-icons summary{cursor:pointer}#somniel-static-shell .download-icons [role=img]{opacity:.5}#somniel-static-shell .download-icons :focus-visible{outline:2px solid currentColor;outline-offset:1px}#somniel-static-shell .download-icons svg{width:16px;height:16px}#somniel-static-shell .download-icons ul{margin:6px 0;padding-left:16px;font-size:12px}#somniel-static-shell .download-icons li{margin-bottom:6px}' +
+  '#somniel-static-shell .tile:has(.download-icons){height:auto;min-height:7rem}#somniel-static-shell .download-icons{display:flex;clear:both;align-items:flex-start;flex-wrap:wrap;gap:4px;margin-top:6px}#somniel-static-shell .download-icons .platform-control{display:inline-grid;place-items:center;min-height:38px;padding:6px 10px;gap:7px;font-size:11px;font-weight:600;text-decoration:none;border-radius:5px;border:1px solid var(--border,#888);color:inherit;list-style:none}#somniel-static-shell .download-icons summary::-webkit-details-marker{display:none}#somniel-static-shell .download-icons summary{cursor:pointer}#somniel-static-shell .download-icons [role=img]{opacity:.5}#somniel-static-shell .download-icons :focus-visible{outline:2px solid currentColor;outline-offset:1px}#somniel-static-shell .download-icons svg{width:16px;height:16px}#somniel-static-shell .download-icons ul{margin:6px 0;padding-left:16px;font-size:12px}#somniel-static-shell .download-icons li{margin-bottom:6px}' +
   '#somniel-static-shell .tile img{width:40px;height:40px;object-fit:cover;border-radius:10px;float:left;margin:0 14px 8px 0}' +
   '#somniel-static-shell .wishless-art img{width:100%;height:auto;aspect-ratio:1536/1104;object-fit:contain;float:none;margin:0 0 12px}' +
   '#somniel-static-shell .cta{display:inline-flex;padding:12px 22px;border-radius:30px;background:var(--accent,#e8c48c);color:var(--bg,#111);text-decoration:none;font-size:12px;font-weight:bold}' +
@@ -51,18 +51,17 @@ const card = (title, description, img, url, downloads = '') => '<article class="
   (img ? '<img src="' + safeUrl(img) + '" alt="" width="70" height="70" decoding="async" loading="lazy">' : '') +
   '<h2>' + escape(title) + '</h2><p>' + escape(description) + '</p>' +
   (url ? '<a href="' + safeUrl(url) + '" rel="noopener noreferrer">Visit</a>' : '') + downloads + '</article>';
-const staticDownloads = app => '<div class="download-icons" role="group" aria-label="' + escape(app.name + ' downloads') + '">' +
-  projectDownloadOptions(app.repo).map(({icon,name,links}) => {
-    const tile = ' class="platform-control"', data = ' data-platform="' + icon + '"';
-    const logo = '<svg focusable="false" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="' + platformLogoPaths[icon] + '"/></svg>';
-    const label = value => ' aria-label="' + escape(value) + '" title="' + escape(value) + '"';
-    const link = ({url,platform},body,attributes='') => '<a href="' + safeUrl(url) + '" rel="noopener noreferrer"' +
-      label('Download ' + app.name + ' · ' + platform) + attributes + '>' + body + '</a>';
-    if (!links.length) return '<span' + tile + data + ' role="img"' + label(app.name + ' for ' + name + ': no verified download') + '>' + logo + '</span>';
-    if (links.length === 1) return link(links[0],logo,tile+data);
-    return '<details' + data + '><summary' + tile + label(app.name + ' · ' + name + ' download options') + '>' + logo +
-      '</summary><ul>' + links.map(pkg => '<li>' + link(pkg,escape(pkg.platform)) + '</li>').join('') + '</ul></details>';
-  }).join('') + '</div>';
+const staticDownloads = app => {
+  const logo = icon => '<svg focusable="false" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="' + platformLogoPaths[icon] + '"/></svg>';
+  const a = (d,cls) => '<a class="'+cls+'" data-platform="'+d.icon+'" href="'+safeUrl(d.url)+'" rel="noopener noreferrer" aria-label="'+escape('Download '+app.name+' \u00b7 '+d.platform)+'" title="'+escape(d.sha256?'SHA-256 '+d.sha256:d.platform)+'">'+logo(d.icon)+'<span>'+escape(d.platform)+'</span></a>';
+  const verified = projectVerifiedDownloads(app.repo).map(d=>a(d,'platform-control')).join('');
+  const legacy = projectDownloadOptions(app.repo).filter(o=>o.links.some(l=>!l.platformId)).map(({icon,name,links}) =>
+    links.length===1 ? a(links[0],'platform-control')
+    : '<details data-platform="'+icon+'"><summary class="platform-control" aria-label="'+escape(app.name+' \u00b7 '+name+' download options')+'" title="'+escape(name)+'">'+logo(icon)+'<span>'+escape(name)+' \u00b7 '+links.length+' options</span></summary><ul>'+links.map(x=>'<li>'+a(x,'')+'</li>').join('')+'</ul></details>').join('');
+  const st = projectPlatformStatus(app.repo);
+  const status = st.length ? '<details class="platform-status"><summary>All platforms</summary><ul>'+st.map(s=>'<li data-status="'+s.status+'">'+escape(s.text)+'</li>').join('')+'</ul></details>' : '';
+  return '<div class="download-icons" role="group" aria-label="'+escape(app.name+' downloads')+'">'+verified+legacy+status+'</div>';
+};
 let apps = knownProjectRoutes.map(app => ({
   ...app, thumbnail: app.slug === 'wishless' ? base + 'thumbnails/wishless-original-06673c18.webp' : ''
 }));
