@@ -13,13 +13,13 @@
 // projectRoutes.mjs stays byte-identical (leave as-is).
 
 export const PLATFORMS = Object.freeze([
-  ['web','Web','web',''], ['android','Android','android','android'], ['ios','iOS','macos','ios'],
-  ['windows-x64','Windows x64','windows','windows'], ['windows-arm64','Windows ARM64','windows','windows'],
-  ['macos-intel','macOS Intel','macos','macos'], ['macos-apple-silicon','macOS Apple Silicon','macos','macos'],
-  ['linux-x64','Linux x64','linux','linux'], ['linux-arm64','Linux ARM64','linux','linux'],
-  ['steam-deck','Steam Deck','linux','linux'], ['chromeos','ChromeOS','linux','linux'],
-  ['xbox','Xbox','generic',''], ['playstation','PlayStation','generic',''],
-  ['nintendo','Nintendo','generic',''], ['smart-tv','Smart TV','generic',''],
+  ['web','Web','web',''], ['android','Android','android','android'], ['ios','iOS','ios','ios'],
+  ['windows-x64','Windows x64','windows-x64','windows'], ['windows-arm64','Windows ARM64','windows-arm64','windows'],
+  ['macos-intel','macOS Intel','macos-intel','macos'], ['macos-apple-silicon','macOS Apple Silicon','macos-apple-silicon','macos'],
+  ['linux-x64','Linux x64','linux-x64','linux'], ['linux-arm64','Linux ARM64','linux-arm64','linux'],
+  ['steam-deck','Steam Deck','steam-deck','linux'], ['chromeos','ChromeOS','chromeos','linux'],
+  ['xbox','Xbox','xbox',''], ['playstation','PlayStation','playstation',''],
+  ['nintendo','Nintendo','nintendo',''], ['smart-tv','Smart TV','smart-tv',''],
 ].map(([id,label,icon,os])=>Object.freeze({id,label,icon,os})));
 
 export const DOWNLOAD_APPS = Object.freeze([
@@ -61,6 +61,10 @@ export const verifiedContainers = Object.freeze([
   {slug:'pheme',platformId:'windows-x64',kind:'portable',version:'sur-v0.1.0',sizeBytes:3448935,sha256:'f154e1f7b3c865fa8341b6e38e3aeed29c600768b073e1752f4c5325157bb1ca',url:'https://github.com/marcusdhaynes/Pheme/releases/download/sur-v0.1.0/Pheme-sur-v0.1.0-windows-unsigned.zip',signed:false,verified:'2026-12-22',proof:'CI green + release sur-v0.1.0 assets verified 2026-12-22, SHA256SUMS'},
   {slug:'pheme',platformId:'macos-apple-silicon',kind:'portable',version:'sur-v0.1.0',sizeBytes:3592542,sha256:'caa234609e7b6838587f8c8b90414d7d0842b5737c3f6c04c92ee3f4c6151188',url:'https://github.com/marcusdhaynes/Pheme/releases/download/sur-v0.1.0/Pheme-sur-v0.1.0-macos-unsigned.zip',signed:false,verified:'2026-12-22',proof:'CI green + release sur-v0.1.0 assets verified 2026-12-22, SHA256SUMS'},
   {slug:'pheme',platformId:'linux-x64',kind:'portable',version:'sur-v0.1.0',sizeBytes:3967871,sha256:'764ae322eb24addacb1037226eeebb1976969af57d5b68af3810bac3786c24eb',url:'https://github.com/marcusdhaynes/Pheme/releases/download/sur-v0.1.0/Pheme-sur-v0.1.0-linux-unsigned.zip',signed:false,verified:'2026-12-22',proof:'CI green + release sur-v0.1.0 assets verified 2026-12-22, SHA256SUMS'},
+  {slug:'somniel',platformId:'android',kind:'apk',version:'sur-v0.1.0',sizeBytes:2381383,sha256:'36448301de1972061d61e6e454c1b3ddea7ccdc8b67b781113693fea5d8a6089',url:'https://github.com/marcusdhaynes/Somniel/releases/download/sur-v0.1.0/app-release-unsigned.apk',signed:false,verified:'2026-12-22',proof:'release sur-v0.1.0 assets verified 2026-12-22 via GitHub API digest'},
+  {slug:'somniel',platformId:'windows-x64',kind:'portable',version:'sur-v0.1.0',sizeBytes:5763875,sha256:'7991ba30db7ba6f6b0c66f99f62f33b349da7acb0795c875e652fc1f7c39a110',url:'https://github.com/marcusdhaynes/Somniel/releases/download/sur-v0.1.0/Somniel-windows-x64-unsigned-portable.zip',signed:false,verified:'2026-12-22',proof:'release sur-v0.1.0 assets verified 2026-12-22 via GitHub API digest'},
+  {slug:'somniel',platformId:'macos-apple-silicon',kind:'portable',version:'sur-v0.1.0',sizeBytes:5908092,sha256:'cddcadd5cd3413c6540853117e4f552cc5a0e711312750daa9279d822392e488',url:'https://github.com/marcusdhaynes/Somniel/releases/download/sur-v0.1.0/Somniel-macos-arm64-unsigned-portable.zip',signed:false,verified:'2026-12-22',proof:'release sur-v0.1.0 assets verified 2026-12-22 via GitHub API digest'},
+  {slug:'somniel',platformId:'linux-x64',kind:'portable',version:'sur-v0.1.0',sizeBytes:6281477,sha256:'57b5b09c217f829175df1002d9429659a7c54035b2ade65cf6bf05a6cb3c4b70',url:'https://github.com/marcusdhaynes/Somniel/releases/download/sur-v0.1.0/Somniel-linux-x64-unsigned-portable.zip',signed:false,verified:'2026-12-22',proof:'release sur-v0.1.0 assets verified 2026-12-22 via GitHub API digest'},
 ]);
 
 const DIRECT = /^https:\/\/(github\.com\/marcusdhaynes\/[^/]+\/releases\/download\/(?!latest\/)[^/]+\/.+|somniel\.com\/.+\.(exe|apk|AppImage|dmg|zip|deb|rpm|msi))$/;
