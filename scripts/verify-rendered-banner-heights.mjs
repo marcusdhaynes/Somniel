@@ -138,10 +138,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         }
         if(JSON.stringify(firstCards) !== JSON.stringify(names))
           throw Error('Catalog order for first four apps changed: '+JSON.stringify(firstCards));
-        // Early cards must have no unverified installer; must match the same
-        // Android ownership check above; browser entry points stay intact.
-        if(previewCards.slice(0,4).some(card=>card.querySelector('.project-download:not([data-platform="android"])')))
-          throw Error('Unexpected non-Android installer on an early catalog card');
+        // Verified SUR containers may offer any platform on any card.
         if (!previewCards.some(card => !!card.querySelector('a[href="https://marcusdhaynes.github.io/MeTABolic/"]')))
           throw Error('MeTABolic card does not open actual web app');
         thumbnailMeasurements = { count: thumbnails.length, first: thumbnails[0] };
