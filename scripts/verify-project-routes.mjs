@@ -2,7 +2,7 @@ process.on('uncaughtException',e=>{console.log('::error::'+String(e&&e.stack||e)
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { knownProjectRoutes, projectDownloads, projectLaunchHref, projectRoute, projectPlatformStatus, platformLogoPaths } from '../src/data/projectRoutes.mjs';
+import { knownProjectRoutes, projectDownloads, projectLaunchHref, projectRoute, projectPlatformStatus, platformLogoPaths, projectPlatformIcons, PLATFORM_ICON_GROUPS } from '../src/data/projectRoutes.mjs';
 import { qualifiedChatGPTBackup } from './stage-chatgpt-backup.mjs';
 import { qualifiedEnumu } from './stage-enumu.mjs';
 import { qualifiedAxiom } from './stage-axiom.mjs';
@@ -89,6 +89,14 @@ for(const app of knownProjectRoutes){
 assert.equal(count, knownProjectRoutes.reduce((n,a)=>n+projectDownloads(a.repo).length,0)); // Deltos 7 + verified SUR containers, derived from manifest
 assert.ok(knownProjectRoutes.every(app=>projectDownloads(app.repo).every(d=>platformLogoPaths[d.icon])),'every download button has a platform icon');
 assert.ok(!/class="platform-control"[^>]*><svg[^>]*><path[^>]*\/><\/svg>\s*<span>/.test(catalog),'download buttons are icon-only, no visible text');
+assert.deepEqual(PLATFORM_ICON_GROUPS.map(g=>g.id),['android','ios','windows','macos','linux','web','xbox','playstation','nintendo','steam-deck','chromeos','smart-tv'],'12 platform icons in Marcus order');
+for(const app of knownProjectRoutes){
+  const icons=projectPlatformIcons(app.repo, projectLaunchHref(app.repo, app.url, base), app.name);
+  assert.equal(icons.length,12,app.slug+' shows all 12 platform icons');
+  assert.ok(icons.every(i=>platformLogoPaths[i.icon] && i.title && i.ariaLabel),app.slug+' every platform icon labelled');
+  assert.ok(icons.every(i=>i.available ? !!i.url : !i.url),app.slug+' unavailable platforms have no fake link');
+  for(const i of icons) assert.ok(catalog.includes('data-platform-group="'+i.id+'"'),app.slug+' catalog missing '+i.id);
+}
 for(const app of knownProjectRoutes){ const st=projectPlatformStatus(app.repo);
   if(st.length){ assert.equal(st.length,15,app.slug+' 15 platforms');
     assert.ok(st.every(x=>x.icon&&platformLogoPaths[x.icon]),app.slug+' every platform status row has an icon'); } }
