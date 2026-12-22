@@ -22,9 +22,13 @@ export const projectRoute = repo => {
 };
 export function projectLaunchHref(repo, original, base) {
   const app = projectRoute(repo);
-  // Native portable packages and unknown catalog entries retain their original
-  // external links; never assume every locally rendered build generates pages.
-  return app && (base === '/' || base === '/Somniel/') ? base + app.slug + '/' : original;
+  if (!app) return original;
+  // Marcus 2026-12-22: clicking an app opens the actual web app instantly,
+  // never a Somniel handoff/detail page. Hosted apps are mounted at their
+  // slug route (that IS the app); every other app goes straight to its
+  // canonical live URL.
+  return app.kind === 'hosted' && app.slug !== 'somniel' && (base === '/' || base === '/Somniel/')
+    ? base + app.slug + '/' : app.url;
 }
 
 // Deltos only, byte-identical (leave as-is). Dec 11 previews dropped (Marcus

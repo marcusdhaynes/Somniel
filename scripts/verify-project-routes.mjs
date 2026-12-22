@@ -17,17 +17,19 @@ assert.equal(projectRoute('plutrade').url,'https://plutrade.com/');
 assert.equal(projectDownloads('metabolic').length,3); // verified SUR containers sur-v0.1.0
 assert.deepEqual(projectDownloads('Enumu'),[]); // old .deb/APK not relabeled as a container
 assert.equal(projectLaunchHref('not-reviewed','https://example.com/','/'),'https://example.com/');
-assert.equal(projectLaunchHref('Iris','https://example.com/','./'),'https://example.com/');
+assert.equal(projectLaunchHref('Calliopen','https://example.com/','/'),'https://calliopen.com/'); // direct web app, no handoff page
+assert.equal(projectLaunchHref('Axiom','https://example.com/','/'),'/axiom/'); // hosted mount is the app
+assert.equal(projectLaunchHref('MeTABolic','https://example.com/','/'),'https://marcusdhaynes.github.io/MeTABolic/');
 const catalog = await read('projects/index.html');
 let mountedAxiom = false;
 let mountedEnumu = false;
 let mountedChatGPTBackup = false;
 let count = 0;
 for(const app of knownProjectRoutes){
-  const url = base + app.slug + '/';
-  assert.ok(catalog.includes('href="'+url+'"'), 'Missing canonical card path '+url);
+  const launch = projectLaunchHref(app.repo, app.url, base);
+  assert.ok(catalog.includes('href="'+launch+'"'), 'Card does not open actual app '+app.slug+' -> '+launch);
+  if (app.kind !== 'hosted') assert.notEqual(launch, base + app.slug + '/', app.slug+' must not route via handoff page');
   const html = await read(app.slug + '/index.html');
-  assert.equal(projectLaunchHref(app.repo, app.url,base),url);
   if (app.slug==='somniel') assert.match(html,/id="root"/);
   else if (app.slug==='mnemosyne') assert.match(html,/<title>Mnemosyne/i);
   else if (app.slug==='axiom' && html.includes('id="headline"')) {
@@ -86,6 +88,7 @@ for(const app of knownProjectRoutes){
 }
 assert.equal(count, knownProjectRoutes.reduce((n,a)=>n+projectDownloads(a.repo).length,0)); // Deltos 7 + verified SUR containers, derived from manifest
 assert.ok(knownProjectRoutes.every(app=>projectDownloads(app.repo).every(d=>platformLogoPaths[d.icon])),'every download button has a platform icon');
+assert.ok(!/class="platform-control"[^>]*><svg[\s\S]*?<\/svg><span>/.test(catalog),'download buttons are icon-only, no visible text');
 for(const app of knownProjectRoutes){ const st=projectPlatformStatus(app.repo);
   if(st.length){ assert.equal(st.length,15,app.slug+' 15 platforms');
     assert.ok(st.every(x=>x.icon&&platformLogoPaths[x.icon]),app.slug+' every platform status row has an icon'); } }

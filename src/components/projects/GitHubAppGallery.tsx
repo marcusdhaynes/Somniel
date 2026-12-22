@@ -207,7 +207,7 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
         )}
       </div>
       <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <h3 className="truncate font-serif text-lg font-semibold tracking-tight text-fg">{app.name}</h3>
+        <h3 className="truncate font-serif text-lg font-semibold tracking-tight text-fg"><a href={launchHref} target="_blank" rel="noopener noreferrer" aria-label={'Open ' + app.name} className="hover:text-accent">{app.name}</a></h3>
         <p className="mt-2 min-h-10 flex-1 text-xs leading-relaxed text-muted">{app.description}</p>
         <p className="mt-1 text-[10px] text-muted/70">{elapsed(app.pushedAt) || 'Published Application'}</p>
         <div className="mt-4 flex items-center gap-2">
@@ -226,15 +226,12 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
             <RefreshCw className={'h-4 w-4 ' + (refresh && !imageReady && !failed ? 'animate-spin' : '')} aria-hidden="true"/>
           </button>
         </div>
-        <div className="project-download-options mt-2 flex flex-col gap-1.5" role="group" aria-label={app.name + ' downloads'}>
-          {verified.map((d:any) => <a key={d.url} data-platform={d.platformId||d.icon} data-icon={d.icon} className={'project-download inline-flex min-h-10 w-full items-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold text-fg hover:border-accent' + (d.os===visitorOs?' border-accent':' border-border')} href={d.url} rel="noopener noreferrer" aria-label={'Download '+app.name+' \u00b7 '+d.platform} title={'SHA-256 '+d.sha256}><svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor" fillRule="evenodd" aria-hidden="true" focusable="false"><path d={platformLogoPaths[d.icon]}/></svg><span>{d.platform}{d.os===visitorOs?' \u00b7 for your device':''}</span></a>)}
-          {platformOptions.map(({icon,name,links}:any) => {
-            const chip="inline-flex min-h-10 w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-[11px] font-semibold text-fg hover:border-accent";
-            const logo=<svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor" fillRule="evenodd" aria-hidden="true" focusable="false"><path d={platformLogoPaths[icon]}/></svg>;
-            if (links.length===1) return <a key={icon} data-platform={icon} className={'project-download '+chip} href={links[0].url} rel="noopener noreferrer" aria-label={'Download '+app.name+' \u00b7 '+links[0].platform} title={links[0].platform}>{logo}<span>{links[0].platform}</span></a>;
-            return <details key={icon} data-platform={icon} className="project-download-formats"><summary className={chip+" cursor-pointer list-none [&::-webkit-details-marker]:hidden"} aria-label={app.name+' \u00b7 '+name+' download options'} title={name}>{logo}<span>{name} \u00b7 {links.length} options</span></summary><ul className="mt-1 grid gap-1 text-xs">{links.map((pkg:any)=><li key={pkg.url}><a className="project-download flex items-center gap-2 rounded-md px-2 py-2 text-fg underline" data-platform={pkg.platformId||pkg.icon} href={pkg.url} rel="noopener noreferrer" aria-label={'Download '+app.name+' \u00b7 '+pkg.platform}>{logo}<span>{pkg.platform}</span></a></li>)}</ul></details>;
-          })}
-          {statuses.length>0 && <details className="platform-status text-[11px] text-muted"><summary className="cursor-pointer py-1 font-semibold text-fg">All platforms{verified.length?'':' \u00b7 no verified container yet'}</summary><ul className="mt-1 grid gap-1">{statuses.map((s:any)=><li key={s.id} data-status={s.status} data-platform={s.id} className="flex items-start gap-1.5"><svg viewBox="0 0 24 24" className="mt-0.5 h-3.5 w-3.5 shrink-0" fill="currentColor" fillRule="evenodd" role="img" aria-label={s.label} focusable="false"><path d={platformLogoPaths[s.icon]}/></svg><span>{s.text}</span></li>)}</ul></details>}
+        <div className="project-download-options mt-2" role="group" aria-label={app.name + ' downloads'}>
+          <div className="flex flex-wrap items-center gap-1.5">
+          {verified.map((d:any) => <a key={d.url} data-platform={d.platformId||d.icon} data-icon={d.icon} className={'project-download inline-flex h-10 w-10 items-center justify-center rounded-lg border text-fg hover:border-accent hover:text-accent' + (d.os===visitorOs?' border-accent':' border-border')} href={d.url} rel="noopener noreferrer" aria-label={'Download '+app.name+' \u00b7 '+d.platform} title={'Download '+d.platform+' \u00b7 SHA-256 '+d.sha256}><svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="currentColor" fillRule="evenodd" aria-hidden="true" focusable="false"><path d={platformLogoPaths[d.icon]}/></svg></a>)}
+          {platformOptions.flatMap(({icon,links}:any) => links.map((pkg:any) => <a key={pkg.url} data-platform={pkg.platformId||icon} data-icon={icon} className="project-download inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border text-fg hover:border-accent hover:text-accent" href={pkg.url} rel="noopener noreferrer" aria-label={'Download '+app.name+' \u00b7 '+pkg.platform} title={'Download '+pkg.platform}><svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="currentColor" fillRule="evenodd" aria-hidden="true" focusable="false"><path d={platformLogoPaths[icon]}/></svg></a>))}
+          </div>
+          {statuses.length>0 && <details className="platform-status mt-1 text-[11px] text-muted"><summary className="cursor-pointer py-1 font-semibold text-fg">All platforms{verified.length?'':' \u00b7 no verified container yet'}</summary><ul className="mt-1 grid gap-1">{statuses.map((s:any)=><li key={s.id} data-status={s.status} data-platform={s.id} className="flex items-start gap-1.5"><svg viewBox="0 0 24 24" className="mt-0.5 h-3.5 w-3.5 shrink-0" fill="currentColor" fillRule="evenodd" role="img" aria-label={s.label} focusable="false"><path d={platformLogoPaths[s.icon]}/></svg><span>{s.text}</span></li>)}</ul></details>}
         </div>
       </div>
     </article>
