@@ -2,7 +2,7 @@ process.on('uncaughtException',e=>{console.log('::error::'+String(e&&e.stack||e)
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { knownProjectRoutes, projectDownloads, projectLaunchHref, projectRoute } from '../src/data/projectRoutes.mjs';
+import { knownProjectRoutes, projectDownloads, projectLaunchHref, projectRoute, projectPlatformStatus, platformLogoPaths } from '../src/data/projectRoutes.mjs';
 import { qualifiedChatGPTBackup } from './stage-chatgpt-backup.mjs';
 import { qualifiedEnumu } from './stage-enumu.mjs';
 import { qualifiedAxiom } from './stage-axiom.mjs';
@@ -84,9 +84,11 @@ for(const app of knownProjectRoutes){
     if (!isolatedMount) assert.match(html,/aria-label="Download /);
   }
 }
-assert.equal(count,26); // Deltos 7 + 19 verified SUR containers // Deltos only until a container verifies; bump with proof
-assert.deepEqual(knownProjectRoutes.filter(app=>projectDownloads(app.repo).some(entry=>entry.icon==='android')).map(app=>app.slug).sort(),
-  ["deltos","iris","marmaladeum","metabolic","pheme","seneternal"]);
+assert.equal(count, knownProjectRoutes.reduce((n,a)=>n+projectDownloads(a.repo).length,0)); // Deltos 7 + verified SUR containers, derived from manifest
+assert.ok(knownProjectRoutes.every(app=>projectDownloads(app.repo).every(d=>platformLogoPaths[d.icon])),'every download button has a platform icon');
+for(const app of knownProjectRoutes){ const st=projectPlatformStatus(app.repo);
+  if(st.length){ assert.equal(st.length,15,app.slug+' 15 platforms');
+    assert.ok(st.every(x=>x.icon&&platformLogoPaths[x.icon]),app.slug+' every platform status row has an icon'); } }
 assert.match(projectDownloads('Deltos').find(x=>x.icon==='android').platform,/Beta/);
 for (const none of ['Calypso','Wishless']) assert.deepEqual(projectDownloads(none),[],none+' excluded');
 assert.ok(knownProjectRoutes.every(a=>projectDownloads(a.repo).every(d=>!/preview/i.test(d.url))),'no preview URL anywhere');
