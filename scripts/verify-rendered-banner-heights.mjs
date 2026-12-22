@@ -111,7 +111,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         const actualAndroid = downloads.filter(link=>link.dataset.platform==='android')
           .map(link=>link.closest('.project-preview-card').querySelector('h3').textContent)
           .sort().join(',');
-        if (actualAndroid!=='Deltos,Iris,Marmaladeum,MeTABolic,Pheme,Seneternal')
+        if (actualAndroid!=='Deltos,Iris,Marmaladeum,MeTABolic,PHEME,Seneternal')
           throw Error('Android downloads do not match their own cards: ' + actualAndroid);
         const enumuCard = previewCards.find(card => card.querySelector('h3').textContent === 'Enumu');
         const enumuLinks = [...(enumuCard?.querySelectorAll('a.project-download') ?? [])];
