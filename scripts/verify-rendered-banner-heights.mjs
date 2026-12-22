@@ -1,3 +1,4 @@
+process.on('uncaughtException',e=>{console.log('::error::'+String(e&&e.stack||e).replace(/\n/g,' | '));process.exit(1)});process.on('unhandledRejection',e=>{console.log('::error::'+String(e&&e.stack||e).replace(/\n/g,' | '));process.exit(1)});
 import { createServer } from 'node:http';
 import { readFile, writeFile, unlink, mkdtemp, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
