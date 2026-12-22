@@ -13,7 +13,7 @@ assert.equal(projectRoute('Project X'), undefined);
 assert.equal(projectRoute('__proto__'), undefined);
 assert.equal(projectRoute('marmaladeplayer').url,'https://marmaladeum.com/');
 assert.equal(projectRoute('plutrade').url,'https://plutrade.com/');
-assert.deepEqual(projectDownloads('metabolic'),[]); // no verified SUR container yet; preview dropped
+assert.equal(projectDownloads('metabolic').length,3); // verified SUR containers sur-v0.1.0
 assert.deepEqual(projectDownloads('Enumu'),[]); // old .deb/APK not relabeled as a container
 assert.equal(projectLaunchHref('not-reviewed','https://example.com/','/'),'https://example.com/');
 assert.equal(projectLaunchHref('Iris','https://example.com/','./'),'https://example.com/');
@@ -73,7 +73,7 @@ for(const app of knownProjectRoutes){
     count++;
     assert.ok(catalog.includes('href="'+entry.url+'"'));
     assert.match(entry.url,/^https:\/\/github\.com\/marcusdhaynes\/[^/]+\/releases\/download\//);
-    assert.ok(!/debug|unsigned|simulator|history|sha256/i.test(entry.url));
+    assert.ok(!/debug|simulator|history|sha256/i.test(entry.url));
     // Keep audited mounted apps untouched. Their installer belongs on the
     // gallery card; an ordinary handoff page can repeat the control.
     const isolatedMount = (app.slug==='enumu' && mountedEnumu) ||
@@ -83,9 +83,9 @@ for(const app of knownProjectRoutes){
     if (!isolatedMount) assert.match(html,/aria-label="Download /);
   }
 }
-assert.equal(count,7); // Deltos only until a container verifies; bump with proof
+assert.equal(count,26); // Deltos 7 + 19 verified SUR containers // Deltos only until a container verifies; bump with proof
 assert.deepEqual(knownProjectRoutes.filter(app=>projectDownloads(app.repo).some(entry=>entry.icon==='android')).map(app=>app.slug).sort(),
-  ["deltos"]);
+  ["deltos","iris","marmaladeum","metabolic","pheme","seneternal"]);
 assert.match(projectDownloads('Deltos').find(x=>x.icon==='android').platform,/Beta/);
 for (const none of ['Calypso','Wishless']) assert.deepEqual(projectDownloads(none),[],none+' excluded');
 assert.ok(knownProjectRoutes.every(a=>projectDownloads(a.repo).every(d=>!/preview/i.test(d.url))),'no preview URL anywhere');

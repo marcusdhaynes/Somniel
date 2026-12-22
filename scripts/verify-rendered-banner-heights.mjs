@@ -94,7 +94,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         if (galleryDoc.querySelector('#project-downloads')) throw Error('Downloads escaped individual app cards');
         const downloads = [...galleryDoc.querySelectorAll('a.project-download')];
         const platforms = 'windows,macos,linux,android';
-        if (downloads.length !== 7 || new Set(downloads.map(link=>link.href)).size !== downloads.length ||
+        if (downloads.length !== 26 || new Set(downloads.map(link=>link.href)).size !== downloads.length ||
             downloads.some(link=>!link.closest('.project-preview-card') || !link.href.startsWith('https://github.com/marcusdhaynes/') || !link.href.includes('/releases/download/')))
           throw Error('Released downloads missing, duplicated, or misplaced');
         for (const card of previewCards) {
@@ -110,7 +110,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         const actualAndroid = downloads.filter(link=>link.dataset.platform==='android')
           .map(link=>link.closest('.project-preview-card').querySelector('h3').textContent)
           .sort().join(',');
-        if (actualAndroid!=='Deltos')
+        if (actualAndroid!=='Deltos,Iris,Marmaladeum,MeTABolic,Pheme,Seneternal')
           throw Error('Android downloads do not match their own cards: ' + actualAndroid);
         const enumuCard = previewCards.find(card => card.querySelector('h3').textContent === 'Enumu');
         const enumuLinks = [...(enumuCard?.querySelectorAll('a.project-download') ?? [])];
