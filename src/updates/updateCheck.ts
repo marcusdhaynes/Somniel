@@ -30,7 +30,23 @@ export function isNewer(candidate: string, current: string): boolean {
   return false;
 }
 
+
+// Native-only: update ribbon/section must NEVER render or fetch on web.
+// Web builds are always current; only native containers (Tauri, Capacitor,
+// SUR sur://, Android WebView, Electron) check for updates.
+export function isNativeContainer(): boolean {
+  try {
+    const w: any = window as any;
+    if (w.__TAURI__ || w.__TAURI_INTERNALS__ || w.Capacitor?.isNativePlatform?.()) return true;
+    if (location.protocol === 'sur:' || location.protocol === 'tauri:' || location.protocol === 'capacitor:') return true;
+    if (/; wv\)/.test(navigator.userAgent)) return true; // Android WebView container
+    if (/Electron\//.test(navigator.userAgent)) return true;
+  } catch { /* web */ }
+  return false;
+}
+
 export async function checkForUpdate(): Promise<ReleaseInfo | null> {
+  if (!isNativeContainer()) return null; // web: no ribbon, no fetch
   const res = await fetch(LATEST_RELEASE_URL, {
     headers: { Accept: 'application/vnd.github+json' },
   });
