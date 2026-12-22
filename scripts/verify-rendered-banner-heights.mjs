@@ -116,19 +116,10 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         const enumuCard = previewCards.find(card => card.querySelector('h3').textContent === 'Enumu');
         const enumuLinks = [...(enumuCard?.querySelectorAll('a.project-download') ?? [])];
         if (enumuLinks.length !== 0) throw Error('Enumu has an unverified container button');
-        const variants = [...galleryDoc.querySelectorAll('.project-download-formats')];
-        if (variants.map(item=>[item.dataset.platform,item.querySelectorAll('a').length].join(':')).join(',') !== 'windows:2,linux:3')
-          throw Error('Known platform variants missing');
-        for (const details of variants) {
-          const control=details.querySelector('summary'), release=details.querySelector('a');
-          control.focus({preventScroll:true});
-          if (galleryDoc.activeElement!==control || details.open) throw Error('Options not keyboard-focusable or not compact');
-          control.click();
-          release.focus({preventScroll:true});
-          if (!details.open || galleryDoc.activeElement!==release || release.getBoundingClientRect().width===0)
-            throw Error('Revealed option not visible and focusable');
-          details.open=false;
-        }
+        if (downloads.some(link=>link.textContent.trim())) throw Error('Download buttons must be icon-only');
+        const deltos = previewCards.find(card => card.querySelector('h3').textContent === 'Deltos');
+        if ([...deltos.querySelectorAll('a.project-download')].length !== 7)
+          throw Error('Deltos formats must each be an instant icon download');
         const staticCards = [...galleryDoc.querySelectorAll('#somniel-static-shell .download-icons')];
         const staticLinks = staticCards.flatMap(group=>[...group.querySelectorAll('a')]);
         if (!staticCards.length || false ||
@@ -138,8 +129,9 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           card.querySelector('a[aria-label^="Open "]')?.getAttribute('aria-label')
           .replace(/^Open | live site$/g,'').replaceAll(' ','').toLowerCase());
         const names = ['axiom','calliopen','calypso','chatgptbackup'];
+        const expectedHrefs = ['/axiom/','https://calliopen.com/','https://marcusdhaynes.github.io/Calypso/','/chatgptbackup/'];
         for (const [i,card] of previewCards.slice(0,4).entries()) {
-          const expected = '/' + names[i] + '/';
+          const expected = expectedHrefs[i];
           const action = [...card.querySelectorAll('a')].find(link => link.textContent.trim() === 'Open App');
           if (card.querySelector('a[aria-label^="Open "]')?.getAttribute('href') !== expected || action?.getAttribute('href') !== expected)
             throw Error('Gallery preview or Open App does not start at ' + expected);
@@ -150,8 +142,8 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         // Android ownership check above; browser entry points stay intact.
         if(previewCards.slice(0,4).some(card=>card.querySelector('.project-download:not([data-platform="android"])')))
           throw Error('Unexpected non-Android installer on an early catalog card');
-        if (!previewCards.some(card => !!card.querySelector('a[href="/metabolic/"]')))
-          throw Error('Missing MeTABolic branded route in React');
+        if (!previewCards.some(card => !!card.querySelector('a[href="https://marcusdhaynes.github.io/MeTABolic/"]')))
+          throw Error('MeTABolic card does not open actual web app');
         thumbnailMeasurements = { count: thumbnails.length, first: thumbnails[0] };
       }
       results.push({ page, viewport, heroHeight: h.height, count: sizes.length,
