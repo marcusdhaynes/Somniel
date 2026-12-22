@@ -51,3 +51,58 @@ export const projectDownloadOptions = repo => {
     .map(([icon,name]) => ({icon,name,links:available.filter(item=>item.icon===icon)}))
     .filter(option=>option.links.length); // no placeholder/greyed platforms, ever
 };
+
+// Marcus 2026-12-22: every app card shows ALL 12 platforms, icons only,
+// minimal boxes. Arch variants (Windows/macOS/Linux x64/ARM/Intel) collapse
+// into their platform icon; exact variant + extra formats live in the
+// tooltip and the All-platforms details. Available = instant download (or
+// open web); unavailable = muted icon, honest status tooltip, no fake link.
+export const PLATFORM_ICON_GROUPS = Object.freeze([
+  ['android','Android'],['ios','iOS'],['windows','Windows'],['macos','macOS'],
+  ['linux','Linux'],['web','Web'],['xbox','Xbox'],['playstation','PlayStation'],
+  ['nintendo','Nintendo'],['steam-deck','Steam Deck'],['chromeos','ChromeOS'],
+  ['smart-tv','Smart TV'],
+].map(([id,label])=>Object.freeze({id,label,icon:id})));
+const groupOf = d => {
+  const p = d.platformId || d.icon || '';
+  if (p.startsWith('windows')) return 'windows';
+  if (p.startsWith('macos')) return 'macos';
+  if (p.startsWith('linux')) return 'linux';
+  return p;
+};
+export function projectPlatformIcons(repo, launchHref, appName) {
+  const app = projectRoute(repo);
+  const name = appName || app?.name || repo;
+  const statuses = projectPlatformStatus(repo);
+  const byId = Object.fromEntries(statuses.map(s=>[s.id,s]));
+  const downloads = projectDownloads(repo);
+  return PLATFORM_ICON_GROUPS.map(g => {
+    const groupDownloads = downloads.filter(d=>groupOf(d)===g.id);
+    const primary = groupDownloads[0];
+    const extras = groupDownloads.slice(1);
+    const variantStatus = statuses.filter(s=>groupOf({platformId:s.id})===g.id);
+    if (g.id === 'web') {
+      const st = byId.web;
+      const available = app?.kind !== 'source' && st?.status !== 'not-applicable' && !!launchHref;
+      const reason = available ? 'Open '+name+' web app'
+        : (st?.text || name+' — no public web build yet');
+      return Object.freeze({...g, available, url: available ? launchHref : undefined,
+        status: available ? 'live-web' : (st?.status || 'building'),
+        title: reason, ariaLabel: reason, extras: Object.freeze([])});
+    }
+    if (primary) {
+      const more = extras.length ? ' · +'+extras.length+' more format'+(extras.length>1?'s':'')+' in All platforms' : '';
+      const arch = variantStatus.filter(s=>s.status!=='verified-container')
+        .map(s=>s.label+': '+s.status.replaceAll('-',' ')).join(' · ');
+      return Object.freeze({...g, available:true, url:primary.url, download:primary,
+        status:'verified-container',
+        title:'Download '+primary.platform+more+(arch?' · '+arch:''),
+        ariaLabel:'Download '+name+' · '+primary.platform, extras:Object.freeze(extras)});
+    }
+    const st = byId[g.id] || variantStatus[0];
+    const reason = st?.text || (g.label+' — not published yet for '+name);
+    return Object.freeze({...g, available:false, url:undefined,
+      status: st?.status || 'building', title:reason,
+      ariaLabel:reason, extras:Object.freeze([])});
+  });
+}

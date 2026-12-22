@@ -1,4 +1,4 @@
-import { projectDownloadOptions, knownProjectRoutes, platformLogoPaths, projectLaunchHref, projectRoute, projectPlatformStatus, projectVerifiedDownloads, detectDownloadOs, orderForOs } from '../../data/projectRoutes.mjs';
+import { knownProjectRoutes, platformLogoPaths, projectLaunchHref, projectRoute, projectPlatformStatus, projectPlatformIcons, detectDownloadOs } from '../../data/projectRoutes.mjs';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Github, RefreshCw, Moon, Sun } from 'lucide-react';
 import { canonicalAppName, canonicalAppRepo, canonicalAppUrl } from '../../data/appOrigins.mjs';
@@ -144,10 +144,10 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
     app.name.replace(/[&<>\"]/g, '') + '</text>' +
     '<text x="400" y="317" fill="#a5b3c9" font-family="Arial,sans-serif" font-size="19" text-anchor="middle">Application Preview</text></svg>'
   );
-  const platformOptions = projectDownloadOptions(app.repo).filter(o=>o.links.some((l:any)=>!l.platformId));
-  const verified = orderForOs(projectVerifiedDownloads(app.repo), visitorOs);
   const statuses = projectPlatformStatus(app.repo);
   const launchHref = projectLaunchHref(app.repo, app.url, import.meta.env.BASE_URL);
+  const platformIcons = projectPlatformIcons(app.repo, launchHref, app.name);
+  const extraDownloads = platformIcons.flatMap((i:any)=>i.extras);
   const repoUrl = 'https://github.com/marcusdhaynes/' + encodeURIComponent(app.repo);
   useEffect(() => {
     setFallback(0); setFailed(false); setImageReady(false); setRefresh(0);
@@ -226,12 +226,24 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
             <RefreshCw className={'h-4 w-4 ' + (refresh && !imageReady && !failed ? 'animate-spin' : '')} aria-hidden="true"/>
           </button>
         </div>
-        <div className="project-download-options mt-2" role="group" aria-label={app.name + ' downloads'}>
-          <div className="flex flex-wrap items-center gap-1.5">
-          {verified.map((d:any) => <a key={d.url} data-platform={d.platformId||d.icon} data-icon={d.icon} className={'project-download inline-flex h-10 w-10 items-center justify-center rounded-lg border text-fg hover:border-accent hover:text-accent' + (d.os===visitorOs?' border-accent':' border-border')} href={d.url} rel="noopener noreferrer" aria-label={'Download '+app.name+' \u00b7 '+d.platform} title={'Download '+d.platform+' \u00b7 SHA-256 '+d.sha256}><svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="currentColor" fillRule="evenodd" aria-hidden="true" focusable="false"><path d={platformLogoPaths[d.icon]}/></svg></a>)}
-          {platformOptions.flatMap(({icon,links}:any) => links.map((pkg:any) => <a key={pkg.url} data-platform={pkg.platformId||icon} data-icon={icon} className="project-download inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border text-fg hover:border-accent hover:text-accent" href={pkg.url} rel="noopener noreferrer" aria-label={'Download '+app.name+' \u00b7 '+pkg.platform} title={'Download '+pkg.platform}><svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="currentColor" fillRule="evenodd" aria-hidden="true" focusable="false"><path d={platformLogoPaths[icon]}/></svg></a>))}
+        <div className="project-download-options mt-3" role="group" aria-label={app.name + ' platforms'}>
+          <div className="grid grid-cols-6 gap-1">
+          {platformIcons.map((i:any) => {
+            const mine = (i.id===visitorOs || (i.id==='macos'&&visitorOs==='macos'));
+            const cls = 'project-platform inline-flex h-9 items-center justify-center rounded-md ' +
+              (i.available ? 'text-fg hover:bg-subtle hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent' + (mine?' ring-1 ring-accent/60':'')
+                           : 'cursor-not-allowed text-muted/35');
+            const icon = <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="currentColor" fillRule="evenodd" aria-hidden="true" focusable="false"><path d={platformLogoPaths[i.icon]}/></svg>;
+            return i.available
+              ? <a key={i.id} data-platform-group={i.id} data-platform={i.download?.platformId||i.id} data-icon={i.icon} data-status={i.status}
+                  className={cls + (i.id==='web' ? ' project-platform-web' : ' project-download')}
+                  href={i.url} target="_blank" rel="noopener noreferrer" aria-label={i.ariaLabel} title={i.title}>{icon}</a>
+              : <span key={i.id} data-platform-group={i.id} data-platform={i.id} data-icon={i.icon} data-status={i.status}
+                  className={cls + ' project-platform-unavailable'} role="img" aria-disabled="true"
+                  aria-label={i.ariaLabel} title={i.title} tabIndex={0}>{icon}</span>;
+          })}
           </div>
-          {statuses.length>0 && <details className="platform-status mt-1 text-[11px] text-muted"><summary className="cursor-pointer py-1 font-semibold text-fg">All platforms{verified.length?'':' \u00b7 no verified container yet'}</summary><ul className="mt-1 grid gap-1">{statuses.map((s:any)=><li key={s.id} data-status={s.status} data-platform={s.id} className="flex items-start gap-1.5"><svg viewBox="0 0 24 24" className="mt-0.5 h-3.5 w-3.5 shrink-0" fill="currentColor" fillRule="evenodd" role="img" aria-label={s.label} focusable="false"><path d={platformLogoPaths[s.icon]}/></svg><span>{s.text}</span></li>)}</ul></details>}
+          {(statuses.length>0 || extraDownloads.length>0) && <details className="platform-status mt-1 text-[11px] text-muted"><summary className="cursor-pointer py-0.5 text-center leading-none text-muted/70 hover:text-fg" aria-label={'All platform details for '+app.name} title="All platforms">···</summary><ul className="mt-1 grid gap-1">{statuses.map((st:any)=><li key={st.id} data-status={st.status} data-platform={st.id} className="flex items-start gap-1.5"><svg viewBox="0 0 24 24" className="mt-0.5 h-3.5 w-3.5 shrink-0" fill="currentColor" fillRule="evenodd" role="img" aria-label={st.label} focusable="false"><path d={platformLogoPaths[st.icon]}/></svg><span>{st.text}</span></li>)}{extraDownloads.map((d:any)=><li key={d.url} className="flex items-start gap-1.5"><svg viewBox="0 0 24 24" className="mt-0.5 h-3.5 w-3.5 shrink-0" fill="currentColor" fillRule="evenodd" aria-hidden="true" focusable="false"><path d={platformLogoPaths[d.icon]}/></svg><a className="underline hover:text-accent" href={d.url} rel="noopener noreferrer" aria-label={'Download '+app.name+' \u00b7 '+d.platform}>{d.platform}</a></li>)}</ul></details>}
         </div>
       </div>
     </article>

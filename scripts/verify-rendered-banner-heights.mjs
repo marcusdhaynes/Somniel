@@ -101,12 +101,16 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         for (const card of previewCards) {
           const name = card.querySelector('h3').textContent;
           const group = card.querySelector('.project-download-options');
-          if (!group || group.getAttribute('aria-label') !== name + ' downloads') throw Error('Missing app platform group: ' + name);
+          if (!group || group.getAttribute('aria-label') !== name + ' platforms') throw Error('Missing app platform group: ' + name);
           const options = [...group.children];
           const st=group.querySelector('details.platform-status');
           if (!['Calypso','Wishless','Deltos'].includes(name) && (!st || st.querySelectorAll('li').length!==15 || [...st.querySelectorAll('li')].some(li=>!li.querySelector('svg[aria-label]')))) throw Error('Missing 15-platform honest status/icons: '+name);
-          if (['Calypso','Wishless'].includes(name) && group.querySelector('a')) throw Error('Excluded app has a download: '+name);
-          if (options.some(el=>el.matches('span'))) throw Error('Placeholder platform on: '+name);
+          const cells=[...group.querySelectorAll('[data-platform-group]')];
+          const want=['android','ios','windows','macos','linux','web','xbox','playstation','nintendo','steam-deck','chromeos','smart-tv'];
+          if (JSON.stringify(cells.map(c=>c.dataset.platformGroup))!==JSON.stringify(want)) throw Error('Card must show all 12 platform icons in order: '+name+' '+cells.map(c=>c.dataset.platformGroup));
+          if (cells.some(c=>c.textContent.trim()||!c.querySelector('svg')||!c.title||!c.getAttribute('aria-label'))) throw Error('Platform icons must be icon-only with tooltip/aria: '+name);
+          if (cells.some(c=>c.classList.contains('project-platform-unavailable') && c.tagName==='A')) throw Error('Unavailable platform is a fake link: '+name);
+          if (['Calypso','Wishless'].includes(name) && group.querySelector('a.project-download')) throw Error('Excluded app has a download: '+name);
         }
         const actualAndroid = downloads.filter(link=>link.dataset.platform==='android')
           .map(link=>link.closest('.project-preview-card').querySelector('h3').textContent)
@@ -118,10 +122,10 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         if (enumuLinks.length !== 0) throw Error('Enumu has an unverified container button');
         if (downloads.some(link=>link.textContent.trim())) throw Error('Download buttons must be icon-only');
         const deltos = previewCards.find(card => card.querySelector('h3').textContent === 'Deltos');
-        if ([...deltos.querySelectorAll('a.project-download')].length !== 7)
-          throw Error('Deltos formats must each be an instant icon download');
+        if ([...deltos.querySelectorAll('a.project-download')].length !== 4)
+          throw Error('Deltos primary platform icons must be instant downloads (extra formats in All platforms)');
         const staticCards = [...galleryDoc.querySelectorAll('#somniel-static-shell .download-icons')];
-        const staticLinks = staticCards.flatMap(group=>[...group.querySelectorAll('a')]);
+        const staticLinks = staticCards.flatMap(group=>[...group.querySelectorAll('a.project-download')]);
         if (!staticCards.length || false ||
            staticLinks.map(link=>link.href).sort().join(',') !== downloads.map(link=>link.href).sort().join(','))
           throw Error('Static app platform controls differ from interactive catalog');
