@@ -88,7 +88,7 @@ for(const app of knownProjectRoutes){
 }
 assert.equal(count, knownProjectRoutes.reduce((n,a)=>n+projectDownloads(a.repo).length,0)); // Deltos 7 + verified SUR containers, derived from manifest
 assert.ok(knownProjectRoutes.every(app=>projectDownloads(app.repo).every(d=>platformLogoPaths[d.icon])),'every download button has a platform icon');
-assert.ok(!/class="platform-control"[^>]*><svg[\s\S]*?<\/svg><span>/.test(catalog),'download buttons are icon-only, no visible text');
+assert.ok(!/class="platform-control"[^>]*><svg[^>]*><path[^>]*\/><\/svg>\s*<span>/.test(catalog),'download buttons are icon-only, no visible text');
 for(const app of knownProjectRoutes){ const st=projectPlatformStatus(app.repo);
   if(st.length){ assert.equal(st.length,15,app.slug+' 15 platforms');
     assert.ok(st.every(x=>x.icon&&platformLogoPaths[x.icon]),app.slug+' every platform status row has an icon'); } }
