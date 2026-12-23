@@ -1,9 +1,8 @@
-// Somniel downloads — CONTAINER-GATED static manifest. Zero runtime API calls.
-// Marcus, 2026-12-21: downloads are the NEW SUR containers (thin container pulling
-// one universal signed bundle, silent in-container updates) — never old/full APKs
-// or Dec 11 previews relabeled. A download BUTTON exists only for a
-// `verified-container` entry below, and an entry cannot exist without a direct
-// 1-click URL, exact size, SHA-256, and a proof string (CI run + device test).
+// Somniel downloads — VERIFIED static manifest. Zero runtime API calls.
+// The SUR container lane remains separate from verified native APK fallbacks.
+// Existing native APKs reappear as signed direct downloads while SUR is qualified; never
+// relabel a native APK as SUR or advertise an unsigned/debug/preview Android file.
+// A button requires a pinned direct URL, exact byte size, SHA-256 and proof.
 // Invalid entries throw at import, so a bad manifest fails the build, not visitors.
 // Everything else is honest text, never a dead/fake button:
 //   building | pending-authorization | pending-account | not-applicable
@@ -97,6 +96,35 @@ export function validateContainer(e) {
 }
 verifiedContainers.forEach(validateContainer);
 
+// Existing signed native Android releases, independently verified. They are not SUR.
+// Prefer a qualified SUR APK automatically once a verified container is present.
+export const verifiedNativeApks = Object.freeze([
+  {"slug":"axiom","version":"v0.1.20","url":"https://github.com/marcusdhaynes/Axiom/releases/download/v0.1.20/Axiom-Android.apk","sizeBytes":383175,"sha256":"68c5046da3706f68b9d7c195417e64fbe36e5079f676d86c8593c7b275043b25","signerSha256":"ab05e56f5828a36dfe9433a630ffcbf5b6c5639b146b21d0e7f7e06a80fedc67","proof":"Exact public APK signature and Android 14/16 native SAF install/upgrade run 51322901576","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23","qualification":"installed"},
+  {"slug":"calliopen","version":"v0.1.60","url":"https://github.com/marcusdhaynes/Calliopen/releases/download/v0.1.60/Calliopen-Android.apk","sizeBytes":6998270,"sha256":"81df51f0a8dcfe73f4ead0fbbddbd999f24718429e3ced14b33f1a6b6d16d734","signerSha256":"4af43b84ce9fe454490b04b7fbc6ce50bff98b506da04e3f229af1104f57f463","qualification":"signature-verified","proof":"Official non-preview signed v2/v3 release and pinned signer job 152146446584; exact installation test pending","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23"},
+  {"slug":"chatgptbackup","version":"v0.1.23","url":"https://github.com/marcusdhaynes/ChatGPTBackup/releases/download/v0.1.23/ChatGPTBackup-Android.apk","sizeBytes":45986,"sha256":"c83612c10b4eb6bee4709a9a427ab8043984be0c7b88ccfcc0154da9cfdadcc3","signerSha256":"46e5f95ee4b16f3f6263b5c1bd6d5f51d44f95be415f0887cb046b306ab7ef41","qualification":"signature-verified","proof":"Official direct release digest; exact public APK signature v2/v3 and package code23 reverified run51323593120 job158552725944; install validation pending","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23"},
+  {"slug":"confluence","version":"v0.1.233","url":"https://github.com/marcusdhaynes/Confluence/releases/download/v0.1.233/Confluence-Android.apk","sizeBytes":2818834,"sha256":"54f2feb2f2ca07db17ba0516a145bc5924a8619cfc5d34e58a8235d26580f868","signerSha256":"e79ae77b77896f13a0edfcf129fd5992ff03bc738aeeddac9fec87bff63f6423","qualification":"signature-verified","proof":"Official permanent signer v2/v3 run49432820310, exact public release digest; install qualification pending","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23"},
+  {"slug":"iris","version":"iris-android-245","url":"https://github.com/marcusdhaynes/Iris/releases/download/iris-android-245/Iris.apk","sizeBytes":3060529,"sha256":"8c58d0d4d457333781c226aa7fca7f8c1ccac2ea3cf4aff837b891402cb91ddf","signerSha256":"a0dc6e8206a0087664cac61d7bd665f799d944621c020c77e4d1f95cdd365508","proof":"Exact native signed .226 to .245 same-signer no-tap Android14/16 test run 49176809293","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23","qualification":"installed"},
+  {"slug":"marmaladeum","version":"marmaladeum-android-9cf23482a9","url":"https://github.com/marcusdhaynes/MarmaladePlayer/releases/download/marmaladeum-android-9cf23482a9/Marmaladeum-Android-9cf23482a9.apk","sizeBytes":20293329,"sha256":"5c642670bf86b2609ed9c746d0e007d06526e0183d676eb806bcf3f7dad32b66","signerSha256":"39534dd8bb81dbc5e8cbd445250ab817b65751ea87bea418172a750e0461ef54","proof":"Official signed release job 154069665786; exact public legacy APK Android16 offline launch/heartbeat test run 51325228775 job 158558284511; upgrade fixture run 51327233872","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23","qualification":"installed"},
+  {"slug":"metabolic","version":"v0.1.360","url":"https://github.com/marcusdhaynes/MeTABolic/releases/download/v0.1.360/MeTABolic-Android.apk","sizeBytes":9636171,"sha256":"3c25d340d8ada9ce219ffbb1cc24b7c3728eec48719fed5a909a6babaa659d9f","signerSha256":"324a91539cc282d682124b59cdb78e2a58e0be1552946a8d5ec2c073772db28e","proof":"Official v2/v3 signing job 156431955628 and exact native .360 emulator install and app launch run 51325835719","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23","qualification":"installed"},
+  {"slug":"minternet","version":"100000523","url":"https://github.com/marcusdhaynes/Minternet/releases/download/android-100000523/Minternet-Android.apk","sizeBytes":6539880,"sha256":"e8e337776b367cb5e08a432df1e495c520cbdadd0503a136057862be012a0791","signerSha256":"042708c6777ab8bb470df42c01e8f261bb3acea64365908cab6e3c7b3efff9f4","proof":"Exact 100000522 to 100000523 Android 14/16 same signer no-tap data retention run 50302868638","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23","qualification":"installed"},
+  {"slug":"mnemosyne","version":"v0.4.12-35-c5cf0dc1f1b2","url":"https://github.com/marcusdhaynes/Mnemosyne/releases/download/v0.4.12-35-c5cf0dc1f1b2/mnemosyne-0.4.12-35-c5cf0dc1f1b2-android.apk","sizeBytes":157499470,"sha256":"be550974a9357dcc7510639d3c1c84e7f875c5088263dc9611998f5f6b56268b","signerSha256":"56d9ea6c6b016d0572ec707e67de40f9da4ed0279cf26fb0a71e23764a35cda4","qualification":"installed","proof":"Official pinned signer, exact fresh install API35, two launches and synthetic album persistence job152378080323","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23"},
+  {"slug":"pheme","version":"v0.1.237","url":"https://github.com/marcusdhaynes/Pheme/releases/download/v0.1.237/Pheme-Android.apk","sizeBytes":936649,"sha256":"7814fc8e0c6f9e61bee11133371475b026e78493c6b8bc89eec2b8e8c3530b7e","signerSha256":"51b00848e7f9b8ac365b37cc63ea92d8947c4d98e1c3b5d7ce34ce50d641953a","proof":"Official v2/v3 signed job 152162398267; exact installed prior, launch and paper setting persistence job 158565876320","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23","qualification":"installed"},
+  {"slug":"plutrade","version":"v0.1.410","url":"https://github.com/marcusdhaynes/PluTrade/releases/download/v0.1.410/PluTrade-Android.apk","sizeBytes":1854268,"sha256":"e1903d3639b0c76c3f6771cf86e130b0fa7c997dac822e6fc4817f0c6d7ee4b2","signerSha256":"fb83fc38633f2ff1b43351680b3a036f933e586b4fc3076b315b8b17e45f812f","qualification":"signature-verified","proof":"Official non-preview signed v2/v3 release and pinned signer job 152238124671; exact installation test pending","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23"},
+  {"slug":"proseu","version":"v0.1.125","url":"https://github.com/marcusdhaynes/ProSeU/releases/download/v0.1.125/ProSeU-Android.apk","sizeBytes":7575802,"sha256":"8ab380ca7d26f3848a741ffb3f6351cc6549dddb0e6a873d488a905e640c0538","signerSha256":"56b16630a60599976fa4b9e2927d5699b672c3355dd318c4b278838454836981","qualification":"signature-verified","proof":"Official non-preview signed v2/v3 release and pinned signer job 152371898964; exact installation test pending","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23"},
+  {"slug":"sdggold","version":"v0.1.183","url":"https://github.com/marcusdhaynes/SDGGold/releases/download/v0.1.183/SDGGold-Android.apk","sizeBytes":217944,"sha256":"7d64b5e081ed7ad0f605b4adcb7b6c9ac4718758664a053a10d0fbf14dbe4d98","signerSha256":"f0901e596a890b80d8053786a3c9de506fa555c5826be4a7d12a4a60a5cae998","proof":"Official v2/v3 signed job 154674279394; exact installed prior, launch and data-preserving upgrade job 158565503879","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23","qualification":"installed"},
+  {"slug":"seneternal","version":"v0.1.1682","url":"https://github.com/marcusdhaynes/Seneternal/releases/download/v0.1.1682/Seneternal-Android.apk","sizeBytes":12204293,"sha256":"b68c62f91a0fd08c2716f53a5b333d1ede5478bccd401a4986c8efa6bb229d33","signerSha256":"f16fa178ad3de3316548bc589475ea52fffbf172a84c18c7a6d7f7a4261001db","proof":"Stable signer job 152161895009 and exact Android14 native install/tabletop cold launch run 51321895825 job 158546940238","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23","qualification":"installed"},
+  {"slug":"starborn","version":"v0.1.28","url":"https://github.com/marcusdhaynes/Starborn/releases/download/v0.1.28/Starborn-Android.apk","sizeBytes":7207166,"sha256":"824a7dcf387351c3f83838a9b292d62088d2cdc08f4a31c60fad8b5469846b0f","signerSha256":"d17255354d3fa640acd1ca9c2d21fba06736a4661948ec08961ccba622bf5f57","qualification":"signature-verified","proof":"Official non-preview signed v2/v3 release and pinned signer job 152239293218; exact installation test pending","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23"},
+  {"slug":"subversion","version":"v0.1.20","url":"https://github.com/marcusdhaynes/Subversion/releases/download/v0.1.20/Subversion-Android.apk","sizeBytes":6965502,"sha256":"67cde5fef7af799cd737451c8da35dbeb6f7c0302445ff87826873fa8fca1a43","signerSha256":"5471dc252d3480b2d1369825220f1a050c8ab435f543804ecc2763b36346db34","qualification":"signature-verified","proof":"Official signed exact package versionCode1020 ARM64 target37 verified run51323597334 job158552740890; actual ARM64 install validation pending","platformId":"android","kind":"apk","signed":true,"verified":"2026-12-23"},
+]);
+export function validateNativeApk(e) {
+  validateContainer(e);
+  if (e.platformId !== 'android' || e.kind !== 'apk' || e.signed !== true || !/^[0-9a-f]{64}$/.test(e.signerSha256 || '') || !['installed','signature-verified'].includes(e.qualification) || !e.proof || /(?:unsigned|debug|preview|sur-v)/i.test(e.url)) throw new Error('Native APK requires a permanent signer and verified direct non-preview release');
+  return e;
+}
+verifiedNativeApks.forEach(validateNativeApk);
+if (new Set(verifiedNativeApks.map(e=>e.slug)).size !== verifiedNativeApks.length) throw new Error('Duplicate native APK');
+const availableDownloads = () => [...verifiedContainers,...verifiedNativeApks.filter(n=>!verifiedContainers.some(s=>s.slug===n.slug && s.platformId===n.platformId))];
+
 const CONSOLE_GAMES = new Set(['starborn','seneternal']); // only plausible native-console titles (rollout matrix 2026-12-21)
 const NA = 'not-applicable', B = 'building';
 // Per-app exceptions to the defaults; [status, reason].
@@ -124,7 +152,7 @@ function compiledInCi(slug, p) {
   return COMPILED_CI.has(slug);
 }
 export const STATUS_LABEL = Object.freeze({
-  'verified-container':'Verified SUR container', 'live-web':'Live now',
+  'verified-container':'Verified SUR container', 'verified-native':'Verified signed native APK (SUR pending)', 'signed-native-pending-install':'Signed native APK (install test pending)', 'live-web':'Live now',
   building:'Building — SUR container not yet verified',
   'pending-authorization':'Pending authorization', 'pending-account':'Pending account',
   'not-applicable':'Not applicable' });
@@ -132,6 +160,8 @@ export const STATUS_LABEL = Object.freeze({
 function statusFor(slug, p) {
   const hit = verifiedContainers.filter(e=>e.slug===slug && e.platformId===p.id);
   if (hit.length) return ['verified-container',''];
+  const native = verifiedNativeApks.find(e=>e.slug===slug && e.platformId===p.id);
+  if (native) return [native.qualification==='installed'?'verified-native':'signed-native-pending-install', 'existing native APK; SUR qualification in progress'];
   const o = OVERRIDES[slug]?.[p.id]; if (o) return o;
   if (p.id==='web') return ['live-web','open the app above — no download needed'];
   if (p.id==='ios') return ['pending-account','pending Apple Developer account ($99/yr)'];
@@ -173,12 +203,13 @@ function signingNote(e,p){ if (e.signed) return 'signed';
   if (p.os==='macos') return 'unsigned — Gatekeeper: right-click → Open';
   return 'unsigned'; }
 const KIND_ORDER = {portable:0, appimage:0, apk:1, store:2, installer:3}; // portable/instant first
-/** Button-ready downloads: verified containers only, portable first. */
+/** Button-ready verified downloads, with native APK fallback when SUR is unavailable. */
 export function verifiedDownloads(slug) {
-  return verifiedContainers.filter(e=>!slug||e.slug===slug).map(e=>{
+  return availableDownloads().filter(e=>!slug||e.slug===slug).map(e=>{
     const p = PLATFORMS.find(x=>x.id===e.platformId);
-    return Object.freeze({...e, icon:p.icon, os:p.os, platformId:p.id,
-      platform: p.label+' · '+KIND_LABEL[e.kind]+' · '+e.version+' · '+size(e.sizeBytes)+' · '+signingNote(e,p)+' · silent SUR updates'});
+    const native = verifiedNativeApks.includes(e);
+    return Object.freeze({...e, channel:native?'native':'sur', installationVerified:native?e.qualification==='installed':undefined, icon:p.icon, os:p.os, platformId:p.id,
+      platform: p.label+' · '+KIND_LABEL[e.kind]+' · '+e.version+' · '+size(e.sizeBytes)+' · '+signingNote(e,p)+(native?' · existing native release (SUR pending)'+(e.qualification==='installed'?' · install tested':' · install test pending'):' · SUR container')});
   }).sort((a,b)=>KIND_ORDER[a.kind]-KIND_ORDER[b.kind]);
 }
 export function detectDownloadOs(ua='', platform='') {
