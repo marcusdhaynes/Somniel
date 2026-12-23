@@ -41,13 +41,13 @@ for (const [label, source] of [['gallery', gallery], ['capture', capture],
 }
 assert.ok(gallery.includes('setInterval') && gallery.includes('visibilitychange'),
   'Catalog must refresh while open and after tab focus');
-assert.ok(gallery.includes('pushed_at') && gallery.includes('somnielPreviewVersion'),
-  'Preview links must update when published code changes');
+assert.ok(gallery.includes('pushed_at') && !gallery.includes('thum.io'),
+  'Previews must be local captures, never third-party snapshot services');
 assert.ok(gallery.includes('aria-pressed') && gallery.includes('darkAvailable'),
   'Light/Dark controls must be accessible and displayed only for verified modes');
 assert.ok(!gallery.includes('Preview Unavailable') && gallery.includes('application placeholder'),
   'Every card must display a local branded image instead of a broken-preview error');
-assert.ok(gallery.includes('defaultSources = [screenshot, staticScreenshot, remoteScreenshot]') && gallery.includes('[remoteScreenshot, screenshot, staticScreenshot]'),
+assert.ok(gallery.includes('defaultSources = [screenshot, staticScreenshot]'),
   'Prefer local screenshot assets over slow third-party snapshot services');
 assert.ok(capture.includes('size < 1200'),
   'Accept small but valid captured app screenshots');

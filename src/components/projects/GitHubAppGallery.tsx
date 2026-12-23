@@ -89,14 +89,6 @@ function previewTarget(app: App, mode: 'light' | 'dark') {
   url.searchParams.set('theme', mode);
   return url.toString();
 }
-function previewUrl(site: string, version: string, refresh: number, width = 480) {
-  const target = new URL(site);
-  // A changed GitHub push produces a fresh remote capture URL, not the stale
-  // static image associated with the original application version.
-  target.searchParams.set('somnielPreviewVersion', String(refresh || version || 'current'));
-  return 'https://image.thum.io/get/width/' + width + '/crop/' +
-    Math.round(width * 0.625) + '/maxAge/1/noanimate/' + target.toString();
-}
 function elapsed(iso?: string) {
   if (!iso || !Number.isFinite(Date.parse(iso))) return '';
   const diff = Math.max(0, Date.now() - Date.parse(iso));
@@ -124,9 +116,8 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
     import.meta.env.BASE_URL + capturedPath : undefined;
   const staticScreenshot = app.thumbnail ? import.meta.env.BASE_URL + app.thumbnail : undefined;
   const artwork = app.repo.toLowerCase() === 'wishless';
-  const remoteScreenshot = previewUrl(previewTarget(app, shownMode), pushVersion, refresh);
-  const defaultSources = [screenshot, staticScreenshot, remoteScreenshot];
-  const sources = (artwork ? [staticScreenshot && staticScreenshot + (refresh ? '?refresh=' + refresh : '')] : refresh ? [remoteScreenshot, screenshot, staticScreenshot] : defaultSources).filter((x): x is string => !!x);
+  const defaultSources = [screenshot, staticScreenshot];
+  const sources = (artwork ? [staticScreenshot && staticScreenshot + (refresh ? '?refresh=' + refresh : '')] : refresh ? [screenshot && screenshot + '?refresh=' + refresh, staticScreenshot] : defaultSources).filter((x): x is string => !!x);
   const source = sources[fallback];
   // Always retain an image, even if the website has never rendered a usable
   // screenshot. This is a branded fallback, not a false live-site capture.

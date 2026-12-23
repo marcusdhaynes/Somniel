@@ -93,7 +93,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         });
         const galleryDoc = iframe.contentDocument;
         if (galleryDoc.querySelector('#project-downloads')) throw Error('Downloads escaped individual app cards');
-        const downloads = [...galleryDoc.querySelectorAll('a.project-download')];
+        const downloads = previewCards.flatMap(card=>[...card.querySelectorAll('a.project-download')]);
         const platforms = 'windows,macos,linux,android';
         if (downloads.length < 30 || downloads.some(link=>!link.querySelector('svg')) || new Set(downloads.map(link=>link.href)).size !== downloads.length ||
             downloads.some(link=>!link.closest('.project-preview-card') || !link.href.startsWith('https://github.com/marcusdhaynes/') || !link.href.includes('/releases/download/')))
