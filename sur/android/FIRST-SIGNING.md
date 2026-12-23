@@ -1,0 +1,15 @@
+# First permanent Somniel Hub Android signer (candidate only)
+
+The currently published SUR Android asset is unsigned, so it is not a working installer. The SUR source uses `com.somniel.hub.android` (min SDK 26, target SDK 35). The prior Dec 11 stable-updater draft described a separate identity `com.marcusdhaynes.somniel.stable` and an existing preview identity. None of these identifiers is automatically substituted here; an owner must decide the intended permanent product/package explicitly after auditing device install compatibility.
+
+No retained production signing material was exposed in the source-tree audit. A successful unsigned CI run is not evidence that a signer was provisioned. GitHub private Actions secret metadata was unavailable in the read-only audit, so absence of secrets is not established.
+
+## Owner-safe gates
+- Confirm exact Android identity. Existing debug previews cannot upgrade under a new unrelated signing key; don't delete their data. If a permanent key already exists, recover it through the owner-controlled custody process and verify its actual certificate digest against externally recorded evidence. Never regenerate it to resolve a secret lookup.
+- If this truly is a first permanent install identity, have the owner provision app-specific key material in an approved protected signer environment, retain an independently accessible backup and certificate fingerprint, and confirm the initial version watermark. Never commit private key material or log its content.
+- Keep signing separated from building. Build exact commit and verify package, target, version, native content and SHA-256 before exposing credentials to the signer. `first-permanent-signing-preflight.sh` requires explicit package and custody approval, certificate fingerprint, version watermark and a trusted APK SHA; it only checks prerequisites and artifact metadata and does not sign.
+- In a fresh protected signing job: decode the retained keystore into ephemeral restricted storage, use zipalign + apksigner, verify v2+v3 and compare actual signer SHA-256 to the independently pinned expected fingerprint, compare exact package identity/version and scan for unapproved secrets. Delete temporary key immediately. Publish nothing at this stage.
+- Test a clean Android emulator on API34/API36: actual app startup, local UI, sign-in/account flow through the existing safe origin (no user credentials), offline reopen, then same-signer successor update preserving synthetic state where Android policy permits. Validate the Somniel hub's embedded web app builds without client secrets; any unavailable Gemini/AI integration needs a server-side authorized path, not bundled API keys.
+- Only a verified release artifact with an immutable public URL/size/digest should enter the download catalog. Signed content-update hosting remains separate from APK signing and requires its own manifest, rollback and device proof.
+
+No actual signing credential was read, generated, uploaded or rotated. No release, main, live web or catalog change.
