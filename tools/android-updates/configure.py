@@ -13,7 +13,10 @@ pin=os.environ["APP_CERT_SHA256"]
 if not re.fullmatch("[0-9a-f]{64}",pin): raise SystemExit("Invalid signer certificate pin")
 proof=phase=="proof"
 if phase not in {"proof","production"}: raise SystemExit("Invalid mode")
-if not proof and (os.environ.get("GITHUB_REF")!="refs/heads/main" or os.environ.get("GITHUB_REPOSITORY")!=f"{owner}/{root_repo}"): raise SystemExit("Stable ID is reserved for approved builds in the original repo")
+owner_candidate = (os.environ.get("STABLE_OWNER_CANDIDATE") == "1"
+    and os.environ.get("GITHUB_REF") == "refs/heads/verify/somniel-owner-signing-20261223"
+    and os.environ.get("GITHUB_WORKFLOW") == "Somniel owner-protected stable Android candidate")
+if not proof and (os.environ.get("GITHUB_REPOSITORY")!=f"{owner}/{root_repo}" or (os.environ.get("GITHUB_REF")!="refs/heads/main" and not owner_candidate)): raise SystemExit("Stable ID reserved for protected approved builds in original repo")
 if os.environ.get("PHASE")!=phase: raise SystemExit("Build mode did not match workflow context")
 if not os.environ.get("VERSION_CODE","").isdigit(): raise SystemExit("No valid version code")
 code=int(os.environ["VERSION_CODE"])

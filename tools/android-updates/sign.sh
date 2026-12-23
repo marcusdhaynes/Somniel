@@ -9,7 +9,13 @@ if [[ "$PHASE" == proof ]]; then
  export SIGNING_STORE_PASSWORD=disposable-test-only SIGNING_KEY_PASSWORD=disposable-test-only
  KEY_ALIAS=updater-test
 else
- [[ "$GITHUB_REF" == refs/heads/main && -n "$KEYSTORE_B64" && -n "$SIGNING_STORE_PASSWORD" && -n "$SIGNING_KEY_PASSWORD" && -n "$KEY_ALIAS" ]]
+ [[ "$GITHUB_REPOSITORY" == marcusdhaynes/Somniel ]]
+ if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+   [[ "$GITHUB_REF" == refs/heads/verify/somniel-owner-signing-20261223 &&
+      "${STABLE_OWNER_CANDIDATE:-}" == 1 &&
+      "${GITHUB_WORKFLOW:-}" == "Somniel owner-protected stable Android candidate" ]]
+ fi
+ [[ -n "$KEYSTORE_B64" && -n "$SIGNING_STORE_PASSWORD" && -n "$SIGNING_KEY_PASSWORD" && -n "$KEY_ALIAS" ]]
  key="$scratch/android-distribution.p12"
 fi
 if [[ "$PHASE" == production ]]; then
@@ -44,9 +50,12 @@ if [[ "$PHASE" == production ]]; then
 fi
 mkdir -p candidate
 "$tools/zipalign" -p -f 4 "${builds[0]}" "$scratch/aligned.apk"
-"$tools/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:SIGNING_STORE_PASSWORD --key-pass env:SIGNING_KEY_PASSWORD --out candidate/Android.apk "$scratch/aligned.apk"
-"$tools/apksigner" verify --print-certs candidate/Android.apk > candidate/certificate.txt
-found="$(sed -nE '/SHA-256 digest:/s/.*digest: ([0-9a-f]{64})$/\1/p' candidate/certificate.txt | sort -u)"
+"$tools/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:SIGNING_STORE_PASSWORD --key-pass env:SIGNING_KEY_PASSWORD --v2-signing-enabled true --v3-signing-enabled true --out candidate/Android.apk "$scratch/aligned.apk"
+"$tools/apksigner" verify --verbose --print-certs candidate/Android.apk > candidate/certificate.txt
+"$tools/zipalign" -c -p 4 candidate/Android.apk
+grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' candidate/certificate.txt
+grep -Fq 'Verified using v3 scheme (APK Signature Scheme v3): true' candidate/certificate.txt
+found="$(sed -nE '/^Signer (#1|.*) certificate SHA-256 digest: /s/.*digest: ([0-9a-f]{64})$/\1/p' candidate/certificate.txt | sort -u)"
 test "$found" = "$APP_CERT_SHA256"
 "$tools/aapt" dump badging candidate/Android.apk > candidate/package.txt
 check_apk candidate/package.txt
