@@ -92,10 +92,10 @@ export function projectPlatformIcons(repo, launchHref, appName) {
     }
     if (primary) {
       const more = extras.length ? ' · +'+extras.length+' more format'+(extras.length>1?'s':'')+' in All platforms' : '';
-      const arch = variantStatus.filter(s=>s.status!=='verified-container')
+      const arch = variantStatus.filter(s=>!['verified-container','verified-native','signed-native-pending-install'].includes(s.status))
         .map(s=>s.label+': '+s.status.replaceAll('-',' ')).join(' · ');
       return Object.freeze({...g, available:true, url:primary.url, download:primary,
-        status:'verified-container',
+        status:primary.channel==='native'?(primary.installationVerified?'verified-native':'signed-native-pending-install'):'verified-container',
         title:'Download '+primary.platform+more+(arch?' · '+arch:''),
         ariaLabel:'Download '+name+' · '+primary.platform, extras:Object.freeze(extras)});
     }

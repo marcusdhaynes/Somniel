@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { knownProjectRoutes, projectDownloads, projectLaunchHref, projectRoute, projectPlatformStatus, platformLogoPaths, projectPlatformIcons, PLATFORM_ICON_GROUPS } from '../src/data/projectRoutes.mjs';
-import { DOWNLOAD_APPS, verifiedContainers, validateContainer } from '../src/data/downloadsManifest.mjs';
+import { DOWNLOAD_APPS, verifiedContainers, validateContainer, verifiedNativeApks, validateNativeApk } from '../src/data/downloadsManifest.mjs';
 import { qualifiedChatGPTBackup } from './stage-chatgpt-backup.mjs';
 import { qualifiedEnumu } from './stage-enumu.mjs';
 import { qualifiedAxiom } from './stage-axiom.mjs';
@@ -23,6 +23,14 @@ for (const entry of verifiedContainers.filter(e=>e.platformId==='android')) {
 }
 const apkFixture={slug:'metabolic',platformId:'android',kind:'apk',signed:true,version:'fixture',verified:'fixture',proof:'fixture',sizeBytes:1,sha256:'a'.repeat(64),url:'https://github.com/marcusdhaynes/MeTABolic/releases/download/test/signed.apk'};
 assert.equal(validateContainer(apkFixture).signed,true);
+for(const e of verifiedNativeApks) {
+  assert.equal(validateNativeApk(e).signed,true);
+  const dl=projectDownloads(e.slug).find(d=>d.platformId==='android');
+  assert.ok(dl && (dl.channel==='native' || dl.channel==='sur'));
+  if(dl.channel==='native') { assert.equal(dl.url,e.url); assert.match(dl.platform,/native release \(SUR pending\)/); assert.doesNotMatch(dl.platform,/silent SUR/); assert.equal(projectPlatformStatus(e.slug).find(p=>p.id==='android').status,e.qualification==='installed'?'verified-native':'signed-native-pending-install'); }
+}
+assert.throws(()=>validateNativeApk({...apkFixture,signerSha256:'bad'}),/permanent signer/);
+assert.throws(()=>validateNativeApk({...apkFixture,signerSha256:'b'.repeat(64),qualification:'installed',url:apkFixture.url.replace('/test/','/sur-v0.1.0/')}),/non-preview release/);
 assert.throws(()=>validateContainer({...apkFixture,signed:false}),/signed direct APK/);
 assert.throws(()=>validateContainer({...apkFixture,url:apkFixture.url.replace(/\.apk$/,'.zip')}),/signed direct APK/);
 assert.deepEqual(projectDownloads('Enumu'),[]); // old .deb/APK not relabeled as a container
