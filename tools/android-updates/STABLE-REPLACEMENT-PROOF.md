@@ -1,0 +1,9 @@
+# New permanent Somniel Android replacement preparation
+
+The owner approved preparing a separate replacement. This branch copies the prior reviewed Android updater draft onto the current catalog-restoration main snapshot c6ef7de8eb09bea74fc73c5cb7e74aeabe132e65, preserving current source and leaving live main untouched. The exact replacement identity is `com.marcusdhaynes.somniel.stable`, independent of preview and prior unsigned SUR shell. This is a new stable package, not an update to or replacement of existing local data.
+
+The branch workflow compiles the full app with an isolated disposable fixture signer, stable package ID and no production update feed. It tests fresh install/start plus native updater settings on disposable Android 14, never accepts an occupied emulator profile, and never uploads that fixture APK or creates a public release.
+
+Permanent signing remains blocked until the owner-controlled protected `android-production` environment is provisioned with a retained app-specific key and independently pinned public fingerprint. No prior key is assumed absent, generated, exported, read or rotated. A production APK must be signed using that protected environment, undergo exact fresh-install and same-permanent-key successor tests on Android 14/16, and be authenticated through the existing safe identity flow. Keep user data in existing installations untouched; sign in to recover supported cloud profile, never assume unsynced preferences migrate. Do not offer the fixture APK publicly. The current native code uses the app-owned APK update lane, not a qualified SUR content-only updater; no silent installation or content-update claim until separately measured.
+
+Any AI capability requiring developer credentials must use authorized server-side handling. Never include client-side secrets in an installable public APK.
