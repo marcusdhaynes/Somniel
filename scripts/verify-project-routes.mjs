@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { knownProjectRoutes, projectDownloads, projectLaunchHref, projectRoute, projectPlatformStatus, platformLogoPaths, projectPlatformIcons, PLATFORM_ICON_GROUPS } from '../src/data/projectRoutes.mjs';
+import { DOWNLOAD_APPS, verifiedContainers, validateContainer } from '../src/data/downloadsManifest.mjs';
 import { qualifiedChatGPTBackup } from './stage-chatgpt-backup.mjs';
 import { qualifiedEnumu } from './stage-enumu.mjs';
 import { qualifiedAxiom } from './stage-axiom.mjs';
@@ -14,7 +15,16 @@ assert.equal(projectRoute('Project X'), undefined);
 assert.equal(projectRoute('__proto__'), undefined);
 assert.equal(projectRoute('marmaladeplayer').url,'https://marmaladeum.com/');
 assert.equal(projectRoute('plutrade').url,'https://plutrade.com/');
-assert.equal(projectDownloads('metabolic').length,3); // verified SUR containers sur-v0.1.0
+assert.equal(DOWNLOAD_APPS.length,20);
+for (const entry of verifiedContainers.filter(e=>e.platformId==='android')) {
+  assert.equal(entry.signed,true);
+  assert.equal(entry.kind,'apk');
+  assert.match(entry.url,/\.apk$/i);
+}
+const apkFixture={slug:'metabolic',platformId:'android',kind:'apk',signed:true,version:'fixture',verified:'fixture',proof:'fixture',sizeBytes:1,sha256:'a'.repeat(64),url:'https://github.com/marcusdhaynes/MeTABolic/releases/download/test/signed.apk'};
+assert.equal(validateContainer(apkFixture).signed,true);
+assert.throws(()=>validateContainer({...apkFixture,signed:false}),/signed direct APK/);
+assert.throws(()=>validateContainer({...apkFixture,url:apkFixture.url.replace(/\.apk$/,'.zip')}),/signed direct APK/);
 assert.deepEqual(projectDownloads('Enumu'),[]); // old .deb/APK not relabeled as a container
 assert.equal(projectLaunchHref('not-reviewed','https://example.com/','/'),'https://example.com/');
 assert.equal(projectLaunchHref('Calliopen','https://example.com/','/'),'https://calliopen.com/'); // direct web app, no handoff page
