@@ -6,6 +6,12 @@ import { join, normalize, extname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 
+import { knownProjectRoutes, projectPlatformIcons, projectLaunchHref } from '../src/data/projectRoutes.mjs';
+const expectedAndroidByName = Object.fromEntries(knownProjectRoutes.map(app => {
+  const icon = projectPlatformIcons(app.repo,projectLaunchHref(app.repo,app.url,'/'),app.name).find(i=>i.id==='android');
+  return [app.name.toLowerCase().replace(/\s+/g,''),icon?.available ? icon.url : null];
+}));
+
 const dist = join(process.cwd(), 'dist');
 const marker = '__verify-rendered-card-height.html';
 const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="utf-8"></head>
@@ -112,11 +118,16 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           if (cells.some(c=>c.classList.contains('project-platform-unavailable') && c.tagName==='A')) throw Error('Unavailable platform is a fake link: '+name);
           if (['Calypso','Wishless'].includes(name) && group.querySelector('a.project-download')) throw Error('Excluded app has a download: '+name);
         }
-        const actualAndroid = downloads.filter(link=>link.dataset.platform==='android')
-          .map(link=>link.closest('.project-preview-card').querySelector('h3').textContent)
-          .sort().join(',');
-        if (!['Deltos','Iris','Marmaladeum','MeTABolic','PHEME','Seneternal'].every(n=>actualAndroid.split(',').includes(n)))
-          throw Error('Android downloads do not match their own cards: ' + actualAndroid);
+        const expectedAndroid = ${JSON.stringify(expectedAndroidByName)};
+        for (const card of previewCards) {
+          const name = card.querySelector('h3').textContent.trim();
+          const key = name.toLowerCase().replace(/\s+/g,'');
+          const control = card.querySelector('[data-platform-group="android"]');
+          const expected = expectedAndroid[key] || null;
+          const actual = control?.tagName === 'A' ? control.href : null;
+          if (actual !== expected) throw Error('Android download mismatch on '+name+': '+actual+' expected '+expected);
+          if (actual && name !== 'Deltos' && (!/\.apk$/i.test(actual) || /unsigned|preview|debug/i.test(actual))) throw Error('Unqualified Android artifact on '+name);
+        }
         const enumuCard = previewCards.find(card => card.querySelector('h3').textContent === 'Enumu');
         const enumuLinks = [...(enumuCard?.querySelectorAll('a.project-download') ?? [])];
         if (enumuLinks.length !== 0) throw Error('Enumu has an unverified container button');
