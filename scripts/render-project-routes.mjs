@@ -7,7 +7,6 @@ import { stageAxiom } from './stage-axiom.mjs';
 const safe = value => String(value).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[s]);
 
 export function renderHandoff(app, base) {
-  const links = projectDownloads(app.repo);
   const sourceOnly = app.kind === 'source';
   const note = sourceOnly ? 'A public browser build is not available. Visit the official project for source and status.' :
     'Opens the official site on another domain. Your existing sign-in and app data stay where they are.';

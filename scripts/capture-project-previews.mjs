@@ -82,7 +82,10 @@ async function capture(app) {
   // Build jobs can only navigate verified public GitHub Pages sites; avoid SSRF
   // through arbitrary homepage values returned by a repository API.
   if (key === 'wishless') return;
-  if (!deployedGithubPage(app.url) && !(key === 'somniel' && app.url === 'https://somniel.com/')) return;
+  const ownDomains = new Set(['somniel.com','calliopen.com','plutrade.com','seneternal.com','marmaladeum.com']);
+  let ownDomain = false;
+  try { const u = new URL(app.url); ownDomain = u.protocol === 'https:' && ownDomains.has(u.hostname); } catch {}
+  if (!deployedGithubPage(app.url) && !ownDomain) return;
   const target = new URL(app.url);
   if (key === 'seneternal') target.searchParams.set('somnielPreview', 'tcg');
   if (key === 'minternet') target.searchParams.set('somnielPreview', 'somniel');
