@@ -1,8 +1,11 @@
 name: Somniel Identity contract
 on:
   push:
+    branches: [main,verify/native-oauth-contract-followup]
+    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','test/metabolic-return.test.mjs','.github/workflows/somniel-identity.yml']
+  pull_request:
     branches: [main]
-    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','.github/workflows/somniel-identity.yml']
+    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','test/metabolic-return.test.mjs','.github/workflows/somniel-identity.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,6 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

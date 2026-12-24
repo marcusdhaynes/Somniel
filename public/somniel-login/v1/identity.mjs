@@ -26,6 +26,8 @@ export function oauthURL(provider,redirectTo,challenge){
  const url=new URL(PROJECT+'/auth/v1/authorize');
  const params={provider,redirect_to:target.href,code_challenge:challenge,code_challenge_method:'s256'};
  for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
+ // Supabase Google already requests email and profile; add only the standard OIDC identity scope.
+ if(provider==='google')url.searchParams.set('scopes','openid');
  if(provider==='github')url.searchParams.set('scopes','user:email');
  return url.href;
 }
