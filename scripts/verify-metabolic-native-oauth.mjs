@@ -36,7 +36,8 @@ const active=()=>central().identity;
 const noRedirect=f=>assert.equal(f.calls.filter(x=>x[0]==='replace'||x[0]==='assign').length,0);
 test('public policy exact data-only schema, bounded future IDs, duplicate keys/values rejected',()=>{
  const raw=fs.readFileSync(new URL('../public/somniel-login/provider-availability.json',import.meta.url),'utf8');
- assert.deepEqual(parseProviderAvailability(raw),policy());
+ assert.ok(parseProviderAvailability(raw)); // Real central policy may be changed by admin; only schema is fixed.
+ assert.deepEqual(parseProviderAvailability(JSON.stringify(policy())),policy());
  for(const p of [null,[],{schemaVersion:2,disabled:[],enabledCustom:[]},{...policy(),extra:true},{...policy(),disabled:['not/valid']},{...policy(),disabled:['google','google']},{...policy(),enabledCustom:['google']},{...policy(),enabledCustom:['custom:INVALID']},{...policy(),enabledCustom:['custom:telegram','custom:telegram']}])assert.throws(()=>parseProviderAvailability(JSON.stringify(p)));
  assert.throws(()=>parseProviderAvailability('{"schemaVersion":1,"disabled":[],"disabled":[],"enabledCustom":[]}'));
  assert.throws(()=>parseProviderAvailability(JSON.stringify({...policy(),disabled:Array.from({length:65},(_,i)=>'future'+i)})));
