@@ -1,8 +1,11 @@
 name: Live Google sign-in readiness
 on:
   push:
+    branches: [main,verify/native-oauth-contract-followup]
+    paths: ['scripts/check-google-signin.mjs','.github/workflows/google-signin-readiness.yml','public/somniel-login/**']
+  pull_request:
     branches: [main]
-    paths: ['scripts/check-google-signin.mjs','.github/workflows/google-signin-readiness.yml','public/somniel-login/v1/identity.mjs']
+    paths: ['scripts/check-google-signin.mjs','.github/workflows/google-signin-readiness.yml','public/somniel-login/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,6 +15,8 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
