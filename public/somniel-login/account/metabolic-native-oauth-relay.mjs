@@ -1,5 +1,5 @@
 // Browser-to-native MeTABolic transaction relay; never receives a verifier or session token.
-import {SomnielIdentity,oauthURL,SOCIAL_PROVIDERS} from '../v1/identity.mjs?v=20261224-native-policy1';
+import {SomnielIdentity,oauthURL,SOCIAL_PROVIDERS,PROJECT} from '../v1/identity.mjs?v=20261224-native-policy1';
 export const NATIVE_CALLBACK_PAGE='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
 export const NATIVE_REDIRECT=NATIVE_CALLBACK_PAGE+'?metabolic_native=1';
 export const NATIVE_PENDING_KEY='metabolic.native.oauth.pending.v1';
@@ -66,7 +66,7 @@ export async function relayMetabolicNativeOAuth(win=window,clock=Date.now,identi
    const authorize=oauthURL(provider,NATIVE_REDIRECT,p.get('challenge'));
    // Strict fixed target: oauthURL owns the provider/project allowlist.
    const authURL=new URL(authorize);
-   if(authURL.protocol!=='https:'||authURL.pathname!=='/auth/v1/authorize'||authURL.searchParams.get('redirect_to')!==NATIVE_REDIRECT||authURL.searchParams.get('provider')!==provider||authURL.searchParams.get('code_challenge')!==p.get('challenge')||authURL.searchParams.get('code_challenge_method')!=='s256')return fail(win,url);
+   if(authURL.origin!==PROJECT||authURL.pathname!=='/auth/v1/authorize'||authURL.searchParams.get('redirect_to')!==NATIVE_REDIRECT||authURL.searchParams.get('provider')!==provider||authURL.searchParams.get('code_challenge')!==p.get('challenge')||authURL.searchParams.get('code_challenge_method')!=='s256')return fail(win,url);
    win.sessionStorage.setItem(NATIVE_PENDING_KEY,JSON.stringify({nonce:p.get('nonce'),provider,started:issued}));
    clearURL(win,url);
    status(win,'Opening secure sign-in…');
