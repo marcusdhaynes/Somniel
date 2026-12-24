@@ -131,6 +131,8 @@ export function validateDesktopFallback(e) {
   return e;
 }
 verifiedDesktopFallbacks.forEach(validateDesktopFallback);
+// Historical desktop ZIPs are retained as archival download links, not asserted to be standalone runnable SUR releases.
+const isDesktopArchive = e => /\.zip$/i.test(e.url||'') && e.platformId!=='android';
 const availableDownloads = () => [...verifiedContainers,...verifiedDesktopFallbacks.filter(n=>!verifiedContainers.some(s=>s.slug===n.slug && s.platformId===n.platformId)),...verifiedNativeApks.filter(n=>!verifiedContainers.some(s=>s.slug===n.slug && s.platformId===n.platformId))];
 
 const CONSOLE_GAMES = new Set(['starborn','seneternal']); // only plausible native-console titles (rollout matrix 2026-12-21)
@@ -160,14 +162,15 @@ function compiledInCi(slug, p) {
   return COMPILED_CI.has(slug);
 }
 export const STATUS_LABEL = Object.freeze({
-  'verified-container':'Verified SUR container', 'verified-native':'Verified signed native APK (SUR pending)', 'signed-native-pending-install':'Signed native APK (install test pending)', 'verified-desktop-unsigned':'Tested portable Windows EXE (unsigned)', 'live-web':'Live now',
+  'verified-container':'Verified SUR container', 'archive-build-only':'Legacy desktop archive (build only; standalone runtime not qualified)', 'verified-native':'Verified signed native APK (SUR pending)', 'signed-native-pending-install':'Signed native APK (install test pending)', 'verified-desktop-unsigned':'Tested portable Windows EXE (unsigned)', 'live-web':'Live now',
   building:'Building — SUR container not yet verified',
   'pending-authorization':'Pending authorization', 'pending-account':'Pending account',
   'not-applicable':'Not applicable' });
 
 function statusFor(slug, p) {
   const hit = verifiedContainers.filter(e=>e.slug===slug && e.platformId===p.id);
-  if (hit.length) return ['verified-container',''];
+  if (hit.some(e=>!isDesktopArchive(e))) return ['verified-container',''];
+  if (hit.length) return ['archive-build-only','extract first; signed in-container updates not verified'];
   const desktop = verifiedDesktopFallbacks.find(e=>e.slug===slug && e.platformId===p.id);
   if (desktop) return ['verified-desktop-unsigned',desktop.statusNote || 'requires system WebView2; desktop SUR updates pending'];
   const native = verifiedNativeApks.find(e=>e.slug===slug && e.platformId===p.id);
@@ -217,10 +220,10 @@ const KIND_ORDER = {portable:0, appimage:0, apk:1, store:2, installer:3}; // por
 export function verifiedDownloads(slug) {
   return availableDownloads().filter(e=>!slug||e.slug===slug).map(e=>{
     const p = PLATFORMS.find(x=>x.id===e.platformId);
-    const native = verifiedNativeApks.includes(e), desktop = verifiedDesktopFallbacks.includes(e);
-    return Object.freeze({...e, channel:desktop?'desktop-native':native?'native':'sur', installationVerified:desktop?true:native?e.qualification==='installed':undefined, icon:p.icon, os:p.os, platformId:p.id,
-      platform: p.label+' · '+KIND_LABEL[e.kind]+' · '+e.version+' · '+size(e.sizeBytes)+' · '+(desktop?(e.downloadNote || 'unsigned — Windows may warn · offline factory tested · WebView2 required · desktop SUR updates pending'):signingNote(e,p)+(native?' · existing native release (SUR pending)'+(e.qualification==='installed'?' · install tested':' · install test pending'):' · SUR container'))});
-  }).sort((a,b)=>KIND_ORDER[a.kind]-KIND_ORDER[b.kind]);
+    const native = verifiedNativeApks.includes(e), desktop = verifiedDesktopFallbacks.includes(e), archive = isDesktopArchive(e);
+    return Object.freeze({...e, channel:desktop?'desktop-native':native?'native':archive?'archive':'sur', installationVerified:desktop?true:native?e.qualification==='installed':undefined, icon:p.icon, os:p.os, platformId:p.id,
+      platform: p.label+' · '+(archive?'Archive, extract first':KIND_LABEL[e.kind])+' · '+e.version+' · '+size(e.sizeBytes)+' · '+(desktop?(e.downloadNote || 'unsigned — Windows may warn · offline factory tested · WebView2 required · desktop SUR updates pending'):signingNote(e,p)+(native?' · existing native release (SUR pending)'+(e.qualification==='installed'?' · install tested':' · install test pending'):archive?' · build only; standalone runtime and SUR updates unverified':' · SUR container'))});
+  }).sort((a,b)=>(Number(a.channel==='archive')-Number(b.channel==='archive')) || KIND_ORDER[a.kind]-KIND_ORDER[b.kind]);
 }
 export function detectDownloadOs(ua='', platform='') {
   const s=(platform+' '+ua).toLowerCase();

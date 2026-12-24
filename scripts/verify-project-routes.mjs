@@ -39,6 +39,18 @@ assert.equal(mw.signed,false);
 assert.match(mw.platform,/unsigned.*offline factory tested.*desktop SUR updates pending/);
 assert.equal(projectPlatformStatus('MeTABolic').find(s=>s.id==='windows-x64').status,'verified-desktop-unsigned');
 assert.throws(()=>validateDesktopFallback({...verifiedDesktopFallbacks[0],url:mw.url.replace(/\.exe$/,'.zip')}),/direct unsigned portable EXE/);
+// Keep the same pinned legacy archive downloads, but never report a
+// checksum-verified ZIP as a standalone verified runtime or SUR update proof.
+for (const archive of verifiedContainers.filter(e=>/\.zip$/i.test(e.url))) {
+  const asset=projectDownloads(archive.slug).find(x=>x.url===archive.url);
+  assert.ok(asset, 'existing archive remains accessible');
+  assert.equal(asset.channel,'archive');
+  assert.match(asset.platform,/Archive, extract first.*build only; standalone runtime and SUR updates unverified/);
+  assert.doesNotMatch(asset.platform,/Portable, no install/);
+  assert.doesNotMatch(asset.platform,/ · SUR container$/);
+  const status=projectPlatformStatus(archive.slug).find(x=>x.id===archive.platformId);
+  assert.equal(status.status,'archive-build-only');
+}
 for (const entry of verifiedContainers.filter(e=>e.platformId==='android')) {
   assert.equal(entry.signed,true);
   assert.equal(entry.kind,'apk');
