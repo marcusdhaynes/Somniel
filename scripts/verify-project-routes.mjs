@@ -113,10 +113,11 @@ assert.equal(projectPlatformIcons('ChatGPTBackup','/chatgptbackup/','ChatGPTBack
 const ml=projectDownloads('MeTABolic').find(e=>e.platformId==='linux-x64' && e.channel==='desktop-native');
 assert.equal(ml.signed,false);
 assert.equal(ml.kind,'appimage');
-assert.equal(ml.url,'https://github.com/marcusdhaynes/MeTABolic/releases/download/linux-appimage-v1.0.0-b57f9f1-unsigned/MeTABolic-linux-x86_64-unsigned.AppImage');
-assert.equal(ml.sha256,'37835d9ba01c8de0b9c3738e862f9f507bb7afade6203bd911f3c6a602b07a03');
-assert.equal(ml.sizeBytes,99625464);
-assert.match(ml.platform,/unsigned.*Ubuntu 24\.04.*signed cached updates tested.*full cold update and other distributions unqualified/);
+assert.equal(ml.url,'https://github.com/marcusdhaynes/MeTABolic/releases/download/linux-sur-v2-genuine-1000376-1000379-a36aff7/MeTABolic-linux-x86_64-unsigned.AppImage');
+assert.ok(projectDownloads('MeTABolic').some(e=>e.url==='https://github.com/marcusdhaynes/MeTABolic/releases/download/linux-appimage-v1.0.0-b57f9f1-unsigned/MeTABolic-linux-x86_64-unsigned.AppImage'),'previous Linux AppImage remains in all platforms');
+assert.equal(ml.sha256,'f7ac43753f21b422ff42ea19e8d928bfc6eaec8835179f3110f409ac1e2bf49b');
+assert.equal(ml.sizeBytes,90155512);
+assert.match(ml.platform,/unsigned.*Ubuntu 24\.04.*Mesa GLES2 and GStreamer base required.*authenticated content-only updates tested.*2 MiB unknown network limit.*native AppImage self-updates and other distributions unqualified/);
 assert.equal(projectPlatformStatus('MeTABolic').find(s=>s.id==='linux-x64').status,'verified-desktop-unsigned');
 assert.match(projectPlatformStatus('MeTABolic').find(s=>s.id==='linux-x64').text,/Tested Linux x64 AppImage.*GLIBC 2\.39/);
 assert.throws(()=>validateDesktopFallback({...ml,url:ml.url.replace(/\.AppImage$/,'.zip')}),/qualified Linux x64 AppImage/);
