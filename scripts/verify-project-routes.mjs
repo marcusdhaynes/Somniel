@@ -1,5 +1,6 @@
 process.on('uncaughtException',e=>{console.log('::error::'+String(e&&e.stack||e).replace(/\n/g,' | '));process.exit(1)});process.on('unhandledRejection',e=>{console.log('::error::'+String(e&&e.stack||e).replace(/\n/g,' | '));process.exit(1)});
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { knownProjectRoutes, projectDownloads, projectLaunchHref, projectRoute, projectPlatformStatus, platformLogoPaths, projectPlatformIcons, PLATFORM_ICON_GROUPS } from '../src/data/projectRoutes.mjs';
@@ -41,7 +42,11 @@ assert.equal(projectPlatformStatus('MeTABolic').find(s=>s.id==='windows-x64').st
 assert.throws(()=>validateDesktopFallback({...verifiedDesktopFallbacks[0],url:mw.url.replace(/\.exe$/,'.zip')}),/direct unsigned portable EXE/);
 // Keep the same pinned legacy archive downloads, but never report a
 // checksum-verified ZIP as a standalone verified runtime or SUR update proof.
-for (const archive of verifiedContainers.filter(e=>/\.zip$/i.test(e.url))) {
+const legacyArchives = verifiedContainers.filter(e=>/\.zip$/i.test(e.url));
+assert.equal(legacyArchives.length,37,'retained historical desktop archives');
+assert.equal(createHash('sha256').update(legacyArchives.map(e=>e.url).sort().join('\n')).digest('hex'),
+  '3e1ebb157a70a55ba262e071b433a2e953aba8af33536baed2e6450655e058f6','37 exact previously published archive URLs unchanged');
+for (const archive of legacyArchives) {
   const asset=projectDownloads(archive.slug).find(x=>x.url===archive.url);
   assert.ok(asset, 'existing archive remains accessible');
   assert.equal(asset.channel,'archive');
@@ -50,6 +55,18 @@ for (const archive of verifiedContainers.filter(e=>/\.zip$/i.test(e.url))) {
   assert.doesNotMatch(asset.platform,/ · SUR container$/);
   const status=projectPlatformStatus(archive.slug).find(x=>x.id===archive.platformId);
   assert.equal(status.status,'archive-build-only');
+  const app=projectRoute(archive.slug);
+  const icons=projectPlatformIcons(app.repo,app.url,app.name);
+  const group=archive.platformId.split('-')[0];
+  const icon=icons.find(i=>i.id===group);
+  assert.ok(icon.extras.some(d=>d.url===archive.url),'archive preserved as labelled secondary action');
+  assert.ok(icon.url!==archive.url,'archival ZIP is never primary');
+  if (!projectDownloads(archive.slug).some(d=>d.channel!=='archive' && (d.platformId||d.icon).startsWith(group))) {
+    assert.equal(icon.available,false,'archive-only platform muted');
+    assert.equal(icon.status,'archive-build-only');
+    assert.match(icon.title,/legacy archive available in All platforms/);
+    assert.equal(icon.url,undefined);
+  }
 }
 for (const entry of verifiedContainers.filter(e=>e.platformId==='android')) {
   assert.equal(entry.signed,true);
@@ -74,6 +91,15 @@ assert.equal(projectLaunchHref('Calliopen','https://example.com/','/'),'https://
 assert.equal(projectLaunchHref('Axiom','https://example.com/','/'),'/axiom/'); // hosted mount is the app
 assert.equal(projectLaunchHref('MeTABolic','https://example.com/','/'),'https://marcusdhaynes.github.io/MeTABolic/');
 const catalog = await read('projects/index.html');
+const detailMarkup = [...catalog.matchAll(/<details class="platform-status"[\s\S]*?<\/details>/g)].map(m=>m[0]).join('\n');
+const primaryMarkup = [...catalog.matchAll(/<a\b[^>]*data-platform-group="[^"]+"[^>]*>/g)].map(m=>m[0]).join('\n');
+for (const archive of legacyArchives) {
+  assert.ok(detailMarkup.includes('href="'+archive.url+'"'),'static catalog details preserve '+archive.url);
+  assert.ok(!primaryMarkup.includes('href="'+archive.url+'"'),'static catalog primary excludes '+archive.url);
+}
+assert.ok(primaryMarkup.includes('href="'+ma.url+'"'),'exact signed MeTABolic primary APK unchanged');
+assert.ok(primaryMarkup.includes('href="'+minternetWin.url+'"'),'exact Minternet portable EXE unchanged');
+assert.ok(primaryMarkup.includes('href="'+mw.url+'"'),'exact MeTABolic portable EXE unchanged');
 let mountedAxiom = false;
 let mountedEnumu = false;
 let mountedChatGPTBackup = false;
@@ -148,6 +174,8 @@ for(const app of knownProjectRoutes){
   assert.equal(icons.length,12,app.slug+' shows all 12 platform icons');
   assert.ok(icons.every(i=>platformLogoPaths[i.icon] && i.title && i.ariaLabel),app.slug+' every platform icon labelled');
   assert.ok(icons.every(i=>i.available ? !!i.url : !i.url),app.slug+' unavailable platforms have no fake link');
+  assert.ok(icons.every(i=>!i.url || !/\.zip$/i.test(i.url)), app.slug+' primary icons never direct to archives');
+  assert.deepEqual(icons.flatMap(i=>i.extras.map(d=>d.url)).concat(icons.filter(i=>i.download).map(i=>i.url)).sort(),projectDownloads(app.repo).map(d=>d.url).sort(),app.slug+' retains every native/archive action exactly once');
   for(const i of icons) assert.ok(catalog.includes('data-platform-group="'+i.id+'"'),app.slug+' catalog missing '+i.id);
 }
 for(const app of knownProjectRoutes){ const st=projectPlatformStatus(app.repo);
