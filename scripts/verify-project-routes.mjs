@@ -20,9 +20,9 @@ assert.equal(DOWNLOAD_APPS.length,20);
 const ma=projectDownloads('MeTABolic').find(e=>e.platformId==='android');
 assert.equal(ma.channel,'sur');
 assert.equal(ma.signed,true);
-assert.equal(ma.url,'https://github.com/marcusdhaynes/MeTABolic/releases/download/android-sur-v2-200433/MeTABolic-Android-SUR.apk');
-assert.equal(ma.sha256,'1f97c2736db1550224934721b44fc99a7f2acfcb316276d4593c697e19029801');
-assert.equal(ma.sizeBytes,5556988);
+assert.equal(ma.url,'https://github.com/marcusdhaynes/MeTABolic/releases/download/android-sur-v2-200435/MeTABolic-Android-SUR.apk');
+assert.equal(ma.sha256,'713f47417c134d05a778b7140615386fede4a357fde28717c9da0229479c726e');
+assert.equal(ma.sizeBytes,11571318);
 assert.match(ma.platform,/SUR container/);
 assert.equal(projectPlatformStatus('MeTABolic').find(s=>s.id==='android').status,'verified-container');
 assert.equal(verifiedNativeApks.find(e=>e.slug==='metabolic').url,'https://github.com/marcusdhaynes/MeTABolic/releases/download/v0.1.360/MeTABolic-Android.apk');
@@ -188,7 +188,7 @@ for (const archive of legacyArchives) {
   assert.ok(detailMarkup.includes('href="'+archive.url+'"'),'static catalog details preserve '+archive.url);
   assert.ok(!primaryMarkup.includes('href="'+archive.url+'"'),'static catalog primary excludes '+archive.url);
 }
-assert.ok(primaryMarkup.includes('href="'+ma.url+'"'),'exact signed MeTABolic primary APK unchanged');
+assert.ok(primaryMarkup.includes('href="'+ma.url+'"'),'exact signed corrected MeTABolic primary APK');
 assert.ok(primaryMarkup.includes('href="'+minternetWin.url+'"'),'exact Minternet portable EXE unchanged');
 assert.ok(primaryMarkup.includes('href="'+mw.url+'"'),'exact new MeTABolic signed-content runtime direct EXE');
 assert.ok(primaryMarkup.includes('href="'+axiomWin.url+'"'),'qualified direct Axiom native EXE');
@@ -201,6 +201,7 @@ assert.ok(primaryMarkup.includes('href="'+sdgWin.url+'"'),'qualified direct SDGG
 assert.ok(primaryMarkup.includes('href="'+subvWin.url+'"'),'qualified direct Subversion native EXE');
 assert.ok(primaryMarkup.includes('href="'+phemeWin.url+'"'),'qualified direct PHEME native EXE');
 assert.ok(primaryMarkup.includes('href="'+senWin.url+'"'),'qualified direct Seneternal native EXE');
+assert.ok(!primaryMarkup.includes('android-sur-v2-200433/MeTABolic-Android-SUR.apk'),'superseded factory APK not primary');
 let mountedAxiom = false;
 let mountedEnumu = false;
 let mountedChatGPTBackup = false;
