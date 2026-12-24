@@ -27,3 +27,5 @@ test('two applications use one verified identity with separate sessions',async()
  await second.signOut({everywhere:true});assert.ok(calls.includes('/auth/v1/logout?scope=global'));
 });
 test('provider flow targets one authority and requires PKCE',()=>{const u=new URL(oauthURL('google','https://example.invalid/callback','a'.repeat(43)));assert.equal(u.origin,PROJECT);assert.equal(u.searchParams.get('code_challenge_method'),'s256');assert.throws(()=>oauthURL('unverified','https://example.invalid/','a'.repeat(43)));});
+
+test('Google adds only openid OIDC scope; Telegram and GitHub scope behavior unchanged',()=>{const redirect='https://marcusdhaynes.github.io/Somniel/somniel-login/account/?metabolic_native=1',challenge='a'.repeat(43);const google=new URL(oauthURL('google',redirect,challenge)),telegram=new URL(oauthURL('custom:telegram',redirect,challenge)),github=new URL(oauthURL('github',redirect,challenge));assert.equal(google.searchParams.get('scopes'),'openid');assert.equal(google.searchParams.get('redirect_to'),redirect);assert.equal(telegram.searchParams.has('scopes'),false);assert.equal(github.searchParams.get('scopes'),'user:email');});
