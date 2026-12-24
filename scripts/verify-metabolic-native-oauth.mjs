@@ -34,22 +34,24 @@ function central(){
 }
 const active=()=>central().identity;
 const noRedirect=f=>assert.equal(f.calls.filter(x=>x[0]==='replace'||x[0]==='assign').length,0);
-test('public policy exact data-only schema, known IDs, duplicate keys/values rejected',()=>{
+test('public policy exact data-only schema, bounded future IDs, duplicate keys/values rejected',()=>{
  const raw=fs.readFileSync(new URL('../public/somniel-login/provider-availability.json',import.meta.url),'utf8');
  assert.deepEqual(parseProviderAvailability(raw),policy());
- for(const p of [null,[],{schemaVersion:2,disabled:[],enabledCustom:[]},{...policy(),extra:true},{...policy(),disabled:['unknown']},{...policy(),disabled:['google','google']},{...policy(),enabledCustom:['google']},{...policy(),enabledCustom:['custom:unknown']},{...policy(),enabledCustom:['custom:telegram','custom:telegram']}])assert.throws(()=>parseProviderAvailability(JSON.stringify(p)));
+ for(const p of [null,[],{schemaVersion:2,disabled:[],enabledCustom:[]},{...policy(),extra:true},{...policy(),disabled:['not/valid']},{...policy(),disabled:['google','google']},{...policy(),enabledCustom:['google']},{...policy(),enabledCustom:['custom:INVALID']},{...policy(),enabledCustom:['custom:telegram','custom:telegram']}])assert.throws(()=>parseProviderAvailability(JSON.stringify(p)));
  assert.throws(()=>parseProviderAvailability('{"schemaVersion":1,"disabled":[],"disabled":[],"enabledCustom":[]}'));
+ assert.throws(()=>parseProviderAvailability(JSON.stringify({...policy(),disabled:Array.from({length:65},(_,i)=>'future'+i)})));
+ assert.deepEqual(parseProviderAvailability(JSON.stringify({...policy(),disabled:['future_provider'],enabledCustom:['custom:telegram','custom:future_provider']})),{...policy(),disabled:['future_provider'],enabledCustom:['custom:telegram','custom:future_provider']});
 });
 test('fresh shared provider policy toggles built-in and custom without code changes; disables invalidate prior results',async()=>{
  const c=central();let p=await c.identity.providers();
  assert.equal(p.google,true);assert.equal(p.github,true);assert.equal(p.apple,false);assert.equal(p['custom:telegram'],true);assert.equal(p['custom:amazon'],false);
  c.setPolicy({schemaVersion:1,disabled:['google','custom:telegram'],enabledCustom:['custom:telegram','custom:amazon']});
  p=await c.identity.providers();assert.equal(p.google,false);assert.equal(p['custom:telegram'],false);assert.equal(p['custom:amazon'],true);assert.equal(p.github,true);
- c.setPolicy(policy());c.setExternal({google:false,github:true});p=await c.identity.providers();assert.equal(p.google,false);assert.equal(p['custom:telegram'],true);
+ c.setPolicy({...policy(),disabled:['future_provider'],enabledCustom:['custom:telegram','custom:future_provider']});c.setExternal({google:false,github:true});p=await c.identity.providers();assert.equal(p.google,false);assert.equal(p['custom:telegram'],true);assert.equal(Object.hasOwn(p,'custom:future_provider'),false);assert.equal(p.github,true);
  const policyCalls=c.requests.filter(([u])=>u.startsWith(PROVIDER_AVAILABILITY_URL));assert.equal(new Set(policyCalls.map(([u])=>u)).size,3);
  for(const [url,options] of policyCalls){assert.equal(new URL(url).origin,'https://marcusdhaynes.github.io');assert.equal(new URL(url).pathname,'/Somniel/somniel-login/provider-availability.json');assert.equal(options.cache,'no-store');assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');assert.equal(options.headers,undefined);}
  for(const mode of ['network','settings-error','policy-error','redirect','bad-settings']){c.setMode(mode);assert.ok(Object.values(await c.identity.providers()).every(v=>v===false));}
- c.setMode('ok');c.setPolicy({...policy(),disabled:['invalid']});assert.ok(Object.values(await c.identity.providers()).every(v=>v===false));
+ c.setMode('ok');c.setPolicy({...policy(),disabled:['invalid/format']});assert.ok(Object.values(await c.identity.providers()).every(v=>v===false));
 });
 test('native starts Google, Telegram, and generic active GitHub using actual shared policy, exact PKCE redirect',async()=>{
  for(const provider of ['google','custom:telegram','github']){
@@ -76,8 +78,8 @@ test('native callback consumes same-tab state and clears history before exact sc
  const replay=fake(callback('abc-DEF_123'));await relayMetabolicNativeOAuth(replay.win,()=>now,active());noRedirect(replay);assert.equal(replay.a.hidden,true);
 });
 test('generic provider failure returns only oauth_failed, no provider error data',async()=>{
- const f=fake(NATIVE_REDIRECT+'&error=access_denied&error_code=oauth_cancelled&error_description='+encodeURIComponent('synthetic detail'),{[NATIVE_PENDING_KEY]:JSON.stringify(pending)});
- await relayMetabolicNativeOAuth(f.win,()=>now,active());assert.equal(f.a.href,'com.somniel.metabolic://oauth/callback?nonce='+nonce+'&error=oauth_failed');assert.ok(!f.p.textContent.includes('synthetic detail'));assert.equal(f.calls[1][2],null);
+ for(const separator of ['&','#']){const f=fake(NATIVE_REDIRECT+separator+'error=access_denied&error_code=oauth_cancelled&error_description='+encodeURIComponent('synthetic detail'),{[NATIVE_PENDING_KEY]:JSON.stringify(pending)});
+ await relayMetabolicNativeOAuth(f.win,()=>now,active());assert.equal(f.a.href,'com.somniel.metabolic://oauth/callback?nonce='+nonce+'&error=oauth_failed');assert.ok(!f.p.textContent.includes('synthetic detail'));assert.equal(f.calls[1][2],null);}
 });
 test('malformed, duplicate, arbitrary redirect, token/verifier start fragments denied; unknown provider rejected',async()=>{
  for(const url of [start('unknown'),start('google')+'&nonce='+nonce,start('google')+'&redirect_to=https://bad.invalid',start('google')+'&access_token=x',start('google')+'&verifier=x',start('google').replace(challenge,'short'),start('google').replace(nonce,'bad'),start('google')+'&',start('google').replace('google','%ZZ'),NATIVE_REDIRECT+'#metabolic_native_oauth=1']){
@@ -91,7 +93,7 @@ test('missing/expired/future state, code/hash/token replay, duplicates and wrong
  [callback('x'),{}],[callback('x'),{[NATIVE_PENDING_KEY]:JSON.stringify({...pending,started:now-600001})}],[callback('x'),{[NATIVE_PENDING_KEY]:JSON.stringify({...pending,started:now+1})}],
  [callback('x'),{[NATIVE_PENDING_KEY]:JSON.stringify({...pending,verifier:'forbidden'})}],
  [NATIVE_REDIRECT,good],[NATIVE_CALLBACK_PAGE+'?code=x',good],[callback('x')+'&code=y',good],[callback('x')+'&error=access_denied',good],
- [callback('x')+'&access_token=x',good],[callback('x')+'&code_verifier=x',good],[callback('x')+'#access_token=x',good],[NATIVE_REDIRECT+'#error=access_denied',good],[callback('x')+'&unknown=1',good],[callback('a\n'),good],[NATIVE_CALLBACK_PAGE+'?metabolic_native=1&metabolic_native=1&code=x',good]];
+ [callback('x')+'&access_token=x',good],[callback('x')+'&code_verifier=x',good],[callback('x')+'#access_token=x',good],[NATIVE_REDIRECT+'#error=access_denied&access_token=x',good],[NATIVE_REDIRECT+'#error=access_denied&error=duplicate',good],[callback('x')+'#error=access_denied',good],[NATIVE_REDIRECT+'&error=access_denied#error=access_denied',good],[NATIVE_REDIRECT+'#error_code=without_error',good],[NATIVE_REDIRECT+'#error=access_denied&unknown=1',good],[callback('x')+'&unknown=1',good],[callback('a\n'),good],[NATIVE_CALLBACK_PAGE+'?metabolic_native=1&metabolic_native=1&code=x',good]];
  for(const [url,initial] of cases){const f=fake(url,initial);assert.equal(await relayMetabolicNativeOAuth(f.win,()=>now,active()),true);noRedirect(f);assert.equal(f.a.hidden,true);}
  for(const url of [callback('x').replace('marcusdhaynes.github.io','wrong.invalid'),callback('x').replace('/account/','/other/')]){const f=fake(url,good);assert.equal(await relayMetabolicNativeOAuth(f.win,()=>now,active()),false);assert.equal(f.calls.length,0);assert.equal(f.sessionStorage.getItem(NATIVE_PENDING_KEY),good[NATIVE_PENDING_KEY]);}
 });
