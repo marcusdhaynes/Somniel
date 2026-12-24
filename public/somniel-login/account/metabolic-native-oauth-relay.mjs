@@ -1,5 +1,5 @@
 // Browser-to-native MeTABolic transaction relay; never receives a verifier or session token.
-import {SomnielIdentity,oauthURL,SOCIAL_PROVIDERS,PROJECT} from '../v1/identity.mjs?v=20261224-native-policy1';
+import {SomnielIdentity,oauthURL,SOCIAL_PROVIDERS,PROJECT} from '../v1/identity.mjs?v=20261224-native-policy2';
 export const NATIVE_CALLBACK_PAGE='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
 export const NATIVE_REDIRECT=NATIVE_CALLBACK_PAGE+'?metabolic_native=1';
 export const NATIVE_PENDING_KEY='metabolic.native.oauth.pending.v1';
