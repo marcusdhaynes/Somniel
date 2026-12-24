@@ -78,8 +78,10 @@ export function projectPlatformIcons(repo, launchHref, appName) {
   const downloads = projectDownloads(repo);
   return PLATFORM_ICON_GROUPS.map(g => {
     const groupDownloads = downloads.filter(d=>groupOf(d)===g.id);
-    const primary = groupDownloads[0];
-    const extras = groupDownloads.slice(1);
+    // Archived build artifacts are deliberately secondary. Only a direct
+    // downloadable native file can activate the main platform icon.
+    const primary = groupDownloads.find(d=>d.channel!=='archive' && !/\.zip$/i.test(d.url));
+    const extras = groupDownloads.filter(d=>d!==primary);
     const variantStatus = statuses.filter(s=>groupOf({platformId:s.id})===g.id);
     if (g.id === 'web') {
       const st = byId.web;
@@ -95,14 +97,16 @@ export function projectPlatformIcons(repo, launchHref, appName) {
       const arch = variantStatus.filter(s=>!['verified-container','archive-build-only','verified-native','signed-native-pending-install','verified-desktop-unsigned'].includes(s.status))
         .map(s=>s.label+': '+s.status.replaceAll('-',' ')).join(' · ');
       return Object.freeze({...g, available:true, url:primary.url, download:primary,
-        status:primary.channel==='archive'?'archive-build-only':primary.channel==='desktop-native'?'verified-desktop-unsigned':primary.channel==='native'?(primary.installationVerified?'verified-native':'signed-native-pending-install'):'verified-container',
+        status:primary.channel==='desktop-native'?'verified-desktop-unsigned':primary.channel==='native'?(primary.installationVerified?'verified-native':'signed-native-pending-install'):'verified-container',
         title:'Download '+primary.platform+more+(arch?' · '+arch:''),
         ariaLabel:'Download '+name+' · '+primary.platform, extras:Object.freeze(extras)});
     }
+    const archive = extras.some(d=>d.channel==='archive' || /\.zip$/i.test(d.url));
     const st = byId[g.id] || variantStatus[0];
-    const reason = st?.text || (g.label+' — not published yet for '+name);
+    const reason = archive ? g.label+' — standalone download not verified; legacy archive available in All platforms (extract first; build only)'
+      : st?.text || (g.label+' — not published yet for '+name);
     return Object.freeze({...g, available:false, url:undefined,
-      status: st?.status || 'building', title:reason,
-      ariaLabel:reason, extras:Object.freeze([])});
+      status: archive ? 'archive-build-only' : (st?.status || 'building'), title:reason,
+      ariaLabel:reason, extras:Object.freeze(extras)});
   });
 }
