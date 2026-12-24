@@ -12,7 +12,8 @@ export function parseProviderAvailability(raw){
  // This schema is a flat object of a version and two arrays of known strings.
  // Counting property tokens also rejects duplicate keys that JSON.parse collapses.
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).sort().join(',')!=='disabled,enabledCustom,schemaVersion'||(raw.match(/"(?:[^"\\]|\\.)*"\s*:/g)||[]).length!==3||p.schemaVersion!==1)throw Error('Invalid sign-in policy.');
- const valid=(values,custom)=>Array.isArray(values)&&values.length<=SOCIAL_PROVIDERS.length&&new Set(values).size===values.length&&values.every(id=>typeof id==='string'&&SOCIAL_PROVIDERS.includes(id)&&(!custom||id.startsWith('custom:')));
+ // Syntactically valid future IDs are ignored by older clients, not a reason to disable all their known providers.
+ const valid=(values,custom)=>Array.isArray(values)&&values.length<=64&&new Set(values).size===values.length&&values.every(id=>typeof id==='string'&&/^(?:custom:)?[a-z][a-z0-9_-]{0,47}$/.test(id)&&(!custom||id.startsWith('custom:')));
  if(!valid(p.disabled,false)||!valid(p.enabledCustom,true))throw Error('Invalid sign-in policy.');
  return p;
 }
