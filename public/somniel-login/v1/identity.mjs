@@ -7,7 +7,7 @@ export const CUSTOM_PROVIDERS_ENABLED=Object.freeze(['custom:telegram']);
 export const PROVIDER_AVAILABILITY_URL='https://marcusdhaynes.github.io/Somniel/somniel-login/provider-availability.json';
 const unavailableProviders=()=>Object.fromEntries(SOCIAL_PROVIDERS.map(p=>[p,false]));
 export function parseProviderAvailability(raw){
- if(typeof raw!=='string'||raw.length>4096)throw Error('Invalid sign-in policy.');
+ if(typeof raw!=='string'||raw.length>8192)throw Error('Invalid sign-in policy.');
  const p=JSON.parse(raw);
  // This schema is a flat object of a version and two arrays of known strings.
  // Counting property tokens also rejects duplicate keys that JSON.parse collapses.
