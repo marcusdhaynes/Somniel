@@ -1,11 +1,11 @@
 import {mountSomnielLogin,applyProviderAvailability} from '../v1/panel.mjs?v=20261212-connect5';
-import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY} from '../v1/identity.mjs?v=20261224-native-policy1';
+import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY} from '../v1/identity.mjs?v=20261224-native-policy2';
 import {mountAccountManager,readUsername,providerLabel} from '../v1/account-manager.mjs?v=20261212-connect5';
 import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
 import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=3';
 import {relaySeneternalOAuth} from './seneternal-oauth-relay.mjs?v=1';
 import {relayMetabolicOAuth} from './metabolic-oauth-relay.mjs?v=1';
-import {relayMetabolicNativeOAuth} from './metabolic-native-oauth-relay.mjs?v=1';
+import {relayMetabolicNativeOAuth} from './metabolic-native-oauth-relay.mjs?v=2';
 import {relayAppOAuth} from './app-oauth-relays.mjs?v=4';
 if(!(await relayMetabolicNativeOAuth())&&!window.__metabolicReturning&&!relayMetabolicOAuth()&&!relaySeneternalOAuth()&&!relayMarmaladeOAuth()&&!relayIrisOAuth()&&!relayAppOAuth()){
 const $=id=>document.getElementById(id);
