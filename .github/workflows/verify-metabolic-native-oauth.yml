@@ -1,7 +1,7 @@
 name: Verify native OAuth relay and central provider policy (held)
 on:
   push:
-    branches: [main,verify/metabolic-native-oauth-relay]
+    branches: [main,verify/metabolic-native-oauth-relay,verify/native-oauth-contract-followup]
     paths: ['public/somniel-login/**','scripts/verify-metabolic-native-oauth.mjs','scripts/verify-site-build.mjs','.github/workflows/verify-metabolic-native-oauth.yml','docs/README-provider-availability.md']
   pull_request:
     branches: [main]
@@ -23,7 +23,7 @@ jobs:
       - run: node --check public/somniel-login/account/portal.mjs
   ordinary:
     # Main already has ordinary Pages/DreamHost deployment build verification.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/verify/metabolic-native-oauth-relay'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/verify/metabolic-native-oauth-relay' || github.ref == 'refs/heads/verify/native-oauth-contract-followup')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     strategy:
