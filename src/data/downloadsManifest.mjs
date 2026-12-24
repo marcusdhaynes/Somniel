@@ -133,7 +133,7 @@ export function validateDesktopFallback(e) {
 verifiedDesktopFallbacks.forEach(validateDesktopFallback);
 // Historical desktop ZIPs are retained as archival download links, not asserted to be standalone runnable SUR releases.
 const isDesktopArchive = e => /\.zip$/i.test(e.url||'') && e.platformId!=='android';
-const availableDownloads = () => [...verifiedContainers,...verifiedDesktopFallbacks.filter(n=>!verifiedContainers.some(s=>s.slug===n.slug && s.platformId===n.platformId)),...verifiedNativeApks.filter(n=>!verifiedContainers.some(s=>s.slug===n.slug && s.platformId===n.platformId))];
+const availableDownloads = () => [...verifiedContainers,...verifiedDesktopFallbacks.filter(n=>!verifiedContainers.some(s=>s.slug===n.slug && s.platformId===n.platformId && !isDesktopArchive(s))),...verifiedNativeApks.filter(n=>!verifiedContainers.some(s=>s.slug===n.slug && s.platformId===n.platformId))];
 
 const CONSOLE_GAMES = new Set(['starborn','seneternal']); // only plausible native-console titles (rollout matrix 2026-12-21)
 const NA = 'not-applicable', B = 'building';
@@ -170,9 +170,9 @@ export const STATUS_LABEL = Object.freeze({
 function statusFor(slug, p) {
   const hit = verifiedContainers.filter(e=>e.slug===slug && e.platformId===p.id);
   if (hit.some(e=>!isDesktopArchive(e))) return ['verified-container',''];
-  if (hit.length) return ['archive-build-only','extract first; signed in-container updates not verified'];
   const desktop = verifiedDesktopFallbacks.find(e=>e.slug===slug && e.platformId===p.id);
   if (desktop) return ['verified-desktop-unsigned',desktop.statusNote || 'requires system WebView2; desktop SUR updates pending'];
+  if (hit.length) return ['archive-build-only','extract first; signed in-container updates not verified'];
   const native = verifiedNativeApks.find(e=>e.slug===slug && e.platformId===p.id);
   if (native) return [native.qualification==='installed'?'verified-native':'signed-native-pending-install', 'existing native APK; SUR qualification in progress'];
   const o = OVERRIDES[slug]?.[p.id]; if (o) return o;

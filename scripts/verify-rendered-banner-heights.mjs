@@ -6,12 +6,19 @@ import { join, normalize, extname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 
-import { knownProjectRoutes, projectPlatformIcons, projectLaunchHref } from '../src/data/projectRoutes.mjs';
+import { knownProjectRoutes, projectDownloads, projectPlatformIcons, projectLaunchHref } from '../src/data/projectRoutes.mjs';
 const expectedAndroidByName = Object.fromEntries(knownProjectRoutes.map(app => {
   const icon = projectPlatformIcons(app.repo,projectLaunchHref(app.repo,app.url,'/'),app.name).find(i=>i.id==='android');
   return [app.name.toLowerCase().replace(/\s+/g,''),icon?.available ? icon.url : null];
 }));
 
+const expectedArchiveByName = Object.fromEntries(knownProjectRoutes.map(app=>[
+  app.name.toLowerCase().replace(/\s+/g,''), projectDownloads(app.repo).filter(d=>d.channel==='archive').map(d=>d.url).sort()
+]));
+const expectedPrimaryByName = Object.fromEntries(knownProjectRoutes.map(app=>[
+  app.name.toLowerCase().replace(/\s+/g,''), projectPlatformIcons(app.repo,projectLaunchHref(app.repo,app.url,'/'),app.name)
+    .filter(i=>i.download).map(i=>i.url).sort()
+]));
 const dist = join(process.cwd(), 'dist');
 const marker = '__verify-rendered-card-height.html';
 const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="utf-8"></head>
@@ -100,22 +107,36 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         const galleryDoc = iframe.contentDocument;
         if (galleryDoc.querySelector('#project-downloads')) throw Error('Downloads escaped individual app cards');
         const downloads = previewCards.flatMap(card=>[...card.querySelectorAll('a.project-download')]);
-        const platforms = 'windows,macos,linux,android';
-        if (downloads.length < 30 || downloads.some(link=>!link.querySelector('svg')) || new Set(downloads.map(link=>link.href)).size !== downloads.length ||
+        const expectedArchives = ${JSON.stringify(expectedArchiveByName)};
+        const expectedPrimary = ${JSON.stringify(expectedPrimaryByName)};
+        if (!downloads.length || downloads.some(link=>/\.zip$/i.test(link.href)) || downloads.some(link=>!link.querySelector('svg')) || new Set(downloads.map(link=>link.href)).size !== downloads.length ||
             downloads.some(link=>!link.closest('.project-preview-card') || !link.href.startsWith('https://github.com/marcusdhaynes/') || !link.href.includes('/releases/download/')))
           throw Error('Released downloads missing, duplicated, or misplaced');
         for (const card of previewCards) {
           const name = card.querySelector('h3').textContent;
           const group = card.querySelector('.project-download-options');
           if (!group || group.getAttribute('aria-label') !== name + ' platforms') throw Error('Missing app platform group: ' + name);
+          const key = name.toLowerCase().replace(/\s+/g,'');
           const options = [...group.children];
           const st=group.querySelector('details.platform-status');
-          if (!['Calypso','Wishless','Deltos'].includes(name) && (!st || st.querySelectorAll('li').length!==15 || [...st.querySelectorAll('li')].some(li=>!li.querySelector('svg[aria-label]')))) throw Error('Missing 15-platform honest status/icons: '+name);
+          if (!['Calypso','Wishless','Deltos'].includes(name) && (!st || st.querySelectorAll('li[data-status]').length!==15 || [...st.querySelectorAll('li[data-status]')].some(li=>!li.querySelector('svg[aria-label]')))) throw Error('Missing 15-platform honest status/icons: '+name);
           const cells=[...group.querySelectorAll('[data-platform-group]')];
           const want=['android','ios','windows','macos','linux','web','xbox','playstation','nintendo','steam-deck','chromeos','smart-tv'];
           if (JSON.stringify(cells.map(c=>c.dataset.platformGroup))!==JSON.stringify(want)) throw Error('Card must show all 12 platform icons in order: '+name+' '+cells.map(c=>c.dataset.platformGroup));
           if (cells.some(c=>c.textContent.trim()||!c.querySelector('svg')||!c.title||!c.getAttribute('aria-label'))) throw Error('Platform icons must be icon-only with tooltip/aria: '+name);
           if (cells.some(c=>c.classList.contains('project-platform-unavailable') && c.tagName==='A')) throw Error('Unavailable platform is a fake link: '+name);
+          const primary = [...group.querySelectorAll('a.project-download')].map(a=>a.href).sort();
+          if (JSON.stringify(primary)!==JSON.stringify(expectedPrimary[key]||[])) throw Error('Primary native links differ on '+name);
+          const archives = [...(st?.querySelectorAll('a[href$=".zip"]')||[])];
+          if (JSON.stringify(archives.map(a=>a.href).sort())!==JSON.stringify(expectedArchives[key]||[])) throw Error('Archive links missing from All-platforms details on '+name);
+          for (const cell of cells.filter(c=>c.dataset.status==='archive-build-only')) {
+            if (cell.tagName!=='SPAN'||cell.getAttribute('aria-disabled')!=='true'||!cell.classList.contains('project-platform-unavailable')||!cell.title.includes('All platforms')||!archives.length) throw Error('Archive-only platform not correctly muted: '+name);
+          }
+          if (archives.length) {
+            st.querySelector('summary').click();
+            if (!st.open || archives.some(a=>a.getBoundingClientRect().height===0 || !a.textContent.includes('Archive, extract first'))) throw Error('Archive details not accessible: '+name);
+            st.querySelector('summary').click();
+          }
           if (['Calypso','Wishless'].includes(name) && group.querySelector('a.project-download')) throw Error('Excluded app has a download: '+name);
         }
         const expectedAndroid = ${JSON.stringify(expectedAndroidByName)};
@@ -137,6 +158,8 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           throw Error('Deltos primary platform icons must be instant downloads (extra formats in All platforms)');
         const staticCards = [...galleryDoc.querySelectorAll('#somniel-static-shell .download-icons')];
         const staticLinks = staticCards.flatMap(group=>[...group.querySelectorAll('a.project-download')]);
+        const staticArchives = staticCards.flatMap(group=>[...group.querySelectorAll('details.platform-status a[href$=".zip"]')]).map(a=>a.href).sort();
+        if (JSON.stringify(staticArchives)!==JSON.stringify(Object.values(expectedArchives).flat().sort())) throw Error('Static catalog did not keep all 37 archived links');
         if (!staticCards.length || false ||
            staticLinks.map(link=>link.href).sort().join(',') !== downloads.map(link=>link.href).sort().join(','))
           throw Error('Static app platform controls differ from interactive catalog');
