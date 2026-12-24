@@ -40,6 +40,14 @@ assert.equal(mw.signed,false);
 assert.match(mw.platform,/unsigned.*offline factory tested.*desktop SUR updates pending/);
 assert.equal(projectPlatformStatus('MeTABolic').find(s=>s.id==='windows-x64').status,'verified-desktop-unsigned');
 assert.throws(()=>validateDesktopFallback({...verifiedDesktopFallbacks[0],url:mw.url.replace(/\.exe$/,'.zip')}),/direct unsigned portable EXE/);
+const axiomWin=projectDownloads('Axiom').find(e=>e.platformId==='windows-x64' && e.channel==='desktop-native');
+assert.equal(axiomWin.signed,false);
+assert.equal(axiomWin.url,'https://github.com/marcusdhaynes/Axiom/releases/download/windows-factory-v1.0.0-9c9f6c5/Axiom-windows-x64-unsigned-portable.exe');
+assert.equal(axiomWin.sha256,'5dc22b5e3e20109817041853815575929414ca9dc589bb7206724e4c3affd273');
+assert.equal(axiomWin.sizeBytes,10061312);
+assert.match(axiomWin.platform,/unsigned.*offline compression and restoration tested.*desktop SUR updates pending/);
+assert.equal(projectPlatformStatus('Axiom').find(s=>s.id==='windows-x64').status,'verified-desktop-unsigned');
+assert.equal(projectPlatformIcons('Axiom','/axiom/','Axiom').find(i=>i.id==='windows').url,axiomWin.url);
 // Keep the same pinned legacy archive downloads, but never report a
 // checksum-verified ZIP as a standalone verified runtime or SUR update proof.
 const legacyArchives = verifiedContainers.filter(e=>/\.zip$/i.test(e.url));
@@ -54,7 +62,8 @@ for (const archive of legacyArchives) {
   assert.doesNotMatch(asset.platform,/Portable, no install/);
   assert.doesNotMatch(asset.platform,/ · SUR container$/);
   const status=projectPlatformStatus(archive.slug).find(x=>x.id===archive.platformId);
-  assert.equal(status.status,'archive-build-only');
+  const fallback=verifiedDesktopFallbacks.find(e=>e.slug===archive.slug && e.platformId===archive.platformId);
+  assert.equal(status.status,fallback?'verified-desktop-unsigned':'archive-build-only');
   const app=projectRoute(archive.slug);
   const icons=projectPlatformIcons(app.repo,app.url,app.name);
   const group=archive.platformId.split('-')[0];
@@ -100,6 +109,7 @@ for (const archive of legacyArchives) {
 assert.ok(primaryMarkup.includes('href="'+ma.url+'"'),'exact signed MeTABolic primary APK unchanged');
 assert.ok(primaryMarkup.includes('href="'+minternetWin.url+'"'),'exact Minternet portable EXE unchanged');
 assert.ok(primaryMarkup.includes('href="'+mw.url+'"'),'exact MeTABolic portable EXE unchanged');
+assert.ok(primaryMarkup.includes('href="'+axiomWin.url+'"'),'qualified direct Axiom native EXE');
 let mountedAxiom = false;
 let mountedEnumu = false;
 let mountedChatGPTBackup = false;
