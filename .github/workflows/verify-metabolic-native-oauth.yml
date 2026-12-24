@@ -1,0 +1,55 @@
+name: Verify native OAuth relay and central provider policy (held)
+on:
+  push:
+    branches: [main,verify/metabolic-native-oauth-relay]
+    paths: ['public/somniel-login/**','scripts/verify-metabolic-native-oauth.mjs','scripts/verify-site-build.mjs','.github/workflows/verify-metabolic-native-oauth.yml','docs/README-provider-availability.md']
+  pull_request:
+    branches: [main]
+    paths: ['public/somniel-login/**','scripts/verify-metabolic-native-oauth.mjs','scripts/verify-site-build.mjs','.github/workflows/verify-metabolic-native-oauth.yml','docs/README-provider-availability.md']
+permissions:
+  contents: read
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: node --test scripts/verify-metabolic-native-oauth.mjs
+      - run: node --check public/somniel-login/account/portal.mjs
+  ordinary:
+    # Main already has ordinary Pages/DreamHost deployment build verification.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/verify/metabolic-native-oauth-relay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [portable,pages]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/verify-contract-separation.mjs
+      - run: node --import tsx scripts/verify-workforce-drafts.mjs
+      - run: node scripts/verify-payscale-components.mjs
+      - run: node scripts/verify-project-gallery.mjs
+      - name: Ordinary site build and exact relay/policy staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.target }}" == pages ]]; then GITHUB_PAGES=true npm run build:web; else npm run build:web; fi
+          node scripts/verify-site-build.mjs "${{ matrix.target }}"
+          for p in somniel-login/account/index.html somniel-login/account/portal.mjs somniel-login/account/metabolic-native-oauth-relay.mjs somniel-login/v1/identity.mjs somniel-login/provider-availability.json; do
+            cmp "public/$p" "dist/$p"
+          done
+      - if: matrix.target == 'pages'
+        run: node scripts/verify-public-card-layout.mjs

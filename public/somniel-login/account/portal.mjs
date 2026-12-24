@@ -1,12 +1,13 @@
 import {mountSomnielLogin,applyProviderAvailability} from '../v1/panel.mjs?v=20261212-connect5';
-import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY} from '../v1/identity.mjs?v=20261212-consent1';
+import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY} from '../v1/identity.mjs?v=20261224-native-policy1';
 import {mountAccountManager,readUsername,providerLabel} from '../v1/account-manager.mjs?v=20261212-connect5';
 import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
 import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=3';
 import {relaySeneternalOAuth} from './seneternal-oauth-relay.mjs?v=1';
 import {relayMetabolicOAuth} from './metabolic-oauth-relay.mjs?v=1';
+import {relayMetabolicNativeOAuth} from './metabolic-native-oauth-relay.mjs?v=1';
 import {relayAppOAuth} from './app-oauth-relays.mjs?v=4';
-if(!window.__metabolicReturning&&!relayMetabolicOAuth()&&!relaySeneternalOAuth()&&!relayMarmaladeOAuth()&&!relayIrisOAuth()&&!relayAppOAuth()){
+if(!(await relayMetabolicNativeOAuth())&&!window.__metabolicReturning&&!relayMetabolicOAuth()&&!relaySeneternalOAuth()&&!relayMarmaladeOAuth()&&!relayIrisOAuth()&&!relayAppOAuth()){
 const $=id=>document.getElementById(id);
 const root=$('login'),member=$('member');
 mountSomnielLogin(root,{stage:$('stage')});
@@ -19,6 +20,7 @@ if(localStorage.getItem(consentKey)==='1'){if(keepBox)keepBox.checked=true;accou
 keepBox?.addEventListener('change',applyConsent);
 let mode='login',busy=false,enabled={},pendingEmail='';
 function msg(s){$('accountInlineStatus').textContent=s;$('memberStatus').textContent=s;}
+async function requireActiveProvider(provider){enabled=await account.providers();availability();if(enabled[provider]!==true)throw Error('Provider not configured.');}
 function availability(){applyProviderAvailability(root,enabled,busy);for(const id of ['accountLogin','accountSignup','showLogin','showSignup','backToLogin','resendEmail','keepSignedIn']){const el=$(id);if(el)el.disabled=busy;}}
 function screen(next){mode=next;const signup=next==='signup',verify=next==='verify';$('authForm').hidden=verify;$('verificationPanel').hidden=!verify;for(const id of ['signupNameRow','signupEmailRow','signupPasswordRow','accountSignup'])$(id).hidden=!signup;$('accountLogin').hidden=signup;for(const id of ['confirmEmail','confirmPassword','signupName'])$(id).required=signup;$('accountPassword').autocomplete=signup?'new-password':'current-password';$('showLogin').setAttribute('aria-pressed',String(next==='login'));$('showSignup').setAttribute('aria-pressed',String(next!=='login'));$('authTitle').textContent=verify?'Verify your email':signup?'Create your Somniel account':'Welcome Back';$('authSubtitle').textContent=verify?'Confirm once to use your account across participating apps.':signup?'One account for all participating Somniel apps.':'Sign in with your Somniel account to continue.';$('accountPassword').value='';$('confirmPassword').value='';msg('');}
 async function run(fn){if(busy)return;busy=true;availability();try{await fn();}catch(e){msg(e.message||'Authentication failed.');}finally{busy=false;availability();}}
@@ -27,7 +29,7 @@ async function challenge(linkUser=null){const encode=bytes=>btoa(String.fromChar
 let manager=null;
 let pendingCombine=null;
 async function linkAccount(provider,userId){
- if(enabled[provider]!==true)throw Error('Provider not configured.');
+ await requireActiveProvider(provider);
  sessionStorage.setItem('somniel.account.connect.v1',JSON.stringify({provider,time:Date.now()}));
  const challengeValue=await challenge(userId),url=new URL(PROJECT+'/auth/v1/user/identities/authorize');
  for(const [k,v] of Object.entries({provider,redirect_to:redirect(),code_challenge:challengeValue,code_challenge_method:'s256',skip_http_redirect:'true'}))url.searchParams.set(k,v);
@@ -66,7 +68,7 @@ async function finishAbsorb(){
  }catch(e){return e.message||'Connecting failed. Your accounts were not changed.';}
 }
 async function mergeAccount(provider,userId){
- if(enabled[provider]!==true)throw Error('Provider not configured.');
+ await requireActiveProvider(provider);
  const keeperRefresh=sessionStorage.getItem(portalSessionKey)||localStorage.getItem(SHARED_SESSION_KEY);
  if(!keeperRefresh)throw Error('Sign in again before merging.');
  sessionStorage.setItem(mergeKey,JSON.stringify({keeperRefresh,keeperId:userId,provider,time:Date.now()}));
@@ -99,7 +101,7 @@ $('showLogin').onclick=()=>screen('login');$('showSignup').onclick=()=>screen('s
 $('togglePassword').onclick=()=>{const p=$('accountPassword');p.type=p.type==='password'?'text':'password';$('togglePassword').textContent=p.type==='password'?'Show':'Hide';};
 $('authForm').onsubmit=e=>{e.preventDefault();applyConsent();run(async()=>{const email=$('accountEmail').value.trim(),password=$('accountPassword').value;if(mode==='signup'){if(email.toLowerCase()!==$('confirmEmail').value.trim().toLowerCase())throw Error('Email addresses do not match.');if(password!==$('confirmPassword').value)throw Error('Passwords do not match.');pendingEmail=email;const ok=await account.signUp(email,password,{name:$('signupName').value.trim(),challenge:await challenge(),redirectTo:redirect()});if(!ok){screen('verify');return;}}else await account.signIn(email,password);await signedIn();});};
 $('resendEmail').onclick=()=>run(async()=>{if(!pendingEmail)throw Error('Return to registration and enter your email.');await account.request('/auth/v1/resend?redirect_to='+encodeURIComponent(redirect()),{type:'signup',email:pendingEmail});msg('Verification email requested.');});
-for(const b of root.querySelectorAll('[data-provider]'))b.onclick=()=>{applyConsent();run(async()=>{const provider=b.dataset.provider;if(!provider||enabled[provider]!==true)throw Error('Provider is not configured.');location.assign(oauthURL(provider,redirect(),await challenge()));});};
+for(const b of root.querySelectorAll('[data-provider]'))b.onclick=()=>{applyConsent();run(async()=>{const provider=b.dataset.provider;if(!provider)throw Error('Provider is not configured.');await requireActiveProvider(provider);location.assign(oauthURL(provider,redirect(),await challenge()));});};
 async function logout(everywhere){try{await account.signOut({everywhere});}finally{localStorage.removeItem(SHARED_SESSION_KEY);sessionStorage.removeItem(portalSessionKey);member.hidden=true;root.hidden=false;screen('login');}}
 $('backBtn').onclick=()=>{if(history.length>1&&document.referrer&&new URL(document.referrer).origin!==location.origin){history.back();}else{member.hidden=true;root.hidden=false;screen('login');}};
 $('logout').onclick=()=>run(()=>logout(false));$('globalLogout').onclick=()=>{if(confirm('Sign out of Somniel on all devices?'))run(()=>logout(true));};
