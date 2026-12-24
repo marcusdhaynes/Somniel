@@ -124,7 +124,7 @@ export function validateNativeApk(e) {
 verifiedNativeApks.forEach(validateNativeApk);
 if (new Set(verifiedNativeApks.map(e=>e.slug)).size !== verifiedNativeApks.length) throw new Error('Duplicate native APK');
 // Owner-authorized, tested standalone desktop fallback. Not signed or silent-update-qualified.
-export const verifiedDesktopFallbacks = Object.freeze([{"slug":"metabolic","platformId":"windows-x64","kind":"portable","version":"windows-factory-v1.0.0-20b0f13","sizeBytes":11547136,"sha256":"d4b148e36751ac5b149e9df83bdf1d0701085f8b84e086736aa94eeb870601ff","url":"https://github.com/marcusdhaynes/MeTABolic/releases/download/windows-factory-v1.0.0-20b0f13/MeTABolic-windows-x64-unsigned-portable.exe","signed":false,"verified":"2026-12-23","proof":"Exact one-file offline factory render and exit0 Windows CI 51333662763/job158587117158; published exact bytes reverified run51337472923/job158599956591; owner approved unsigned direct fallback"}]);
+export const verifiedDesktopFallbacks = Object.freeze([{"slug":"metabolic","platformId":"windows-x64","kind":"portable","version":"windows-factory-v1.0.0-20b0f13","sizeBytes":11547136,"sha256":"d4b148e36751ac5b149e9df83bdf1d0701085f8b84e086736aa94eeb870601ff","url":"https://github.com/marcusdhaynes/MeTABolic/releases/download/windows-factory-v1.0.0-20b0f13/MeTABolic-windows-x64-unsigned-portable.exe","signed":false,"verified":"2026-12-23","proof":"Exact one-file offline factory render and exit0 Windows CI 51333662763/job158587117158; published exact bytes reverified run51337472923/job158599956591; owner approved unsigned direct fallback"},{"slug":"minternet","platformId":"windows-x64","kind":"portable","version":"v0.3.1-build.1531-g76b03099","sizeBytes":31169536,"sha256":"9cfbedadd3cb0ee3034612ce54fcfc78fe4f7523c1350b739b5971e102728eb4","url":"https://github.com/marcusdhaynes/Minternet/releases/download/v0.3.1-build.1531-g76b03099/Minternet-Windows-Portable-v0.3.1-build.1531-g76b03099.exe","signed":false,"verified":"2026-12-24","proof":"Exact native Windows build run51481716424/job159095746211 verified portable EXE, native WebView2 browsing, test-vault autofill, native replacement and retained tab; published official feed51484807484 and exact public SHA/PE x64, no Authenticode certificate independently verified","statusNote":"tested native browser; native binary updater; not a SUR WebView container","downloadNote":"unsigned — Windows may warn · tested native browser · native updater · WebView2 required"}]);
 export function validateDesktopFallback(e) {
   validateContainer(e);
   if (!e.platformId.startsWith('windows') || e.kind!=='portable' || e.signed!==false || !/\.exe$/i.test(e.url)) throw new Error('Desktop fallback must be a direct unsigned portable EXE');
@@ -168,7 +168,8 @@ export const STATUS_LABEL = Object.freeze({
 function statusFor(slug, p) {
   const hit = verifiedContainers.filter(e=>e.slug===slug && e.platformId===p.id);
   if (hit.length) return ['verified-container',''];
-  if (verifiedDesktopFallbacks.some(e=>e.slug===slug && e.platformId===p.id)) return ['verified-desktop-unsigned','requires system WebView2; desktop SUR updates pending'];
+  const desktop = verifiedDesktopFallbacks.find(e=>e.slug===slug && e.platformId===p.id);
+  if (desktop) return ['verified-desktop-unsigned',desktop.statusNote || 'requires system WebView2; desktop SUR updates pending'];
   const native = verifiedNativeApks.find(e=>e.slug===slug && e.platformId===p.id);
   if (native) return [native.qualification==='installed'?'verified-native':'signed-native-pending-install', 'existing native APK; SUR qualification in progress'];
   const o = OVERRIDES[slug]?.[p.id]; if (o) return o;
@@ -218,7 +219,7 @@ export function verifiedDownloads(slug) {
     const p = PLATFORMS.find(x=>x.id===e.platformId);
     const native = verifiedNativeApks.includes(e), desktop = verifiedDesktopFallbacks.includes(e);
     return Object.freeze({...e, channel:desktop?'desktop-native':native?'native':'sur', installationVerified:desktop?true:native?e.qualification==='installed':undefined, icon:p.icon, os:p.os, platformId:p.id,
-      platform: p.label+' · '+KIND_LABEL[e.kind]+' · '+e.version+' · '+size(e.sizeBytes)+' · '+(desktop?'unsigned — Windows may warn · offline factory tested · WebView2 required · desktop SUR updates pending':signingNote(e,p)+(native?' · existing native release (SUR pending)'+(e.qualification==='installed'?' · install tested':' · install test pending'):' · SUR container'))});
+      platform: p.label+' · '+KIND_LABEL[e.kind]+' · '+e.version+' · '+size(e.sizeBytes)+' · '+(desktop?(e.downloadNote || 'unsigned — Windows may warn · offline factory tested · WebView2 required · desktop SUR updates pending'):signingNote(e,p)+(native?' · existing native release (SUR pending)'+(e.qualification==='installed'?' · install tested':' · install test pending'):' · SUR container'))});
   }).sort((a,b)=>KIND_ORDER[a.kind]-KIND_ORDER[b.kind]);
 }
 export function detectDownloadOs(ua='', platform='') {
