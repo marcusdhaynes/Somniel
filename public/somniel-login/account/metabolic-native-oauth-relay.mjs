@@ -22,6 +22,7 @@ function strictParams(raw){
  return out;
 }
 const exact=(map,keys)=>map.size===keys.length&&keys.every(k=>map.has(k));
+const errorOnly=(map,withMarker)=>map.has('error')&&map.get('error').trim().length>0&&map.get('error').length<=256&&[...map.keys()].every(k=>['error','error_code','error_description',...(withMarker?['metabolic_native']:[])].includes(k))&&[...map.values()].every(v=>v.length<=2048);
 function nativeMarker(url){
  const hash=new URLSearchParams(url.hash.slice(1));
  return ['metabolic_native','metabolic_native_oauth'].some(k=>url.searchParams.has(k)||hash.has(k))
@@ -73,14 +74,18 @@ export async function relayMetabolicNativeOAuth(win=window,clock=Date.now,identi
    win.location.replace(authorize);
    return true;
   }
-  // PKCE callback requires exact query marker and same-tab fresh state; any hash,
-  // token/verifier, duplicate, second code, or unknown callback parameter is rejected.
-  if(url.hash||!url.search||!recordOk(pending,now))return fail(win,url);
+  // Success is query-only PKCE code; Supabase can report failures in an error-only
+  // fragment. The sole query marker must remain on fragment failures. Tokens,
+  // verifier, duplicates, mixed success/error or unknown keys cannot return a code.
+  if(!url.search||!recordOk(pending,now))return fail(win,url);
   const p=strictParams(url.search.slice(1));
   if(p.get('metabolic_native')!=='1')return fail(win,url);
   let result;
-  if(exact(p,['metabolic_native','code'])&&/^[A-Za-z0-9._~-]{1,2048}$/.test(p.get('code')||''))result=['code',p.get('code')];
-  else if(p.has('error')&&p.get('error')&&p.get('error').length<=256&&[...p.keys()].every(k=>['metabolic_native','error','error_code','error_description'].includes(k))&&[...p.values()].every(v=>v.length<=2048))result=['error','oauth_failed'];
+  if(url.hash){
+   if(!exact(p,['metabolic_native'])||!errorOnly(strictParams(url.hash.slice(1)),false))return fail(win,url);
+   result=['error','oauth_failed'];
+  }else if(exact(p,['metabolic_native','code'])&&/^[A-Za-z0-9._~-]{1,2048}$/.test(p.get('code')||''))result=['code',p.get('code')];
+  else if(errorOnly(p,true))result=['error','oauth_failed'];
   else return fail(win,url);
   const target=new URL(DEST);target.searchParams.set('nonce',pending.nonce);target.searchParams.set(result[0],result[1]);
   // One-use: state and callback query/hash are removed BEFORE any clickable callback.
