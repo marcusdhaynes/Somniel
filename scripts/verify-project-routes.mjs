@@ -48,6 +48,17 @@ assert.equal(axiomWin.sizeBytes,10061312);
 assert.match(axiomWin.platform,/unsigned.*offline compression and restoration tested.*desktop SUR updates pending/);
 assert.equal(projectPlatformStatus('Axiom').find(s=>s.id==='windows-x64').status,'verified-desktop-unsigned');
 assert.equal(projectPlatformIcons('Axiom','/axiom/','Axiom').find(i=>i.id==='windows').url,axiomWin.url);
+const ml=projectDownloads('MeTABolic').find(e=>e.platformId==='linux-x64' && e.channel==='desktop-native');
+assert.equal(ml.signed,false);
+assert.equal(ml.kind,'appimage');
+assert.equal(ml.url,'https://github.com/marcusdhaynes/MeTABolic/releases/download/linux-appimage-v1.0.0-b57f9f1-unsigned/MeTABolic-linux-x86_64-unsigned.AppImage');
+assert.equal(ml.sha256,'37835d9ba01c8de0b9c3738e862f9f507bb7afade6203bd911f3c6a602b07a03');
+assert.equal(ml.sizeBytes,99625464);
+assert.match(ml.platform,/unsigned.*Ubuntu 24\.04.*signed cached updates tested.*full cold update and other distributions unqualified/);
+assert.equal(projectPlatformStatus('MeTABolic').find(s=>s.id==='linux-x64').status,'verified-desktop-unsigned');
+assert.match(projectPlatformStatus('MeTABolic').find(s=>s.id==='linux-x64').text,/Tested Linux x64 AppImage.*GLIBC 2\.39/);
+assert.throws(()=>validateDesktopFallback({...ml,url:ml.url.replace(/\.AppImage$/,'.zip')}),/qualified Linux x64 AppImage/);
+assert.equal(projectPlatformIcons('MeTABolic','https://marcusdhaynes.github.io/MeTABolic/','MeTABolic').find(i=>i.id==='linux').url,ml.url);
 // Keep the same pinned legacy archive downloads, but never report a
 // checksum-verified ZIP as a standalone verified runtime or SUR update proof.
 const legacyArchives = verifiedContainers.filter(e=>/\.zip$/i.test(e.url));
@@ -110,6 +121,7 @@ assert.ok(primaryMarkup.includes('href="'+ma.url+'"'),'exact signed MeTABolic pr
 assert.ok(primaryMarkup.includes('href="'+minternetWin.url+'"'),'exact Minternet portable EXE unchanged');
 assert.ok(primaryMarkup.includes('href="'+mw.url+'"'),'exact MeTABolic portable EXE unchanged');
 assert.ok(primaryMarkup.includes('href="'+axiomWin.url+'"'),'qualified direct Axiom native EXE');
+assert.ok(primaryMarkup.includes('href="'+ml.url+'"'),'qualified direct MeTABolic Linux AppImage');
 let mountedAxiom = false;
 let mountedEnumu = false;
 let mountedChatGPTBackup = false;
