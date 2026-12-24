@@ -1,0 +1,17 @@
+name: Somniel hub owner custody signing policy fixture (no keys)
+on:
+  push:
+    branches: [verify/android-owner-custody-qualification-20261224]
+    paths: ['tools/android-updates/**','.github/workflows/android-owner-custody-fixture.yml']
+permissions:
+  contents: read
+jobs:
+  credential-free:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: for script in tools/android-updates/sign.sh tools/android-updates/stable-signing-policy.sh tools/android-updates/stable-signing-policy-fixture.sh; do bash -n "$script"; done
+      - run: bash tools/android-updates/stable-signing-policy-fixture.sh
