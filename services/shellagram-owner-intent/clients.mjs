@@ -31,5 +31,41 @@ export const ownerIntentClients=Object.freeze({
   "subversion-pages": {
     "origin": "https://marcusdhaynes.github.io",
     "callback": "https://marcusdhaynes.github.io/Subversion/"
+  },
+  "pheme-pages": {
+    "origin": "https://marcusdhaynes.github.io",
+    "callback": "https://marcusdhaynes.github.io/Pheme/"
+  },
+  "confluence-pages": {
+    "origin": "https://marcusdhaynes.github.io",
+    "callback": "https://marcusdhaynes.github.io/Confluence/"
+  },
+  "minternet-pages": {
+    "origin": "https://marcusdhaynes.github.io",
+    "callback": "https://marcusdhaynes.github.io/Minternet/"
+  },
+  "seneternal-live": {
+    "origin": "https://seneternal.com",
+    "callback": "https://seneternal.com/"
+  },
+  "seneternal-www": {
+    "origin": "https://www.seneternal.com",
+    "callback": "https://www.seneternal.com/"
+  },
+  "seneternal-pages": {
+    "origin": "https://marcusdhaynes.github.io",
+    "callback": "https://marcusdhaynes.github.io/Seneternal/"
+  },
+  "marmalade-live": {
+    "origin": "https://marmaladeum.com",
+    "callback": "https://marmaladeum.com/"
+  },
+  "marmalade-www": {
+    "origin": "https://www.marmaladeum.com",
+    "callback": "https://www.marmaladeum.com/"
+  },
+  "marmalade-pages": {
+    "origin": "https://marcusdhaynes.github.io",
+    "callback": "https://marcusdhaynes.github.io/MarmaladePlayer/"
   }
 });

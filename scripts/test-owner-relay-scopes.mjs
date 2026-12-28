@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {relayAppOAuth} from '../public/somniel-login/account/app-oauth-relays.mjs';
 import {relaySeneternalOAuth} from '../public/somniel-login/account/seneternal-oauth-relay.mjs';
 import {relayMarmaladeOAuth} from '../public/somniel-login/account/marmalade-oauth-relay.mjs';
@@ -19,7 +19,8 @@ test('scope requests affect only explicit Telegram profile opt-in; existing rela
   assert.equal(fixture(r,m,'https://evil.example.invalid','custom:telegram'),null);
  }
 });
-test('public UI registry matches signed intent endpoint registry exactly for every activated source',()=>{
+test('public UI, signed intent and backend runtime registries match exactly for every activated source',()=>{
+ assert.deepEqual(JSON.parse(readFileSync(new URL('../services/shellagram-owner-intent/clients.runtime.json',import.meta.url),'utf8')),ownerIntentClients);
  for(const [id,c]of Object.entries(ownerIntentClients)){
   const v=qualifiedShellagramOwnerConsent(id,c.callback);assert.equal(v?.officialOwnerApprovalReady,true);assert.equal(v?.approvalURL,'https://shellagram.somniel.com/sso/owner-from-app/start');
   assert.equal(qualifiedShellagramOwnerConsent(id,c.callback+'?evil=1'),null);

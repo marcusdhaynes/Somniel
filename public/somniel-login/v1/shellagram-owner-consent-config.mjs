@@ -39,6 +39,51 @@ const qualifiedApps=Object.freeze({
     "callback": "https://marcusdhaynes.github.io/Subversion/",
     "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
     "officialOwnerApprovalReady": true
+  },
+  "pheme-pages": {
+    "callback": "https://marcusdhaynes.github.io/Pheme/",
+    "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
+    "officialOwnerApprovalReady": true
+  },
+  "confluence-pages": {
+    "callback": "https://marcusdhaynes.github.io/Confluence/",
+    "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
+    "officialOwnerApprovalReady": true
+  },
+  "minternet-pages": {
+    "callback": "https://marcusdhaynes.github.io/Minternet/",
+    "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
+    "officialOwnerApprovalReady": true
+  },
+  "seneternal-live": {
+    "callback": "https://seneternal.com/",
+    "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
+    "officialOwnerApprovalReady": true
+  },
+  "seneternal-www": {
+    "callback": "https://www.seneternal.com/",
+    "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
+    "officialOwnerApprovalReady": true
+  },
+  "seneternal-pages": {
+    "callback": "https://marcusdhaynes.github.io/Seneternal/",
+    "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
+    "officialOwnerApprovalReady": true
+  },
+  "marmalade-live": {
+    "callback": "https://marmaladeum.com/",
+    "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
+    "officialOwnerApprovalReady": true
+  },
+  "marmalade-www": {
+    "callback": "https://www.marmaladeum.com/",
+    "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
+    "officialOwnerApprovalReady": true
+  },
+  "marmalade-pages": {
+    "callback": "https://marcusdhaynes.github.io/MarmaladePlayer/",
+    "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
+    "officialOwnerApprovalReady": true
   }
 });
 export function qualifiedShellagramOwnerConsent(appId,callback){
