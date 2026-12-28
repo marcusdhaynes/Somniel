@@ -8,6 +8,7 @@ import {readFileSync} from 'node:fs';
 import {randomBytes,createHash} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
+import {verifySupabaseSession} from './supabase-direct-identity-adapter.mjs';
 const cfg=JSON.parse(readFileSync(process.argv[2],'utf8'));
 const base='http://localhost:54321',issuer=base+'/auth/v1',redirect='http://localhost:54326/sso/callback';
 assert.match(cfg.API_URL||'',/^http:\/\/(localhost|127\.0\.0\.1):54321\/?$/);
@@ -40,3 +41,9 @@ assert.ok(!(await request()).ok,'replay should fail');
 async function rows(access){const r=await fetch(base+'/rest/v1/sso_private_fixture?select=label',{headers:{apikey:key,Authorization:'Bearer '+access},redirect:'error'});assert.equal(r.status,200,'fixture RLS endpoint failed');return r.json();}
 assert.deepEqual(await rows(ordinary),[{label:'fixture-private'}]);assert.deepEqual(await rows(tokens.access_token),[]);
 console.log('PASS real local Supabase: registered confidential client, consent details, exact app callback, S256 code exchange, signed ID audience/nonce, replay rejection, restrictive RLS denies OAuth identity client.');
+
+const sessionIdentity=await verifySupabaseSession({issuer,publishableKey:key,accessToken:ordinary,allowLoopbackFixture:true});
+assert.equal(sessionIdentity.subject,id);assert.match(sessionIdentity.providerSessionId,/^[0-9a-f-]{36}$/i);
+assert.deepEqual(Object.keys(sessionIdentity),['subject','providerSessionId','providerExpiresAt']);
+await assert.rejects(verifySupabaseSession({issuer,publishableKey:key,accessToken:tokens.access_token,allowLoopbackFixture:true}));
+console.log('PASS real local Supabase direct authenticated session verification, signed session ID, exact /user subject, OAuth-client token rejection, no returned credentials.');

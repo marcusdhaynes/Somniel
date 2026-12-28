@@ -69,8 +69,12 @@ export function openBrokerHttpService({filename,origin,clients,broker,authentica
     return redirect(res,target);
    }
    if(req.method==='GET'&&path==='/sso/provider/callback'){
-    if(!browser||u.searchParams.size!==2||u.searchParams.getAll('state').length!==1||u.searchParams.getAll('code').length!==1||!opaque(u.searchParams.get('state'))||!u.searchParams.get('code')||u.searchParams.get('code').length>4096)reject();
-    const r=sql("DELETE FROM sso_browser WHERE key=? AND phase='pending' AND provider_state=? AND expires>? RETURNING *").get(hash(browser),u.searchParams.get('state'),now());if(!r)reject();
+    const returnsState=centralAuthentication.callbackReturnsState!==false;
+    if(!browser||u.searchParams.size!==(returnsState?2:1)||u.searchParams.getAll('state').length!==(returnsState?1:0)||u.searchParams.getAll('code').length!==1||(returnsState&&!opaque(u.searchParams.get('state')))||!u.searchParams.get('code')||u.searchParams.get('code').length>4096)reject();
+    // Standard direct Supabase Auth returns only code. The server's own
+    // state is bound to this browser's single pending flow and consumed once;
+    // the adapter must validate the browser-bound PKCE verifier.
+    const r=returnsState?sql("DELETE FROM sso_browser WHERE key=? AND phase='pending' AND provider_state=? AND expires>? RETURNING *").get(hash(browser),u.searchParams.get('state'),now()):sql("DELETE FROM sso_browser WHERE key=? AND phase='pending' AND expires>? RETURNING *").get(hash(browser),now());if(!r||!opaque(r.provider_state))reject();
     // Trusted adapter owns upstream PKCE validation and authenticated account
     // verification; returned context remains in this server process.
     const providerContext=await centralAuthentication.complete({state:r.provider_state,code:u.searchParams.get('code'),browserBinding:browser,callback:origin+'/sso/provider/callback'});
