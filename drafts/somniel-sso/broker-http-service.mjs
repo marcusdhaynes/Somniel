@@ -1,0 +1,91 @@
+/** Isolated first-party identity broker HTTP service draft.
+ * No live configuration or provider credentials are included.
+ * Requires a trusted central auth adapter AND authoritative per-session check.
+ * The messaging consent interface stays disabled here until official owner
+ * authorization is separately qualified. Never activates legacy sharing.
+ */
+import {DatabaseSync} from 'node:sqlite';
+import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
+const random=()=>randomBytes(32).toString('base64url'),hash=x=>createHash('sha256').update(x).digest('base64url');
+const opaque=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{43}$/.test(x),equal=(a,b)=>opaque(a)&&opaque(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
+const reject=()=>{throw Error('Rejected');};
+const safeHeaders={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
+function reply(res,status,data){res.writeHead(status,{...safeHeaders,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));}
+async function read(req,encoding){
+ if(req.headers['content-type']?.split(';')[0]!==encoding)reject();
+ let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>8192)reject();chunks.push(chunk);}
+ const text=Buffer.concat(chunks).toString();if(encoding==='application/json'){const x=JSON.parse(text);if(!x||typeof x!=='object'||Array.isArray(x))reject();return x;}
+ return new URLSearchParams(text);
+}
+function fields(x,allowed){if(Object.keys(x).some(k=>!allowed.includes(k)))reject();}
+const cookieName='__Host-sso-broker-flow';
+const cookieValue=req=>{const f=String(req.headers.cookie||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(cookieName+'='));const v=f.length===1?f[0].slice(cookieName.length+1):null;return opaque(v)?v:null;};
+export function openBrokerHttpService({filename,origin,clients,broker,authenticateClient,centralAuthentication,now=Date.now,allowLoopbackHttpFixture=false}){
+ const host=new URL(origin),loopback=allowLoopbackHttpFixture===true&&host.protocol==='http:'&&host.hostname==='127.0.0.1';
+ if(host.origin!==origin||(!loopback&&host.protocol!=='https:')||!filename||!broker||typeof authenticateClient!=='function'||typeof centralAuthentication?.begin!=='function'||typeof centralAuthentication?.complete!=='function')reject();
+ const registry=new Map(Object.entries(clients));
+ for(const [client,c] of registry){const u=new URL(c.callback);if(!client||u.protocol!=='https:'||u.origin!==c.origin||u.search||u.hash||u.username||u.password)reject();}
+ const db=new DatabaseSync(filename);db.exec(`PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;
+ CREATE TABLE IF NOT EXISTS sso_launch(
+ key TEXT PRIMARY KEY, app TEXT NOT NULL, callback TEXT NOT NULL,
+ state TEXT NOT NULL, nonce TEXT NOT NULL, challenge TEXT NOT NULL, expires INTEGER NOT NULL) STRICT;
+ CREATE TABLE IF NOT EXISTS sso_browser(
+ key TEXT PRIMARY KEY, transaction_key TEXT NOT NULL, csrf TEXT NOT NULL,
+ provider_state TEXT, phase TEXT NOT NULL CHECK(phase IN ('login','pending')),expires INTEGER NOT NULL) STRICT;`);
+ const sql=q=>db.prepare(q);
+ const exact=(client,callback)=>registry.get(client)?.callback===callback;
+ const cap=(table)=>{if(!['sso_launch','sso_browser'].includes(table))reject();sql('DELETE FROM '+table+' WHERE expires<=?').run(now());if(sql('SELECT count(*) AS n FROM '+table).get().n>=500)reject();};
+ const redirect=(res,location,cookie)=>{res.writeHead(303,{...safeHeaders,Location:location,...(cookie?{'Set-Cookie':cookie}:{})});res.end();};
+ const clearCookie=cookieName+'=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0';
+ const validUrl=(url,base)=>{const a=new URL(url),b=new URL(base);if(a.origin!==b.origin||a.pathname!==b.pathname||a.username||a.password||a.hash)reject();return a.href;};
+ async function handler(req,res){
+  try{
+   const u=new URL(req.url,origin),path=u.pathname;
+   if(u.origin!==origin||req.headers.host!==host.host)reject();
+   if(req.method==='POST'&&path==='/internal/launch'){
+    const v=await read(req,'application/json');fields(v,['clientId','callback','state','nonce','challenge']);
+    if(!exact(v.clientId,v.callback)||![v.state,v.nonce,v.challenge].every(opaque)||!await authenticateClient(v.clientId,req))reject();
+    cap('sso_launch');const token=random();sql('INSERT INTO sso_launch VALUES(?,?,?,?,?,?,?)').run(hash(token),v.clientId,v.callback,v.state,v.nonce,v.challenge,now()+60000);
+    return reply(res,200,{redirect:origin+'/sso/login?launch='+token});
+   }
+   if(req.method==='GET'&&path==='/sso/login'){
+    if(u.searchParams.size!==1||u.searchParams.getAll('launch').length!==1||!opaque(u.searchParams.get('launch')))reject();
+    const r=sql('DELETE FROM sso_launch WHERE key=? AND expires>? RETURNING *').get(hash(u.searchParams.get('launch')),now());if(!r||!exact(r.app,r.callback))reject();
+    cap('sso_browser');const browser=random(),csrf=random();
+    const transaction=broker.begin({clientId:r.app,callback:r.callback,state:r.state,nonce:r.nonce,challenge:r.challenge,browserBinding:browser});
+    sql("INSERT INTO sso_browser VALUES(?,?,?,NULL,'login',?)").run(hash(browser),transaction,csrf,now()+120000);
+    res.writeHead(200,{...safeHeaders,'Content-Type':'text/html; charset=utf-8','Set-Cookie':cookieName+'='+browser+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=120'});
+    res.end('<!doctype html><html lang="en"><meta charset="utf-8"><title>Somniel identity login</title><h1>Somniel Login</h1><p>Continue to your selected identity provider. This signs in to the requesting app only.</p><form method="post" action="/sso/continue"><input type="hidden" name="csrf" value="'+csrf+'"><button>Continue to sign in</button></form></html>');return;
+   }
+   const browser=cookieValue(req);
+   if(req.method==='POST'&&path==='/sso/continue'){
+    if(!browser||req.headers.origin!==origin)reject();
+    const v=await read(req,'application/x-www-form-urlencoded');if(v.size!==1||v.getAll('csrf').length!==1)reject();
+    const r=sql('SELECT * FROM sso_browser WHERE key=?').get(hash(browser));
+    if(!r||r.phase!=='login'||r.expires<=now()||!equal(r.csrf,v.get('csrf')))reject();
+    const providerState=random(),begin=await centralAuthentication.begin({state:providerState,callback:origin+'/sso/provider/callback',browserBinding:browser});
+    const target=validUrl(begin.redirect,centralAuthentication.authorizeEndpoint);
+    if(!sql("UPDATE sso_browser SET phase='pending',provider_state=? WHERE key=? AND phase='login' AND expires>? RETURNING key").get(providerState,hash(browser),now()))reject();
+    return redirect(res,target);
+   }
+   if(req.method==='GET'&&path==='/sso/provider/callback'){
+    if(!browser||u.searchParams.size!==2||u.searchParams.getAll('state').length!==1||u.searchParams.getAll('code').length!==1||!opaque(u.searchParams.get('state'))||!u.searchParams.get('code')||u.searchParams.get('code').length>4096)reject();
+    const r=sql("DELETE FROM sso_browser WHERE key=? AND phase='pending' AND provider_state=? AND expires>? RETURNING *").get(hash(browser),u.searchParams.get('state'),now());if(!r)reject();
+    // Trusted adapter owns upstream PKCE validation and authenticated account
+    // verification; returned context remains in this server process.
+    const providerContext=await centralAuthentication.complete({state:r.provider_state,code:u.searchParams.get('code'),browserBinding:browser,callback:origin+'/sso/provider/callback'});
+    const target=await broker.authorize({transaction:r.transaction_key,browserBinding:browser,providerContext});
+    const out=new URL(target),registered=[...registry.values()].some(c=>new URL(c.callback).origin+new URL(c.callback).pathname===out.origin+out.pathname);
+    if(!registered||out.searchParams.size!==2||!opaque(out.searchParams.get('code'))||!opaque(out.searchParams.get('state')))reject();
+    return redirect(res,out.href,clearCookie);
+   }
+   if(req.method==='POST'&&path==='/internal/token'){
+    const v=await read(req,'application/json');fields(v,['clientId','callback','code','verifier']);
+    if(!exact(v.clientId,v.callback)||!await authenticateClient(v.clientId,req))reject();
+    const assertion=await broker.exchange({...v,clientContext:req});return reply(res,200,{identity_assertion:assertion});
+   }
+   return reply(res,404,{error:'Not found'});
+  }catch{return reply(res,403,{error:'Identity request rejected'});}
+ }
+ return Object.freeze({handler,close:()=>db.close()});
+}
