@@ -18,7 +18,7 @@ export function parseProviderAvailability(raw){
  return p;
 }
 export const SHARED_SESSION_KEY='somniel.identity.shared.v1';
-export function oauthURL(provider,redirectTo,challenge){
+export function oauthURL(provider,redirectTo,challenge,{ownerConsent=false}={}){
  if(!SOCIAL_PROVIDERS.includes(provider))throw Error('Unsupported sign-in provider.');
  if(typeof challenge!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(challenge))throw Error('Invalid authentication challenge.');
  const target=new URL(redirectTo);
@@ -29,6 +29,7 @@ export function oauthURL(provider,redirectTo,challenge){
  // Supabase Google already requests email and profile; add only the standard OIDC identity scope.
  if(provider==='google')url.searchParams.set('scopes','openid');
  if(provider==='github')url.searchParams.set('scopes','user:email');
+ if(provider==='custom:telegram'&&ownerConsent===true)url.searchParams.set('scopes','openid profile');
  return url.href;
 }
 export class SomnielIdentity {
@@ -91,10 +92,10 @@ export class SomnielIdentity {
     const token=this.#token;this.clear();
     if(token)await this.request('/auth/v1/logout?scope='+(everywhere?'global':'local'),{},token);
   }
-  async authenticatedToken(){
+  async authenticatedToken({forceRefresh=false}={}){
     if(!this.#token)throw Error('Sign in first.');
     const gen=this.#generation;
-    if(this.clock()+30000>=this.#expires){
+    if(forceRefresh===true||this.clock()+30000>=this.#expires){
       if(!this.#refreshing){
         const refresh=this.#refresh;
         this.#refreshing=(async()=>{

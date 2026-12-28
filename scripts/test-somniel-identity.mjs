@@ -29,3 +29,25 @@ test('two applications use one verified identity with separate sessions',async()
 test('provider flow targets one authority and requires PKCE',()=>{const u=new URL(oauthURL('google','https://example.invalid/callback','a'.repeat(43)));assert.equal(u.origin,PROJECT);assert.equal(u.searchParams.get('code_challenge_method'),'s256');assert.throws(()=>oauthURL('unverified','https://example.invalid/','a'.repeat(43)));});
 
 test('Google adds only openid OIDC scope; Telegram and GitHub scope behavior unchanged',()=>{const redirect='https://marcusdhaynes.github.io/Somniel/somniel-login/account/?metabolic_native=1',challenge='a'.repeat(43);const google=new URL(oauthURL('google',redirect,challenge)),telegram=new URL(oauthURL('custom:telegram',redirect,challenge)),github=new URL(oauthURL('github',redirect,challenge));assert.equal(google.searchParams.get('scopes'),'openid');assert.equal(google.searchParams.get('redirect_to'),redirect);assert.equal(telegram.searchParams.has('scopes'),false);assert.equal(github.searchParams.get('scopes'),'user:email');});
+test('optional owner consent asks only for official identity profile; ordinary login stays unchanged',()=>{
+ const url='https://example.invalid/auth/return/',challenge='x'.repeat(43);
+ assert.equal(new URL(oauthURL('custom:telegram',url,challenge,{ownerConsent:true})).searchParams.get('scopes'),'openid profile');
+ assert.equal(new URL(oauthURL('custom:telegram',url,challenge)).searchParams.has('scopes'),false);
+ assert.equal(new URL(oauthURL('google',url,challenge,{ownerConsent:true})).searchParams.get('scopes'),'openid');
+});
+test('fresh owner-return proof rotates the original app session exactly once and never forwards refresh credentials',async()=>{
+ let exchanges=0,refreshes=0;
+ const fetcher=async (url,options)=>{
+  assert.equal(new URL(url).origin,PROJECT);
+  const body=JSON.parse(options.body),g=new URL(url).searchParams.get('grant_type');
+  if(g==='pkce'){exchanges++;return response({access_token:'fixture-access-1',refresh_token:'fixture-refresh-1',expires_in:3600});}
+  if(g==='refresh_token'){refreshes++;assert.equal(body.refresh_token,'fixture-refresh-1');return response({access_token:'fixture-access-2',refresh_token:'fixture-refresh-2',expires_in:3600});}
+  throw Error('unexpected');
+ };
+ const id=new SomnielIdentity(fetcher);await id.exchangeCode('fixture-code','x'.repeat(43));
+ assert.equal(await id.authenticatedToken(),'fixture-access-1');
+ assert.equal(refreshes,0);
+ const both=await Promise.all([id.authenticatedToken({forceRefresh:true}),id.authenticatedToken({forceRefresh:true})]);
+ assert.deepEqual(both,['fixture-access-2','fixture-access-2']);assert.equal(refreshes,1);assert.equal(exchanges,1);
+ assert.equal(await id.authenticatedToken(),'fixture-access-2');
+});
