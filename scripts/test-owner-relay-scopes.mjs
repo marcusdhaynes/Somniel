@@ -11,7 +11,7 @@ function fixture(relay,marker,origin,provider,flag=true){
  assert.equal(relay(win),true);return target?new URL(target):null;
 }
 test('scope requests affect only explicit Telegram profile opt-in; existing relay routes and default sign-in remain unchanged',()=>{
- for(const [r,m,o]of [[relayAppOAuth,'proseu_oauth','https://marcusdhaynes.github.io'],[relayAppOAuth,'minternet_oauth','https://marcusdhaynes.github.io'],[relaySeneternalOAuth,'seneternal_oauth','https://seneternal.com'],[relayMarmaladeOAuth,'marmalade_oauth','https://marmaladeum.com']]){
+ for(const [r,m,o]of [[relayAppOAuth,'proseu_oauth','https://marcusdhaynes.github.io'],[relayAppOAuth,'minternet_oauth','https://marcusdhaynes.github.io'],[relayAppOAuth,'plutrade_oauth','https://plutrade.com'],[relayAppOAuth,'sdggold_oauth','https://marcusdhaynes.github.io'],[relaySeneternalOAuth,'seneternal_oauth','https://seneternal.com'],[relayMarmaladeOAuth,'marmalade_oauth','https://marmaladeum.com']]){
   assert.equal(fixture(r,m,o,'custom:telegram').searchParams.get('scopes'),'openid profile');
   assert.equal(fixture(r,m,o,'custom:telegram',false).searchParams.has('scopes'),false);
   assert.equal(fixture(r,m,o,'google').searchParams.get('scopes'),'openid');

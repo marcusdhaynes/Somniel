@@ -84,6 +84,21 @@ const qualifiedApps=Object.freeze({
     "callback": "https://marcusdhaynes.github.io/MarmaladePlayer/",
     "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
     "officialOwnerApprovalReady": true
+  },
+  "plutrade-live": {
+    "callback": "https://plutrade.com/",
+    "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
+    "officialOwnerApprovalReady": true
+  },
+  "sdggold-pages": {
+    "callback": "https://marcusdhaynes.github.io/SDGGold/",
+    "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
+    "officialOwnerApprovalReady": true
+  },
+  "iris-pages": {
+    "callback": "https://marcusdhaynes.github.io/Iris/",
+    "approvalURL": "https://shellagram.somniel.com/sso/owner-from-app/start",
+    "officialOwnerApprovalReady": true
   }
 });
 export function qualifiedShellagramOwnerConsent(appId,callback){

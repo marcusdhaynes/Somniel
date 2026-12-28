@@ -67,5 +67,17 @@ export const ownerIntentClients=Object.freeze({
   "marmalade-pages": {
     "origin": "https://marcusdhaynes.github.io",
     "callback": "https://marcusdhaynes.github.io/MarmaladePlayer/"
+  },
+  "plutrade-live": {
+    "origin": "https://plutrade.com",
+    "callback": "https://plutrade.com/"
+  },
+  "sdggold-pages": {
+    "origin": "https://marcusdhaynes.github.io",
+    "callback": "https://marcusdhaynes.github.io/SDGGold/"
+  },
+  "iris-pages": {
+    "origin": "https://marcusdhaynes.github.io",
+    "callback": "https://marcusdhaynes.github.io/Iris/"
   }
 });

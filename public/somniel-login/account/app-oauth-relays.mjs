@@ -12,6 +12,8 @@ const APPS=new Map([
  ['subversion_oauth',{name:'Subversion',destinations:new Map([['https://marcusdhaynes.github.io','/Subversion/']])}],
  ['pheme_oauth',{name:'Pheme',destinations:new Map([['https://marcusdhaynes.github.io','/Pheme/']])}],
  ['minternet_oauth',{name:'Minternet',destinations:new Map([['https://marcusdhaynes.github.io','/Minternet/']])}],
+ ['plutrade_oauth',{name:'PluTrade',destinations:new Map([['https://plutrade.com','/']])}],
+ ['sdggold_oauth',{name:'SDGGold',destinations:new Map([['https://marcusdhaynes.github.io','/SDGGold/']])}],
 ]);
 const keyFor=param=>param.replace('_oauth','.oauth.relay.v1');
 const valid=(app,p)=>p&&app.destinations.has(p.origin)&&/^[A-Za-z0-9_-]{32}$/.test(p.nonce)&&Number.isFinite(p.started)&&Date.now()-p.started>=0&&Date.now()-p.started<600000;
