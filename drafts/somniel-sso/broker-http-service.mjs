@@ -43,10 +43,17 @@ export function openBrokerHttpService({filename,origin,clients,broker,authentica
  const clearCookie=cookieName+'=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0';
  const allowedForms=[new URL(centralAuthentication.authorizeEndpoint).origin,...[...registry.values()].map(x=>x.origin)].join(' ');
  const htmlHeaders={...safeHeaders,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; img-src data:; form-action 'self' "+allowedForms+"; frame-ancestors 'none'; base-uri 'none'"};
- async function finish(res,r,browser,providerContext){
+ async function finish(res,r,browser,providerContext,notConnected=false){
   const target=await broker.authorize({transaction:r.transaction_key,browserBinding:browser,providerContext});
   const out=new URL(target),registered=[...registry.values()].some(c=>new URL(c.callback).origin+new URL(c.callback).pathname===out.origin+out.pathname);
   if(!registered||out.searchParams.size!==2||!opaque(out.searchParams.get('code'))||!opaque(out.searchParams.get('state')))reject();
+  if(notConnected){
+   // Identity sign-in may continue, but the optional messaging connection did
+   // not occur. The exact registered app return is still one-time and bound.
+   const href=out.href.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+   res.writeHead(200,{...htmlHeaders,'Set-Cookie':clearCookie});
+   res.end('<!doctype html><html lang="en"><meta charset="utf-8"><title>Shellagram not connected</title><meta http-equiv="refresh" content="3;url='+href+'"><h1>Shellagram not connected</h1><p>We could not verify the matching Telegram account or complete its owner authorization. Your normal Somniel sign-in can continue. Returning to the app.</p><a href="'+href+'">Continue to app</a></html>');return;
+  }
   return redirect(res,out.href,clearCookie);
  }
  function consentPage(res,r,body,allowApprove=false,poll=false){
@@ -97,9 +104,9 @@ export function openBrokerHttpService({filename,origin,clients,broker,authentica
     const providerContext=await centralAuthentication.complete({state:r.provider_state,code:u.searchParams.get('code'),browserBinding:browser,callback:origin+'/sso/provider/callback'});
     if(!r.intent)return finish(res,r,browser,providerContext);
     if(!ownerConsent||!opaque(providerContext))reject();
-    const current=await ownerConsent.ownerStatus({context:providerContext});
+    let current;try{current=await ownerConsent.ownerStatus({context:providerContext});}catch{return finish(res,r,browser,providerContext,true);}
     if(current.connected===true)return finish(res,r,browser,providerContext);
-    if(current.connected!==false)reject();
+    if(current.connected!==false)return finish(res,r,browser,providerContext,true);
     cap('sso_owner_flow');sql("INSERT INTO sso_owner_flow VALUES(?,?,?,?,'consent',NULL,?)").run(hash(browser),r.transaction_key,providerContext,random(),r.expires);
     const owner=sql('SELECT * FROM sso_owner_flow WHERE key=?').get(hash(browser));
     return consentPage(res,owner,'<p>Authorize your own Telegram account only if you wish to connect its messaging access.</p>',true);
