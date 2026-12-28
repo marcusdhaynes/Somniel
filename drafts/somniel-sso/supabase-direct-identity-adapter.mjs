@@ -36,7 +36,7 @@ export async function verifySupabaseSession({issuer,publishableKey,accessToken,f
  }
  return Object.freeze({subject:user.id,providerSessionId:payload.session_id,providerExpiresAt:payload.exp*1000,...(telegramId?{telegramId}:{})});
 }
-export function openSupabaseDirectIdentityAdapter({filename,issuer,publishableKey,provider,callback,registerVerifiedSession,fetcher=fetch,now=Date.now,allowLoopbackFixture=false}){
+export function openSupabaseDirectIdentityAdapter({filename,issuer,publishableKey,provider,callback,registerVerifiedSession,fetcher=fetch,now=Date.now,allowLoopbackFixture=false,serverRefreshAuthority=false}){
  const u=exact(issuer,allowLoopbackFixture),cb=exact(callback,allowLoopbackFixture);
  if(!u.pathname.endsWith('/auth/v1')||!filename||!publishableKey||typeof registerVerifiedSession!=='function'||!['google','apple','github','azure','custom:telegram','custom:fixture'].includes(provider)||(!allowLoopbackFixture&&provider==='custom:fixture'))reject();
  const db=new DatabaseSync(filename);db.exec(`PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;
@@ -56,7 +56,7 @@ export function openSupabaseDirectIdentityAdapter({filename,issuer,publishableKe
   const r=sql('DELETE FROM pkce_pending WHERE key=? AND browser=? AND expires>? RETURNING verifier').get(hash(state),hash(browserBinding),now());if(!r)reject();
   const tokens=await json(fetcher,issuer+'/token?grant_type=pkce',{method:'POST',headers:{apikey:publishableKey,'Content-Type':'application/json'},body:JSON.stringify({auth_code:code,code_verifier:r.verifier})});
   const verified=await verifySupabaseSession({issuer,publishableKey,accessToken:tokens.access_token,fetcher,now,allowLoopbackFixture});
-  const context=await registerVerifiedSession(verified);
+  const context=await registerVerifiedSession(verified,...(serverRefreshAuthority?[{refreshToken:tokens.refresh_token}]:[]));
   if(!context)reject();return context; // opaque server-only context; no raw tokens
  }
  return Object.freeze({authorizeEndpoint:issuer+'/authorize',callbackReturnsState:false,begin,complete,close:()=>db.close()});

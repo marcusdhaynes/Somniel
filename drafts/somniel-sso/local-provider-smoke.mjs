@@ -9,8 +9,8 @@ import {randomBytes,createHash} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {verifySupabaseSession} from './supabase-direct-identity-adapter.mjs';
-import {createSessionLookup,openProviderSessionAuthority} from './provider-session-authority.mjs';
-import pg from 'pg';
+import {openRefreshSessionAuthority} from './refresh-session-authority.mjs';
+import {readFile} from 'node:fs/promises';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -53,27 +53,31 @@ assert.deepEqual(Object.keys(sessionIdentity),['subject','providerSessionId','pr
 await assert.rejects(verifySupabaseSession({issuer,publishableKey:key,accessToken:tokens.access_token,allowLoopbackFixture:true}));
 console.log('PASS real local Supabase direct authenticated session verification, signed session ID, exact /user subject, OAuth-client token rejection, no returned credentials.');
 
-const dbURL=new URL(cfg.DB_URL);
-assert.ok(['127.0.0.1','localhost'].includes(dbURL.hostname)&&dbURL.port==='54322'&&dbURL.protocol==='postgresql:','local fixture DB only');
-const dbAdmin=new pg.Client({connectionString:dbURL.href});await dbAdmin.connect();
-const role='sso_fixture_reader_'+rand().slice(0,8).replace(/[^A-Za-z0-9]/g,'a'),rolePassword=rand();
-await dbAdmin.query('create role '+role+' login noinherit nosuperuser nocreatedb nocreaterole noreplication password '+dbAdmin.escapeLiteral(rolePassword));
-await dbAdmin.query('grant usage on schema sso_authority_fixture to '+role);
-await dbAdmin.query('grant execute on function sso_authority_fixture.session_is_live(uuid,uuid,text) to '+role);
-const readerURL=new URL(dbURL);readerURL.username=role;readerURL.password=rolePassword;
-const pool=new pg.Pool({connectionString:readerURL.href,max:1,connectionTimeoutMillis:3000,statement_timeout:3000});
-const dir=await mkdtemp(join(tmpdir(),'sso-authority-fixture-'));
-const lookup=createSessionLookup(pool,{schema:'sso_authority_fixture'});
-const authority=openProviderSessionAuthority({filename:join(dir,'authority.sqlite'),clientSecrets:{fixture:rand()},lookup});
+const refreshEmail='refresh-fixture-'+rand().slice(0,12)+'@example.invalid',refreshPassword=rand();
+x=await admin.auth.admin.createUser({email:refreshEmail,password:refreshPassword,email_confirm:true});assert.ok(!x.error);const refreshUid=x.data.user.id;
+const refreshClient=createClient(base,key,opts);x=await refreshClient.auth.signInWithPassword({email:refreshEmail,password:refreshPassword});assert.ok(!x.error);
+const initialRefresh=x.data.session.refresh_token,verifiedRefresh=await verifySupabaseSession({issuer,publishableKey:key,accessToken:x.data.session.access_token,allowLoopbackFixture:true});
+assert.equal(verifiedRefresh.subject,refreshUid);
+const dir=await mkdtemp(join(tmpdir(),'refresh-authority-fixture-')),filename=join(dir,'refresh.sqlite'),seen=new Set();
+let refreshAttempts=0;
+const instrumentedFetch=async(url,options)=>{
+ if(url===issuer+'/token?grant_type=refresh_token'){
+   const fingerprint=hash(JSON.parse(options.body).refresh_token);assert.ok(!seen.has(fingerprint),'central authority must never resend same refresh credential');seen.add(fingerprint);refreshAttempts++;
+ }
+ return fetch(url,options);
+};
+const authorityOptions={filename,key:randomBytes(32),issuer,publishableKey:key,clientSecrets:{fixture:rand()},fetcher:instrumentedFetch,allowLoopbackFixture:true};
+let refreshAuthority=openRefreshSessionAuthority(authorityOptions);
 try{
- assert.equal(await lookup({subject:id,providerSessionId:sessionIdentity.providerSessionId}),true);
- await assert.rejects(pool.query('select id from auth.sessions limit 1'));
- await assert.rejects(pool.query('select label from public.sso_private_fixture limit 1'));
- const ctx=await authority.registerVerifiedSession(sessionIdentity),bound=await authority.verifyProviderSession(ctx);assert.equal(bound.sub,id);assert.equal(await authority.verifyLiveSession(bound),true);
- assert.equal(await authority.verifyLiveOwner(ctx),null); // no verified Telegram identity on a password fixture
- assert.equal(await lookup({subject:id,providerSessionId:sessionIdentity.providerSessionId,telegramId:'123'}),false);
- const logout=await userClient.auth.signOut({scope:'local'});assert.ok(!logout.error,'fixture signout failed');
- assert.equal(await lookup({subject:id,providerSessionId:sessionIdentity.providerSessionId}),false);
- assert.equal(await authority.verifyLiveSession(bound),false);assert.equal(await authority.verifyProviderSession(ctx),null);
- console.log('PASS actual local restricted session authority, direct table reads denied, exact owner check, unlinked Telegram denied, signout revocation enforced.');
-}finally{authority.close();await pool.end();await dbAdmin.end();await rm(dir,{recursive:true,force:true});}
+ const context=refreshAuthority.registerVerifiedSession(verifiedRefresh,{refreshToken:initialRefresh});
+ const same=await Promise.all([refreshAuthority.verifyProviderSession(context),refreshAuthority.verifyProviderSession(context)]);
+ assert.equal(same[0].sub,refreshUid);assert.deepEqual(same[0],same[1]);assert.equal(refreshAttempts,1);
+ assert.equal((await readFile(filename)).includes(Buffer.from(initialRefresh)),false);
+ refreshAuthority.close();refreshAuthority=openRefreshSessionAuthority(authorityOptions);
+ assert.equal(await refreshAuthority.verifyLiveSession(same[0]),true);assert.equal(refreshAttempts,2);
+ assert.equal(await refreshAuthority.verifyLiveOwner(context),null);
+ const out=await refreshClient.auth.signOut({scope:'local'});assert.ok(!out.error,'fixture signout failed');
+ assert.equal(await refreshAuthority.verifyLiveSession(same[0]),false);
+ const deniedAttempts=refreshAttempts;assert.equal(await refreshAuthority.verifyProviderSession(context),null);assert.equal(refreshAttempts,deniedAttempts);
+ console.log('PASS real local Supabase server-only encrypted refresh rotation, concurrent check serialized, restart recovery, no credential replay, exact subject/session, sign-out rejection, no DB permissions changes.');
+}finally{refreshAuthority.close();await rm(dir,{recursive:true,force:true});}

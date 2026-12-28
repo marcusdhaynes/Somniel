@@ -41,7 +41,7 @@ change is needed to run the identity-only pilot.
 - Use an isolated server instance/network only after confirming capacity;
   do not use or modify any other Somniel application's container, volume,
   deployment, provider setting or key. No new billed service is assumed.
-- Docker/Podman is unavailable on the current executor; branch CI builds both images with a verified official Node 22.23.5 immutable digest and checks fail-closed unconfigured startup. No registry push or production deployment.
+- Branch CI builds both images with a verified official Node 22.23.5 immutable digest and checks fail-closed unconfigured startup. No registry push or production deployment.
 
 ### Required central runtime mounts
 
@@ -54,7 +54,8 @@ change is needed to run the identity-only pilot.
   only corresponding public verification key to approved app servers.
 - `/run/secrets/supabase-publishable-key`: existing project publishable key,
   not a service role credential.
-- `/run/secrets/session-authority-db-url` and `provider-db-ca.pem`: separately approved, least-privilege database connection using verified TLS, only permission to call a private boolean session-liveness function (no raw table SELECT, no service role key). The actual provider authority stores only opaque central references, verified UUID/session ID, and bounded expiry. It checks exact active session and non-revoked refresh token, account status, and optional explicitly verified Telegram identity. A fixture-only migration is included; **production function/role creation itself changes shared schema/permissions and is NOT approved.** Existing supported /user verification alone does not prove immediate per-session revocation; absent an approved equivalent, this remains the main deployment blocker.
+- `/run/secrets/central-refresh-key`: independent 32-byte encryption key for this central service's OWN normal Supabase identity session refresh credential. No service-role credential or shared database function/role is required. Refresh rotation is serialized, verified against signed issuer/session/subject and exact /user identity, persisted encrypted and never forwarded. Fail closed on failed/ambiguous refresh or signout; never retry an old refresh credential. The central reference is short-lived and sensitive checks refresh without positive caching, so provider capacity/rate-limit qualification is required before wider rollout.
+- A prior restricted-DB boolean function experiment is preserved only in local-provider/experimental; it is NOT in any migration path or used by the pilot. Do not create it in shared production. Existing /user validation alone does not establish immediate revocation.
 - `/run/secrets/identity-client-secrets.json`: independent confidential client credential per exact registered app.
 - Identity-only mode is `SOMNIEL_PILOT_MODE=isolated-identity-only`; owner consent mode is restricted in code to the exact two test origins above and a single `shellagram-pilot` client. The future controlled real-owner test must separately approve the mode, private mTLS service credentials, central consent signing key, and real owner mapping.
 

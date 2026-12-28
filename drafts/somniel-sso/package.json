@@ -1,1 +1,1 @@
-{"name":"somniel-sso-isolated-qualification","version":"0.0.0","private":true,"type":"module","devDependencies":{"@supabase/supabase-js":"2.121.0","jose":"6.3.1","pg":"8.23.1","supabase":"3.8.0"}}
+{"name":"somniel-sso-isolated-qualification","version":"0.0.0","private":true,"type":"module","devDependencies":{"@supabase/supabase-js":"2.121.0","jose":"6.3.1","supabase":"3.8.0"}}
