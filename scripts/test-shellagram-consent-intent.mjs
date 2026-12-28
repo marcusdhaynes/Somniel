@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createShellagramConsentIntents} from '../public/somniel-login/v1/shellagram-consent-intent.mjs';
+const origin='https://example.invalid',callback=origin+'/app/',challenge='A'.repeat(43);
+const args={requested:true,provider:'custom:telegram',challenge,callback};
+const complete={provider:args.provider,challenge,callback,verifiedSignIn:true};
+function fixture(){let now=1000;const map=new Map();const storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};return{map,storage,setTime:v=>now=v,api:createShellagramConsentIntents({origin,storage,now:()=>now})};}
+test('unchecked or another provider never registers a messaging intent',()=>{const {api,map}=fixture();assert.equal(api.record({...args,requested:false}),false);assert.equal(api.record({...args,provider:'google'}),false);assert.equal(map.size,0);});
+test('exact one-use intent survives only in the same tab and is not authorization',()=>{const {api,map,storage}=fixture();assert.equal(api.record(args),true);assert.deepEqual(Object.keys(JSON.parse([...map.values()][0])).sort(),['callback','challenge','createdAt']);const sameTab=createShellagramConsentIntents({storage,origin,now:()=>1001});assert.equal(fixture().api.consume(complete),false);assert.equal(sameTab.consume(complete),true);assert.equal(sameTab.consume(complete),false);});
+test('wrong PKCE, provider, return route or failed identity consumes and denies intent',()=>{for(const delta of [{challenge:'B'.repeat(43)},{provider:'google'},{callback:origin+'/other/'},{callback:'https://evil.invalid/'},{verifiedSignIn:false}]){const {api}=fixture();assert.equal(api.record(args),true);assert.equal(api.consume({...complete,...delta}),false);assert.equal(api.consume(complete),false);}});
+test('expiration, clock rollback, clear, malformed inputs and untrusted cross-origin redirect fail closed',()=>{const {api,setTime}=fixture();assert.equal(api.record({...args,callback:'https://evil.invalid/'}),false);assert.equal(api.record({...args,challenge:'short'}),false);api.record(args);setTime(601000);assert.equal(api.consume(complete),false);setTime(1000);api.record(args);setTime(999);assert.equal(api.consume(complete),false);setTime(1000);api.record(args);api.clear();assert.equal(api.consume(complete),false);});
