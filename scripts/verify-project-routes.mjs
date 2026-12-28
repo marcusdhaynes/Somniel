@@ -29,8 +29,8 @@ assert.equal(verifiedNativeApks.find(e=>e.slug==='metabolic').url,'https://githu
 const minternetWin=projectDownloads('Minternet').find(e=>e.platformId==='windows-x64');
 assert.equal(minternetWin.channel,'desktop-native');
 assert.equal(minternetWin.signed,false);
-assert.equal(minternetWin.url,'https://github.com/marcusdhaynes/Minternet/releases/download/v0.3.1-build.1557-g9eaaca58/Minternet-Windows-Portable-v0.3.1-build.1557-g9eaaca58.exe');
-assert.equal(minternetWin.sha256,'056543ee286c5a63b27f7350beb1d0592577cbe61a16029901ab36bc2bcbdbab');
+assert.equal(minternetWin.url,'https://github.com/marcusdhaynes/Minternet/releases/download/v0.3.1-build.1559-g28f66e3c/Minternet-Windows-Portable-v0.3.1-build.1559-g28f66e3c.exe');
+assert.equal(minternetWin.sha256,'b83e881fbe9a71ea52c5f08e21cfe27e0c5ec3e07f4a3edfb64ed16682baf89e');
 assert.match(minternetWin.platform,/unsigned.*tested native browser.*native updater/);
 assert.doesNotMatch(minternetWin.platform,/SUR container/);
 assert.equal(projectPlatformStatus('Minternet').find(s=>s.id==='windows-x64').status,'verified-desktop-unsigned');
