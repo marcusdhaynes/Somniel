@@ -3,18 +3,31 @@
  * Not production routes, no credential input, pairing, or sharing.
  */
 import {createServer} from 'node:http';
+import {createServer as createHttpsServer} from 'node:https';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createConsentContract} from './central-consent-contract.mjs';
 const {chromium}=await import(process.env.BROWSER_FIXTURE_MODULE);
-const callback='https://fixture-app.invalid/return',clientId='fixture-app';
+const dir=await mkdtemp(join(tmpdir(),'synthetic-sso-'));
+execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-days','1','-nodes','-keyout',join(dir,'key.pem'),'-out',join(dir,'cert.pem'),'-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1'],{stdio:'ignore'});
+const appServer=createHttpsServer({key:await readFile(join(dir,'key.pem')),cert:await readFile(join(dir,'cert.pem'))},(req,res)=>{
+ if(req.method!=='GET'||req.url!=='/return'){res.writeHead(404);res.end();return;}
+ res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end('<!doctype html><h1>Returned to originating fixture app</h1>');
+});
+await new Promise(resolve=>appServer.listen(0,'127.0.0.1',resolve));
+const appOrigin='https://127.0.0.1:'+appServer.address().port;
+const callback=appOrigin+'/return',clientId='fixture-app';
 const identity=Object.freeze({sub:'fixture-owner',telegramId:'fixture-telegram',sessionBinding:'fixture-browser'});
 const privateProof=Symbol('synthetic owner approval');
 let existing=false,transaction=null,consentChecks=0,officialChecks=0,approved=false;
 const contract=createConsentContract({clients:{[clientId]:callback},verifyIdentity:async()=>identity,
  checkExistingConsent:async()=>{consentChecks++;return existing;},
  verifyOfficialResult:async result=>{officialChecks++;return result===privateProof&&approved?{authorized:true,...identity}:null;}});
-const html=(res,body)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; script-src 'self'; form-action 'self'; frame-ancestors 'none'"});res.end('<!doctype html><html lang="en"><meta charset="utf-8"><title>Synthetic Somniel Login fixture</title><body>'+body+'</body></html>');};
+const html=(res,body)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; script-src 'self'; form-action 'self' "+appOrigin+"; frame-ancestors 'none'"});res.end('<!doctype html><html lang="en"><meta charset="utf-8"><title>Synthetic Somniel Login fixture</title><body>'+body+'</body></html>');};
 const redirect=(res,target)=>{res.writeHead(303,{Location:target,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.end();};
 const server=createServer(async(req,res)=>{
  try{
@@ -54,9 +67,9 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true});
 try{
- const context=await browser.newContext();
- await context.route('**/*',route=>{const target=route.request().url();if(target===callback)return route.fulfill({status:200,contentType:'text/html',body:'<h1>Returned to originating fixture app</h1>'});if(target.startsWith(origin+'/'))return route.continue();return route.abort();});
- const page=await context.newPage();
+ const context=await browser.newContext({ignoreHTTPSErrors:true}); // ephemeral local cert only
+ await context.route('**/*',route=>{const target=route.request().url();if(target===callback)return route.continue();if(target.startsWith(origin+'/'))return route.continue();return route.abort();});
+ const page=await context.newPage();page.on('console',msg=>{if(msg.type()==='error')console.log('Fixture browser:',msg.text());});page.on('requestfailed',request=>console.log('Fixture request failed:',new URL(request.url()).pathname,request.failure()?.errorText));
  const launch=async checked=>{await page.goto(origin);const checkbox=page.getByLabel('Also connect Shellagram (new Telegram access requires your approval)');await checkbox.waitFor();assert.equal(await checkbox.isChecked(),false);if(checked)await checkbox.check();await page.getByRole('button',{name:'Continue with Telegram (fixture)'}).click();};
  const returned=async()=>{await page.waitForURL(callback);assert.equal(await page.getByRole('heading',{name:'Returned to originating fixture app'}).isVisible(),true);};
  await launch(false);await returned();assert.equal(consentChecks,0);assert.equal(officialChecks,0);
@@ -66,4 +79,4 @@ try{
  await page.getByRole('button',{name:'Approve synthetic authorization'}).click();await returned();assert.equal(officialChecks,1);
  existing=true;await launch(true);await returned();assert.equal(officialChecks,1);
  console.log('PASS actual Chromium synthetic UI: unchecked, cancel, two visible permission actions, exact original app return, and preexisting synthetic consent. No messaging or real credentials.');
-}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+}finally{await browser.close();await new Promise(resolve=>server.close(resolve));await new Promise(resolve=>appServer.close(resolve));await rm(dir,{recursive:true,force:true});}
