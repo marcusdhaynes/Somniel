@@ -29,7 +29,8 @@ export function openDurableBroker({filename,issuer,clients,signingKey,keyId,veri
  challenge TEXT NOT NULL, subject TEXT NOT NULL, binding TEXT NOT NULL, expires INTEGER NOT NULL
  ) STRICT;
  CREATE INDEX IF NOT EXISTS sso_request_expiry ON sso_requests(expires);
- CREATE INDEX IF NOT EXISTS sso_code_expiry ON sso_codes(expires);`);
+ CREATE INDEX IF NOT EXISTS sso_code_expiry ON sso_codes(expires);
+ CREATE TABLE IF NOT EXISTS sso_app_grants(client TEXT NOT NULL,subject TEXT NOT NULL,binding TEXT NOT NULL,expires INTEGER NOT NULL,PRIMARY KEY(client,subject,binding)) STRICT;`);
  const stmt=q=>db.prepare(q);
  const exact=(id,callback)=>{if(!registry.has(id)||registry.get(id).callback!==callback)reject();};
  const cap=(table)=>{if(!['sso_requests','sso_codes'].includes(table))reject();stmt('DELETE FROM '+table+' WHERE expires<=?').run(now());if(stmt('SELECT count(*) AS n FROM '+table).get().n>=maxPending)reject();};
@@ -62,11 +63,20 @@ export function openDurableBroker({filename,issuer,clients,signingKey,keyId,veri
   if(!consumed)reject();
   const at=Math.floor(now()/1000);
   // Issued only to authenticated app server. No access/refresh token from upstream.
-  return new SignJWT({nonce:r.nonce,sid:r.binding,purpose:'identity-only'})
+  const assertion=await new SignJWT({nonce:r.nonce,sid:r.binding,purpose:'identity-only'})
    .setProtectedHeader({alg:'ES256',kid:keyId,typ:'somniel-identity+jwt'})
    .setIssuer(issuer).setAudience(clientId).setSubject(r.subject).setIssuedAt(at).setNotBefore(at).setExpirationTime(at+60).setJti(rand()).sign(signingKey);
+  stmt('DELETE FROM sso_app_grants WHERE expires<=?').run(now());
+  if(stmt('SELECT count(*) n FROM sso_app_grants').get().n>=maxPending)reject();
+  stmt('INSERT INTO sso_app_grants VALUES(?,?,?,?) ON CONFLICT(client,subject,binding) DO UPDATE SET expires=excluded.expires').run(clientId,r.subject,r.binding,now()+300000);
+  return assertion;
  }
- return Object.freeze({begin,authorize,exchange,close:()=>db.close()});
+ async function verifyAppGrant({clientId,subject,sessionBinding,clientContext}){
+  if(!registry.has(clientId)||!uuid(subject)||!valid(sessionBinding)||!await authenticateClient(clientId,clientContext))return false;
+  const grant=stmt('SELECT expires FROM sso_app_grants WHERE client=? AND subject=? AND binding=?').get(clientId,subject,sessionBinding);
+  return !!grant&&grant.expires>now()&&await verifyLiveSession({sub:subject,sessionBinding})===true;
+ }
+ return Object.freeze({begin,authorize,exchange,verifyAppGrant,close:()=>db.close()});
 }
 export async function verifyIdentityAssertion({assertion,issuer,clientId,nonce,verificationKey,keyId,now=Date.now}){
  if(typeof assertion!=='string'||assertion.length>4096||!valid(nonce)||!clientName(clientId)||!clientName(keyId)||!verificationKey)reject();

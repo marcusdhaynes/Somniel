@@ -61,6 +61,12 @@ export function openRefreshSessionAuthority({filename,key,issuer,publishableKey,
   if(!tg(prior.telegramId)||typeof v==='object'&&(prior.subject!==v.uid||prior.binding!==v.binding||prior.telegramId!==v.telegramId))return null;
   const p=await refresh(row);return p&&tg(p.telegramId)?{uid:p.subject,telegramId:p.telegramId,binding:p.binding,ownerOnly:true}:null;
  }
+ async function verifyLiveOwnerForApp(v){
+  if(!uuid(v?.subject)||!opaque(v.sessionBinding))return null;
+  const row=sql('SELECT * FROM central_refresh WHERE binding_hash=?').get(hash(v.sessionBinding));if(!row)return null;
+  const prior=open(row.context_hash,row.payload);if(prior.subject!==v.subject||!tg(prior.telegramId))return null;
+  const p=await refresh(row);return p&&p.subject===v.subject&&tg(p.telegramId)?{uid:p.subject,telegramId:p.telegramId,binding:p.binding,ownerOnly:true}:null;
+ }
  async function authenticateClient(id,req){const expected=apps.get(id),header=req?.headers?.authorization;if(!expected||typeof header!=='string'||!header.startsWith('Bearer '))return false;const supplied=header.slice(7);return opaque(supplied)&&timingSafeEqual(Buffer.from(hash(expected),'hex'),Buffer.from(hash(supplied),'hex'));}
- return Object.freeze({registerVerifiedSession,verifyProviderSession,verifyLiveSession,verifyLiveOwner,authenticateClient,close:()=>db.close()});
+ return Object.freeze({registerVerifiedSession,verifyProviderSession,verifyLiveSession,verifyLiveOwner,verifyLiveOwnerForApp,authenticateClient,close:()=>db.close()});
 }

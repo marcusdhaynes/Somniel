@@ -33,7 +33,7 @@ if(ownerMode){
  privateServer=createHttpsServer({ca,cert,key,requestCert:true,rejectUnauthorized:true,minVersion:'TLSv1.3'},createOwnerLivenessHandler({authenticatePrivateService:req=>req.socket.authorized===true&&req.socket.getPeerCertificate()?.fingerprint256===cfg.ownerClientFingerprint,verifyLiveOwner:authority.verifyLiveOwner}));
  privateServer.listen(3444,'0.0.0.0');
 }
-const pilot=openBrokerHttpService({filename:'/data/central.sqlite',origin:cfg.origin,clients:cfg.clients,broker,authenticateClient:authority.authenticateClient,centralAuthentication,ownerConsent,allowIsolatedOwnerPilot:ownerMode});
+const pilot=openBrokerHttpService({filename:'/data/central.sqlite',origin:cfg.origin,clients:cfg.clients,broker,authenticateClient:authority.authenticateClient,centralAuthentication,ownerConsent,allowIsolatedOwnerPilot:ownerMode,checkAppOwnerStatus:ownerMode?async v=>{const owner=await authority.verifyLiveOwnerForApp(v);if(!owner)return false;return (await ownerConsent.ownerStatus({context:owner})).connected===true;}:null});
 const server=createServer(pilot.handler);server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=30;
 server.listen(3080,'0.0.0.0',()=>console.log('Isolated Somniel pilot ready behind scoped TLS reverse proxy.'));
 async function stop(){await new Promise(r=>server.close(r));if(privateServer)await new Promise(r=>privateServer.close(r));pilot.close();centralAuthentication.close();broker.close();authority.close();}

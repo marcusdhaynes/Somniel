@@ -20,7 +20,7 @@ async function read(req,encoding){
 function fields(x,allowed){if(Object.keys(x).some(k=>!allowed.includes(k)))reject();}
 const cookieName='__Host-sso-broker-flow';
 const cookieValue=req=>{const f=String(req.headers.cookie||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(cookieName+'='));const v=f.length===1?f[0].slice(cookieName.length+1):null;return opaque(v)?v:null;};
-export function openBrokerHttpService({filename,origin,clients,broker,authenticateClient,centralAuthentication,ownerConsent=null,now=Date.now,allowLoopbackHttpFixture=false,allowIsolatedOwnerPilot=false}){
+export function openBrokerHttpService({filename,origin,clients,broker,authenticateClient,centralAuthentication,ownerConsent=null,checkAppOwnerStatus=null,now=Date.now,allowLoopbackHttpFixture=false,allowIsolatedOwnerPilot=false}){
  const host=new URL(origin),loopback=allowLoopbackHttpFixture===true&&host.protocol==='http:'&&host.hostname==='127.0.0.1';
  if(host.origin!==origin||(!loopback&&host.protocol!=='https:')||!filename||!broker||typeof authenticateClient!=='function'||typeof centralAuthentication?.begin!=='function'||typeof centralAuthentication?.complete!=='function')reject();
  const registry=new Map(Object.entries(clients));
@@ -145,6 +145,17 @@ export function openBrokerHttpService({filename,origin,clients,broker,authentica
     const v=await read(req,'application/json');fields(v,['clientId','callback','code','verifier']);
     if(!exact(v.clientId,v.callback)||!await authenticateClient(v.clientId,req))reject();
     const assertion=await broker.exchange({...v,clientContext:req});return reply(res,200,{identity_assertion:assertion});
+   }
+   if(req.method==='POST'&&path==='/internal/session/check'){
+    const v=await read(req,'application/json');fields(v,['clientId','subject','sessionBinding']);
+    if(!registry.has(v.clientId)||!await authenticateClient(v.clientId,req)||typeof broker.verifyAppGrant!=='function')reject();
+    const live=await broker.verifyAppGrant({...v,clientContext:req});
+    if(!live)return reply(res,200,{live:false});
+    if(v.clientId==='shellagram-pilot'&&typeof checkAppOwnerStatus==='function'){
+     let ownerConnected=false;try{ownerConnected=await checkAppOwnerStatus({subject:v.subject,sessionBinding:v.sessionBinding})===true;}catch{}
+     return reply(res,200,{live:true,ownerConnected});
+    }
+    return reply(res,200,{live:true});
    }
    return reply(res,404,{error:'Not found'});
   }catch{return reply(res,403,{error:'Identity request rejected'});}

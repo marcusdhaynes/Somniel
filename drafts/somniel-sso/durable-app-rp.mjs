@@ -17,6 +17,7 @@ export function openDurableAppRP({filename,appOrigin,brokerOrigin,issuer,clientI
  CREATE TABLE IF NOT EXISTS rp_flows(key TEXT PRIMARY KEY,state TEXT NOT NULL,nonce TEXT NOT NULL,verifier TEXT NOT NULL,expires INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS rp_sessions(key TEXT PRIMARY KEY,subject TEXT NOT NULL,binding TEXT NOT NULL,expires INTEGER NOT NULL) STRICT;`);
  const sql=q=>db.prepare(q);
+ const isLive=x=>x===true||x&&x.live===true;
  const cap=table=>{if(!['rp_flows','rp_sessions'].includes(table))reject();sql('DELETE FROM '+table+' WHERE expires<=?').run(now());if(sql('SELECT count(*) AS n FROM '+table).get().n>=500)reject();};
  async function start({origin,method,csrfVerified}){
   if(origin!==appOrigin||method!=='POST'||csrfVerified!==true)reject();
@@ -33,14 +34,16 @@ export function openDurableAppRP({filename,appOrigin,brokerOrigin,issuer,clientI
   const exchange=await privateExchange({clientId,callback,code,verifier:f.verifier});
   if(!exchange||Object.keys(exchange).length!==1||typeof exchange.identity_assertion!=='string')reject();
   const p=await verifyIdentityAssertion({assertion:exchange.identity_assertion,issuer,clientId,nonce:f.nonce,verificationKey,keyId,now});
-  if(!await verifyLiveSession({sub:p.subject,sessionBinding:p.sessionBinding}))reject();
+  if(!isLive(await verifyLiveSession({sub:p.subject,sessionBinding:p.sessionBinding})))reject();
   cap('rp_sessions');const token=rand(),expiry=now()+300000;sql('INSERT INTO rp_sessions VALUES(?,?,?,?)').run(hash(token),p.subject,p.sessionBinding,expiry);
   return {redirect:appOrigin+'/',setCookies:[c(flowCookie,'',0),c(sessionCookie,token,300)]};
  }
  async function identity(token){
   if(!valid(token))return null;const key=hash(token),s=sql('SELECT * FROM rp_sessions WHERE key=?').get(key);
-  if(!s||s.expires<=now()||!await verifyLiveSession({sub:s.subject,sessionBinding:s.binding})){sql('DELETE FROM rp_sessions WHERE key=?').run(key);return null;}
-  return {sub:s.subject}; // only local app identity, never messaging credentials
+  if(!s||s.expires<=now()){sql('DELETE FROM rp_sessions WHERE key=?').run(key);return null;}
+  const live=await verifyLiveSession({sub:s.subject,sessionBinding:s.binding});
+  if(!isLive(live)){sql('DELETE FROM rp_sessions WHERE key=?').run(key);return null;}
+  return {sub:s.subject,...(typeof live?.ownerConnected==='boolean'?{ownerConnected:live.ownerConnected}:{})}; // only local app identity, never messaging credentials
  }
  function logout({origin,method,csrfVerified,token}){
   if(origin!==appOrigin||method!=='POST'||csrfVerified!==true)reject();if(valid(token))sql('DELETE FROM rp_sessions WHERE key=?').run(hash(token));return c(sessionCookie,'',0);
