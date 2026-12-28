@@ -8,6 +8,7 @@ try {
     project: (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '') + '/',
     publishableKey: 'sb_publishable_BlALANbrrBPf_0IHiuL7HQ_55P6XiTS',
     clients: ownerIntentClients,
+    reportDenial: (stage: string) => console.warn('owner-intent denied at '+stage),
     ownerURL: 'https://shellagram.somniel.com/internal/owner-intent/edge',
     privateJwk: JSON.parse(raw),
   });
