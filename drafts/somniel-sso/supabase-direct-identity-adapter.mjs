@@ -31,8 +31,9 @@ export async function verifySupabaseSession({issuer,publishableKey,accessToken,f
  const candidates=(Array.isArray(user.identities)?user.identities:[]).filter(x=>x?.provider==='telegram'||x?.provider==='custom:telegram');
  let telegramId;
  if(candidates.length===1){const x=candidates[0],d=x.identity_data;
-   if(d&&typeof d==='object'&&typeof d.id==='string'&&/^\d{1,24}$/.test(d.id)&&
-      (x.provider==='telegram'||typeof d.sub==='string'&&d.sub&&String(x.provider_id)===d.sub))telegramId=d.id;
+   const explicitId=typeof d?.id==='string'?d.id:Number.isSafeInteger(d?.id)&&d.id>0?String(d.id):null;
+   if(d&&typeof d==='object'&&explicitId&&/^[1-9]\d{0,23}$/.test(explicitId)&&
+      (x.provider==='telegram'||typeof d.sub==='string'&&d.sub&&String(x.provider_id)===d.sub))telegramId=explicitId;
  }
  return Object.freeze({subject:user.id,providerSessionId:payload.session_id,providerExpiresAt:payload.exp*1000,...(telegramId?{telegramId}:{})});
 }

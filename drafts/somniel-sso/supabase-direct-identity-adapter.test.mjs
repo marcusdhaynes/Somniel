@@ -9,7 +9,7 @@ test('exact direct PKCE callback, verified user and session claims; strips all t
  const fetcher=async (url,init)=>{
   if(url===issuer+'/token?grant_type=pkce'){tokenCalls++;const p=JSON.parse(init.body);assert.equal(p.auth_code,'synthetic-code');assert.equal(h(p.code_verifier),expectChallenge);return Response.json({access_token:accessToken,refresh_token:'never forwarded'});}
   if(url===issuer+'/.well-known/jwks.json')return Response.json({keys:[jwk]});
-  if(url===issuer+'/user'){assert.equal(init.headers.Authorization,'Bearer '+accessToken);return Response.json({id:sub,user_metadata:{untrusted:true}});}
+  if(url===issuer+'/user'){assert.equal(init.headers.Authorization,'Bearer '+accessToken);return Response.json({id:sub,user_metadata:{untrusted:true},identities:[{provider:'custom:telegram',provider_id:'opaque-fixture-subject',identity_data:{sub:'opaque-fixture-subject',id:123456789}}]});}
   throw Error('Unexpected URL');
  };
  const adapter=openSupabaseDirectIdentityAdapter({filename:join(dir,'pkce.sqlite'),issuer,publishableKey:'synthetic-public-key',provider:'custom:telegram',callback,fetcher,now:()=>now,registerVerifiedSession:async x=>{registered=x;return 'opaque-private-context';}});
@@ -17,6 +17,6 @@ test('exact direct PKCE callback, verified user and session claims; strips all t
  const state=rand(),browserBinding=rand();await assert.rejects(adapter.begin({state,browserBinding,callback:'https://evil.invalid/'}));
  const target=new URL((await adapter.begin({state,browserBinding,callback})).redirect);expectChallenge=target.searchParams.get('code_challenge');assert.equal(target.searchParams.get('redirect_to'),callback);assert.equal(target.searchParams.get('code_challenge_method'),'s256');
  await assert.rejects(adapter.complete({state,browserBinding:rand(),callback,code:'synthetic-code'}));assert.equal(tokenCalls,0);
- assert.equal(await adapter.complete({state,browserBinding,callback,code:'synthetic-code'}),'opaque-private-context');assert.deepEqual(registered,{subject:sub,providerSessionId:sid,providerExpiresAt:now+300000});
+ assert.equal(await adapter.complete({state,browserBinding,callback,code:'synthetic-code'}),'opaque-private-context');assert.deepEqual(registered,{subject:sub,providerSessionId:sid,providerExpiresAt:now+300000,telegramId:'123456789'});
  await assert.rejects(adapter.complete({state,browserBinding,callback,code:'synthetic-code'}));assert.equal(tokenCalls,1);
 });
