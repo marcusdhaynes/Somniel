@@ -1,10 +1,14 @@
-import {createPilotRpHandler} from './pilot-rp-http.mjs';import {createServer} from 'node:http';import {randomBytes} from 'node:crypto';import test from 'node:test';import assert from 'node:assert/strict';
+import {createPilotRpHandler} from './pilot-rp-http.mjs';import {createServer,request} from 'node:http';import {randomBytes} from 'node:crypto';import test from 'node:test';import assert from 'node:assert/strict';
 const rand=()=>randomBytes(32).toString('base64url');
 test('actual pilot RP HTTP start/callback/status/logout, no content or share endpoints',async t=>{
  const appOrigin='https://shellagram-sso-test.somniel.com',brokerOrigin='https://login-sso-test.somniel.com',flow=rand(),session=rand(),csrfName='__Host-pilot-csrf';let signed=false;
  const rp={identity:async token=>signed&&token===session?{sub:'fixture',ownerConnected:true}:null,start:async x=>{assert.equal(x.csrfVerified,true);return {redirect:brokerOrigin+'/sso/login?launch='+rand(),setCookie:'__Host-somniel-app-flow='+flow+'; Path=/; Secure; HttpOnly'};},complete:async x=>{assert.equal(x.browserBinding,flow);signed=true;return {redirect:appOrigin+'/',setCookies:['__Host-somniel-app-session='+session+'; Path=/; Secure; HttpOnly']};},logout:()=>{signed=false;return '__Host-somniel-app-session=; Max-Age=0';}};
  const server=createServer(createPilotRpHandler({rp,appOrigin,brokerOrigin}));await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
- const base='http://127.0.0.1:'+server.address().port,req=(path,opts={})=>fetch(base+path,{redirect:'manual',...opts,headers:{Host:new URL(appOrigin).host,...opts.headers}});
+ const base='http://127.0.0.1:'+server.address().port,req=(path,opts={})=>new Promise((resolve,reject)=>{
+  const q=request(base+path,{method:opts.method||'GET',headers:{Host:new URL(appOrigin).host,...opts.headers,...(opts.body?{'Content-Length':Buffer.byteLength(opts.body)}:{})}},res=>{
+   const parts=[];res.on('data',c=>parts.push(c));res.on('end',()=>resolve({status:res.statusCode,headers:{get:k=>Array.isArray(res.headers[k.toLowerCase()])?res.headers[k.toLowerCase()][0]:res.headers[k.toLowerCase()]},text:async()=>Buffer.concat(parts).toString()}));res.on('error',reject);
+  });q.on('error',reject);q.end(opts.body);
+ });
  const initial=await req('/'),mark=await initial.text(),csrf=mark.match(/name="csrf" value="([^"]+)"/)[1],csrfCookie=initial.headers.get('set-cookie').split(';')[0];assert.ok(csrfCookie.startsWith(csrfName));
  const form={'Content-Type':'application/x-www-form-urlencoded',Origin:appOrigin,Cookie:csrfCookie};
  assert.equal((await req('/sso/start',{method:'POST',headers:{...form,Origin:'https://evil.invalid'},body:'csrf='+csrf})).status,403);
