@@ -35,7 +35,9 @@ jobs:
           test ! -f supabase/.temp/project-ref
           umask 077
           ../node_modules/.bin/supabase --version
-          ../node_modules/.bin/supabase gen signing-key --algorithm ES256 > supabase/signing_keys.json
+          keywork="$(mktemp -d)"
+          ../node_modules/.bin/supabase --workdir "$keywork" gen signing-key --algorithm ES256 | jq -s . > supabase/signing_keys.json
+          rmdir "$keywork"
           jq -e 'type == "array" and length > 0' supabase/signing_keys.json >/dev/null
           if ! ../node_modules/.bin/supabase start > "$RUNNER_TEMP/sso-fixture-start.log" 2>&1; then
             echo "Disposable local Supabase start failed. No hosted project was contacted."
