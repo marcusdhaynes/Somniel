@@ -72,3 +72,27 @@ jobs:
           set -euo pipefail
           export BROWSER_FIXTURE_MODULE="$RUNNER_TEMP/sso-browser/node_modules/playwright/index.mjs"
           node drafts/somniel-sso/browser-central-fixture.mjs
+  owner-consent-loop:
+    if: github.ref == 'refs/heads/draft/somniel-sso-identity-qualification'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: marcusdhaynes/Shellagram
+          ref: 1fbf9d7738d6a836ac4bc6daad1b9cbe0ee8f68a
+          path: shellagram-owner-fixture
+          persist-credentials: false
+      - name: Install pinned fixture dependencies
+        run: |
+          set -euo pipefail
+          npm ci --prefix drafts/somniel-sso --ignore-scripts --no-audit --no-fund
+          npm ci --prefix shellagram-owner-fixture/rebuild --ignore-scripts --no-audit --no-fund
+      - name: Closed-loop central and private owner consent HTTP
+        run: |
+          set -euo pipefail
+          export SHELLAGRAM_OWNER_FIXTURE_PATH="$GITHUB_WORKSPACE/shellagram-owner-fixture/rebuild/drafts/owner-only-consent-http.mjs"
+          node drafts/somniel-sso/central-owner-loop.integration.mjs
