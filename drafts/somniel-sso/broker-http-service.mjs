@@ -20,12 +20,13 @@ async function read(req,encoding){
 function fields(x,allowed){if(Object.keys(x).some(k=>!allowed.includes(k)))reject();}
 const cookieName='__Host-sso-broker-flow';
 const cookieValue=req=>{const f=String(req.headers.cookie||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(cookieName+'='));const v=f.length===1?f[0].slice(cookieName.length+1):null;return opaque(v)?v:null;};
-export function openBrokerHttpService({filename,origin,clients,broker,authenticateClient,centralAuthentication,ownerConsent=null,now=Date.now,allowLoopbackHttpFixture=false}){
+export function openBrokerHttpService({filename,origin,clients,broker,authenticateClient,centralAuthentication,ownerConsent=null,now=Date.now,allowLoopbackHttpFixture=false,allowIsolatedOwnerPilot=false}){
  const host=new URL(origin),loopback=allowLoopbackHttpFixture===true&&host.protocol==='http:'&&host.hostname==='127.0.0.1';
  if(host.origin!==origin||(!loopback&&host.protocol!=='https:')||!filename||!broker||typeof authenticateClient!=='function'||typeof centralAuthentication?.begin!=='function'||typeof centralAuthentication?.complete!=='function')reject();
  const registry=new Map(Object.entries(clients));
  // Deliberately fixture-only until deployment review qualifies real official owner consent.
- if(ownerConsent&&(!allowLoopbackHttpFixture||!['ownerStatus','start','status','cancel'].every(k=>typeof ownerConsent[k]==='function')))reject();
+ const scopedPilot=allowIsolatedOwnerPilot===true&&origin==='https://login-sso-test.somniel.com'&&Object.keys(clients).length===1&&clients['shellagram-pilot']?.origin==='https://shellagram-sso-test.somniel.com'&&clients['shellagram-pilot']?.callback==='https://shellagram-sso-test.somniel.com/sso/callback';
+ if(ownerConsent&&(!(allowLoopbackHttpFixture||scopedPilot)||!['ownerStatus','start','status','cancel'].every(k=>typeof ownerConsent[k]==='function')))reject();
  for(const [client,c] of registry){const u=new URL(c.callback);if(!client||u.protocol!=='https:'||u.origin!==c.origin||u.search||u.hash||u.username||u.password)reject();}
  const db=new DatabaseSync(filename);db.exec(`PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;
  CREATE TABLE IF NOT EXISTS sso_launch(

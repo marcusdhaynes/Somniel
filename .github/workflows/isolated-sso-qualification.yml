@@ -96,3 +96,33 @@ jobs:
           set -euo pipefail
           export SHELLAGRAM_OWNER_FIXTURE_PATH="$GITHUB_WORKSPACE/shellagram-owner-fixture/rebuild/drafts/owner-only-consent-http.mjs"
           node drafts/somniel-sso/central-owner-loop.integration.mjs
+  pilot-images:
+    if: github.ref == 'refs/heads/draft/somniel-sso-identity-qualification'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: marcusdhaynes/Shellagram
+          ref: d319f4a5964b73287aa4080baf4b9b3fd34c7fe3
+          path: shellagram-owner-image
+          persist-credentials: false
+      - name: Build both isolated images without secrets
+        run: |
+          set -euo pipefail
+          base='node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb'
+          docker build --build-arg NODE_IMAGE="$base" -t somniel-identity-pilot:fixture -f drafts/somniel-sso/IdentityPilot.Dockerfile drafts/somniel-sso
+          docker build --build-arg NODE_IMAGE="$base" -t shellagram-owner-pilot:fixture -f shellagram-owner-image/rebuild/drafts/OwnerPilot.Dockerfile shellagram-owner-image/rebuild
+          test "$(docker inspect --format '{{.Config.User}}' somniel-identity-pilot:fixture)" = node
+          test "$(docker inspect --format '{{.Config.User}}' shellagram-owner-pilot:fixture)" = node
+      - name: Confirm both unconfigured images fail closed with no network
+        run: |
+          set -euo pipefail
+          if docker run --rm --network none somniel-identity-pilot:fixture > "$RUNNER_TEMP/identity-failed-closed.log" 2>&1; then exit 1; fi
+          grep -F 'Explicit isolated pilot mode required' "$RUNNER_TEMP/identity-failed-closed.log"
+          if docker run --rm --network none shellagram-owner-pilot:fixture > "$RUNNER_TEMP/owner-failed-closed.log" 2>&1; then exit 1; fi
+          grep -F 'Explicit isolated pilot mode required' "$RUNNER_TEMP/owner-failed-closed.log"
+          echo 'PASS both immutable-base, locked-dependency non-root pilot images built and refuse unconfigured startup.'

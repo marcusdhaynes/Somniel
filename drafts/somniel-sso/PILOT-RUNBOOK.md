@@ -8,15 +8,15 @@ change is needed to run the identity-only pilot.
 
 ## Exact proposed route boundaries (verify DNS ownership/conflicts first)
 
-- Central first-party HTTPS origin: `https://login.somniel.com`.
+- Central isolated test HTTPS origin: `https://login-sso-test.somniel.com` (a future production origin would require separate review).
 - Register only its exact direct identity-provider callback:
-  `https://login.somniel.com/sso/provider/callback`. Do not replace existing
+  `https://login-sso-test.somniel.com/sso/provider/callback`. Do not replace existing
   Site URL, provider credentials or callback entries; do not add wildcards.
 - First RP pilot: client ID `shellagram-pilot`, separately registered server
   credential, exact origin `https://shellagram-sso-test.somniel.com` and
   callback `https://shellagram-sso-test.somniel.com/sso/callback`.
   These are proposals; neither DNS nor provider allowlist has been modified.
-- Private owner consent: dedicated private-network service
+- Private central boolean liveness: `https://somniel-identity-authority.internal:3444/private/session-owner/check`; mTLS and exact identity binding only. Private owner consent: dedicated private-network service
   `https://shellagram-owner-pilot.internal:3443`; never expose to public DNS,
   reverse-proxy public routes, or app/browser callers. Only the central service
   may communicate using mTLS plus a signed single-use assertion with audience
@@ -41,9 +41,7 @@ change is needed to run the identity-only pilot.
 - Use an isolated server instance/network only after confirming capacity;
   do not use or modify any other Somniel application's container, volume,
   deployment, provider setting or key. No new billed service is assumed.
-- Docker image builds have not been executed on the current executor
-  (Docker/Podman unavailable); syntax/locked dependency and local service
-  qualification are separate from container qualification.
+- Docker/Podman is unavailable on the current executor; branch CI builds both images with a verified official Node 22.23.5 immutable digest and checks fail-closed unconfigured startup. No registry push or production deployment.
 
 ### Required central runtime mounts
 
@@ -56,17 +54,9 @@ change is needed to run the identity-only pilot.
   only corresponding public verification key to approved app servers.
 - `/run/secrets/supabase-publishable-key`: existing project publishable key,
   not a service role credential.
-- `/run/authority/identity-authority.mjs`: reviewed private implementation
-  for confidential client authentication, verified session registration,
-  verified provider-session resolution, and authoritative individual-session
-  liveness/revocation. It must never forward Supabase access/refresh tokens;
-  the draft verified direct adapter returns only authenticated subject and
-  signed provider session ID/expiry. **This production authority is not
-  implemented or supplied.** Do not substitute a permissive implementation
-  or treat access-token expiry alone as immediate revocation.
-- Set SOMNIEL_PILOT_MODE=isolated-identity-only. The launcher deliberately
-  refuses owner-consent activation pending real service review; it must not
-  be presented as a working checked login.
+- `/run/secrets/session-authority-db-url` and `provider-db-ca.pem`: separately approved, least-privilege database connection using verified TLS, only permission to call a private boolean session-liveness function (no raw table SELECT, no service role key). The actual provider authority stores only opaque central references, verified UUID/session ID, and bounded expiry. It checks exact active session and non-revoked refresh token, account status, and optional explicitly verified Telegram identity. A fixture-only migration is included; **production function/role creation itself changes shared schema/permissions and is NOT approved.** Existing supported /user verification alone does not prove immediate per-session revocation; absent an approved equivalent, this remains the main deployment blocker.
+- `/run/secrets/identity-client-secrets.json`: independent confidential client credential per exact registered app.
+- Identity-only mode is `SOMNIEL_PILOT_MODE=isolated-identity-only`; owner consent mode is restricted in code to the exact two test origins above and a single `shellagram-pilot` client. The future controlled real-owner test must separately approve the mode, private mTLS service credentials, central consent signing key, and real owner mapping.
 
 ### Required private owner-consent runtime mounts
 
@@ -75,9 +65,7 @@ change is needed to run the identity-only pilot.
 - Central consent public JWK; independent random 32-byte encrypted-storage
   key; private service TLS key/cert; dedicated pilot CA; Telegram developer
   API ID/hash for the approved test application. None are included.
-- `/run/authority/owner-authority.mjs`: authoritative live verification of
-  exact Somniel UUID + independently verified numeric Telegram account ID +
-  central session binding. Telegram OIDC subject must not be assumed numeric;
+- Private mTLS request to the exact central boolean liveness endpoint, with dedicated CA, client/server certificates and fingerprints: authoritative live verification of exact Somniel UUID + independently verified numeric Telegram account ID + central session binding. Telegram OIDC subject must not be assumed numeric;
   missing/mismatched verified account mapping must deny the flow.
 - Set OWNER_PILOT_MODE=isolated-owner-consent. The service has no general
   messaging or legacy share routes. Only signed, short-lived, operation-bound
@@ -95,8 +83,7 @@ change is needed to run the identity-only pilot.
    Qualify restart, revocation, failed callback, client/owner mismatch,
    rate limits, secret redaction, and existing provider fallback. Confirm no
    public access to private service and no other app/config changes.
-3. Only after real owner consent adapter review, enable the optional checkbox
-   on the scoped test RP (existing fixture gate must not simply be removed).
+3. Only after scoped operational review and authority/owner-mapping qualification, enable the optional checkbox on the exact isolated test RP using the explicit pilot mode. Do not enable on a real app or wider domain.
    Use an officially registered test Telegram account under the tester's
    control. Check checkbox, complete normal identity login, visibly consent
    to messaging, scan official QR using that same account. If official 2FA
