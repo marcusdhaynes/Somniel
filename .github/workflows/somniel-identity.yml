@@ -2,10 +2,10 @@ name: Somniel Identity contract
 on:
   push:
     branches: [main,verify/native-oauth-contract-followup]
-    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','scripts/test-shellagram-consent-*.mjs','test/metabolic-return.test.mjs','.github/workflows/somniel-identity.yml']
+    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','scripts/test-shellagram-consent-*.mjs','drafts/somniel-direct-owner-consent/**','test/metabolic-return.test.mjs','.github/workflows/somniel-identity.yml']
   pull_request:
     branches: [main]
-    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','scripts/test-shellagram-consent-*.mjs','test/metabolic-return.test.mjs','.github/workflows/somniel-identity.yml']
+    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','scripts/test-shellagram-consent-*.mjs','drafts/somniel-direct-owner-consent/**','test/metabolic-return.test.mjs','.github/workflows/somniel-identity.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +20,8 @@ jobs:
         with:
           node-version: '22'
       - run: node --check public/somniel-login/account/portal.mjs
-      - run: node --test scripts/test-somniel-identity.mjs test/metabolic-return.test.mjs scripts/test-shellagram-consent-intent.mjs
+      - run: node --test scripts/test-somniel-identity.mjs test/metabolic-return.test.mjs scripts/test-shellagram-consent-intent.mjs scripts/test-shellagram-consent-direct.mjs
+      - run: node --experimental-vm-modules --test scripts/test-shellagram-consent-portal.mjs
       - name: Install pinned browser test dependency
         run: npm install --prefix "$RUNNER_TEMP/somniel-browser" --no-audit --no-fund playwright@1.62.1
       - name: Qualify shared checkbox in real Chrome (synthetic identity only)
