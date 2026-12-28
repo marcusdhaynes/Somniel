@@ -102,3 +102,7 @@ change is needed to run the identity-only pilot.
    updated or that real Telegram content viewing is operational on the
    current draft. No merge, DNS, provider, production or billing change
    until the approved pilot passes.
+
+## Separately runnable status-only RP
+
+Build `RpPilot.Dockerfile` from the same context. This separate host serves only `https://shellagram-sso-test.somniel.com`; `/healthz`, `/`, `/sso/start`, exact `/sso/callback`, and local `/sso/logout`. Its server checks its own issued app grant and returns fresh verified owner-connected status; it has no messages or shared access routes. Required private mounts: `rp-pilot.json` with exact appOrigin, brokerOrigin, issuer, clientId `shellagram-pilot`, keyId; independent `rp-client-secret` matching central scoped client registry; identity signing PUBLIC JWK only. Use `SHELLAGRAM_RP_PILOT_MODE=isolated-status-rp`. The example binds public frontends only to an explicitly approved private reverse-proxy bridge IP/ports 33080 and 33081, never 0.0.0.0/public interfaces; confirm actual gateway reachability and firewall before routing. Owner and central liveness mTLS listeners have no host ports. The RP verifies the owner's connection status only, not Telegram data viewing; full separate owner app integration remains a later explicit scope.

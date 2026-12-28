@@ -10,13 +10,28 @@ services:
     tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    ports: ["127.0.0.1:33080:3080"]
+    ports: ["${PILOT_GATEWAY_BIND_IP:?approved private proxy bridge IP only}:33080:3080"]
     volumes:
       - identity-pilot-data:/data
       - ${CENTRAL_PILOT_SECRETS:?separate read-only central secret directory}:/run/secrets:ro
     networks:
       owner-private:
         aliases: [somniel-identity-authority.internal]
+      pilot-egress: {}
+    restart: "no"
+  shellagram-rp-pilot:
+    image: ${SHELLAGRAM_RP_PILOT_IMAGE:?approved immutable status RP image required}
+    environment:
+      SHELLAGRAM_RP_PILOT_MODE: isolated-status-rp
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["${PILOT_GATEWAY_BIND_IP:?approved private proxy bridge IP only}:33081:3081"]
+    volumes:
+      - rp-pilot-data:/data
+      - ${RP_PILOT_SECRETS:?separate read-only RP secret directory}:/run/secrets:ro
+    networks:
       pilot-egress: {}
     restart: "no"
   owner-consent-pilot:
@@ -42,3 +57,4 @@ networks:
 volumes:
   identity-pilot-data: {}
   owner-pilot-data: {}
+  rp-pilot-data: {}
