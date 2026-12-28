@@ -1,4 +1,4 @@
-import {oauthURL} from '../v1/identity.mjs';
+import {oauthURL} from '../v1/identity.mjs?v=20261228-owner-consent-release1';
 const CALLBACK='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
 const KEY='seneternal.oauth.relay.v1';
 const destinations=new Map([['https://seneternal.com','/'],['https://www.seneternal.com','/'],['https://marcusdhaynes.github.io','/Seneternal/']]);
@@ -12,7 +12,8 @@ export function relaySeneternalOAuth(win=window){
   try{
    const challenge=params.get('challenge');
    if(!valid(p)||!/^[-A-Za-z0-9_]{43}$/.test(challenge||''))throw Error('Invalid sign-in request');
-   const target=oauthURL(params.get('provider'),CALLBACK,challenge);
+   const provider=params.get('provider');
+    const target=oauthURL(provider,CALLBACK,challenge,{ownerConsent:provider==='custom:telegram'&&params.get('owner_consent')==='1'});
    win.sessionStorage.setItem(KEY,JSON.stringify(p));win.history.replaceState(null,'',url.pathname);win.location.replace(target);
   }catch{win.document.body.textContent='Unable to start Seneternal sign-in. Return to Seneternal and try again.';}
   return true;

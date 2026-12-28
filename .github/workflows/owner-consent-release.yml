@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.23.5
-      - run: node --experimental-vm-modules --test scripts/test-somniel-identity.mjs scripts/test-shellagram-consent-intent.mjs scripts/test-shellagram-consent-direct.mjs scripts/test-shellagram-consent-portal.mjs
+      - run: node --experimental-vm-modules --test scripts/test-somniel-identity.mjs scripts/test-shellagram-consent-intent.mjs scripts/test-shellagram-consent-direct.mjs scripts/test-shellagram-consent-portal.mjs scripts/test-owner-relay-scopes.mjs
       - run: node --check services/shellagram-owner-intent/edge-core.mjs
       - run: npm install --prefix "$RUNNER_TEMP/somniel-browser" --no-audit --no-fund playwright@1.62.1
       - run: |

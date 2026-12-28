@@ -3,7 +3,7 @@
 // sends the user here with #<app>_oauth=1&origin&nonce&provider&challenge,
 // we start the provider OAuth with the portal as redirect, then forward the
 // returned code to the app as ?<app>_oauth=<nonce>&code=...
-import {oauthURL} from '../v1/identity.mjs';
+import {oauthURL} from '../v1/identity.mjs?v=20261228-owner-consent-release1';
 const CALLBACK='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
 const APPS=new Map([
  ['calliopen_oauth',{name:'Calliopen',destinations:new Map([['https://marcusdhaynes.github.io','/Calliopen/']])}],
@@ -25,7 +25,8 @@ export function relayAppOAuth(win=window){
    try{
     const challenge=params.get('challenge');
     if(!valid(app,p)||!/^[-A-Za-z0-9_]{43}$/.test(challenge||''))throw Error('Invalid sign-in request');
-    const target=oauthURL(params.get('provider'),CALLBACK,challenge);
+    const provider=params.get('provider');
+    const target=oauthURL(provider,CALLBACK,challenge,{ownerConsent:provider==='custom:telegram'&&params.get('owner_consent')==='1'});
     win.sessionStorage.setItem(keyFor(param),JSON.stringify(p));win.history.replaceState(null,'',url.pathname);win.location.replace(target);
    }catch{win.document.body.textContent='Unable to start '+app.name+' sign-in. Return to '+app.name+' and try again.';}
    return true;

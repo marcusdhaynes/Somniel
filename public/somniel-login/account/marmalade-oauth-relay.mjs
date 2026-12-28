@@ -1,4 +1,4 @@
-import {oauthURL} from '../v1/identity.mjs';
+import {oauthURL} from '../v1/identity.mjs?v=20261228-owner-consent-release1';
 const CALLBACK='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
 const KEY='marmalade.oauth.relay.v1';
 const providerHosts={google:['accounts.google.com'],apple:['appleid.apple.com'],azure:['login.microsoftonline.com'],github:['github.com'],facebook:['www.facebook.com','facebook.com'],twitter:['twitter.com','x.com','api.twitter.com'],linkedin_oidc:['www.linkedin.com'],discord:['discord.com'],twitch:['id.twitch.tv']};
@@ -21,7 +21,7 @@ export function relayMarmaladeOAuth(win=window){
   m.sameTab=h.get('mode')==='same-tab';
   const provider=h.get('provider'),challenge=h.get('challenge');
   try{if(!valid(m)||(!m.sameTab&&!win.opener)||!/^[-A-Za-z0-9_]{43}$/.test(challenge||''))throw Error('Invalid sign-in request');
-   const target=h.get('link')==='1'?checkedLinkTarget(h.get('target'),provider):oauthURL(provider,CALLBACK,challenge);win.sessionStorage.setItem(KEY,JSON.stringify(m));
+   const target=h.get('link')==='1'?checkedLinkTarget(h.get('target'),provider):oauthURL(provider,CALLBACK,challenge,{ownerConsent:provider==='custom:telegram'&&h.get('owner_consent')==='1'});win.sessionStorage.setItem(KEY,JSON.stringify(m));
    win.history.replaceState(null,'',url.pathname);win.location.replace(target);
   }catch(e){win.document.body.textContent='Unable to start Marmaladeum sign-in. Close this window and try again.';}
   return true;

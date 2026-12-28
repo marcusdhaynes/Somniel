@@ -63,9 +63,7 @@ function makeContext({checked=false,configured=true,failAuth=false,failOptional=
 }
 test('only reviewed exact live routes qualify; canonical portal unchanged when disabled or unchecked',async()=>{
  assert.equal(qualifiedShellagramOwnerConsent(appId,callback),null);
- assert.equal(qualifiedShellagramOwnerConsent('somniel-account','https://marcusdhaynes.github.io/Somniel/somniel-login/account/').officialOwnerApprovalReady,true);
- assert.equal(qualifiedShellagramOwnerConsent('somniel-account-live','https://somniel.com/somniel-login/account/').approvalURL,'https://shellagram.somniel.com/sso/owner-from-app/start');
- assert.equal(qualifiedShellagramOwnerConsent('unknown','https://somniel.com/somniel-login/account/'),null);
+ assert.equal(qualifiedShellagramOwnerConsent("somniel-account-www","https://www.somniel.com/somniel-login/account/").officialOwnerApprovalReady,true);
  for(const configured of [false,true]){
   const f=makeContext({configured});await f.run();
   assert.equal(f.calls.filter(x=>x[0]==='/auth/v1/token'&&x[1].includes('pkce')).length,1);

@@ -2,11 +2,11 @@ import {mountSomnielLogin,applyProviderAvailability} from '../v1/panel.mjs?v=202
 import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY} from '../v1/identity.mjs?v=20261228-owner-consent-release1';
 import {mountAccountManager,readUsername,providerLabel} from '../v1/account-manager.mjs?v=20261212-connect5';
 import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
-import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=3';
-import {relaySeneternalOAuth} from './seneternal-oauth-relay.mjs?v=1';
+import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=4-owner-profile';
+import {relaySeneternalOAuth} from './seneternal-oauth-relay.mjs?v=2-owner-profile';
 import {relayMetabolicOAuth} from './metabolic-oauth-relay.mjs?v=1';
 import {relayMetabolicNativeOAuth} from './metabolic-native-oauth-relay.mjs?v=2';
-import {relayAppOAuth} from './app-oauth-relays.mjs?v=4';
+import {relayAppOAuth} from './app-oauth-relays.mjs?v=5-owner-profile';
 import {createDirectOwnerConsentAdapter} from '../v1/direct-owner-consent-client.mjs';
 import {qualifiedShellagramOwnerConsent} from '../v1/shellagram-owner-consent-config.mjs';
 if(!(await relayMetabolicNativeOAuth())&&!window.__metabolicReturning&&!relayMetabolicOAuth()&&!relaySeneternalOAuth()&&!relayMarmaladeOAuth()&&!relayIrisOAuth()&&!relayAppOAuth()){
@@ -16,7 +16,7 @@ const account=new SomnielIdentity(undefined,undefined,sessionStorage,{sessionKey
 const pendingKey='somniel.account.pending.v1',mergeKey='somniel.account.merge.v1',redirect=()=>location.origin+location.pathname;
 // The real account portal is the first direct-login integration point.
  // The reviewed allowlist is deliberately empty until owner-authority qualification.
- const ownerAppId=location.origin==='https://somniel.com'?'somniel-account-live':'somniel-account';
+ const ownerAppId=location.origin==='https://www.somniel.com'?'somniel-account-www':location.origin==='https://somniel.com'?'somniel-account-live':'somniel-account';
  const ownerConfig=qualifiedShellagramOwnerConsent(ownerAppId,redirect());
  let ownerAdapter=null;
  try{
