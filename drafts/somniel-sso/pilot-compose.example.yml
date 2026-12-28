@@ -1,0 +1,44 @@
+# Isolated test-only topology. Do not run against existing production origins.
+# Requires separately reviewed secrets, scoped exact callback, test account.
+name: somniel-owner-consent-pilot
+services:
+  identity-pilot:
+    image: ${SOMNIEL_PILOT_IMAGE:?approved immutable identity pilot image required}
+    environment:
+      SOMNIEL_PILOT_MODE: isolated-owner-consent
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:33080:3080"]
+    volumes:
+      - identity-pilot-data:/data
+      - ${CENTRAL_PILOT_SECRETS:?separate read-only central secret directory}:/run/secrets:ro
+    networks:
+      owner-private:
+        aliases: [somniel-identity-authority.internal]
+      pilot-egress: {}
+    restart: "no"
+  owner-consent-pilot:
+    image: ${SHELLAGRAM_OWNER_PILOT_IMAGE:?approved immutable owner pilot image required}
+    environment:
+      OWNER_PILOT_MODE: isolated-owner-consent
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - owner-pilot-data:/data
+      - ${OWNER_PILOT_SECRETS:?separate read-only owner secret directory}:/run/secrets:ro
+    networks:
+      owner-private:
+        aliases: [shellagram-owner-pilot.internal]
+      pilot-egress: {}
+    restart: "no"
+networks:
+  owner-private:
+    internal: true
+  pilot-egress: {}
+volumes:
+  identity-pilot-data: {}
+  owner-pilot-data: {}

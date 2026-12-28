@@ -38,6 +38,7 @@ change is needed to run the identity-only pilot.
   backups. The central service's internal :3080 is reachable only by its
   scoped TLS reverse proxy using the exact Host header. The owner service's
   :3443 is private mTLS only. Rate-limit both at their ingress boundary.
+- The separate `pilot-compose.example.yml` is an unexecuted topology example, with independent volumes, private aliases, no public owner/authority ports, read-only root filesystems and required external secret directories. Real deployment configuration/secret custody is separately reviewed.
 - Use an isolated server instance/network only after confirming capacity;
   do not use or modify any other Somniel application's container, volume,
   deployment, provider setting or key. No new billed service is assumed.
