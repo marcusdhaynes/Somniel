@@ -1,6 +1,6 @@
 // Somniel Login one-QR (Telegram + Shellagram, single MTProto QR scan).
 //
-// Flow when the Shellagram checkbox is checked and Telegram is chosen:
+// Flow when Stay Logged In is checked and Telegram is chosen:
 //   1. The panel opens ONE popup to Shellagram's MTProto QR page
 //      (SHELLAGRAM_ONE_QR_URL) with an opaque `state` and our `return_to`.
 //      The user scans that single QR in Telegram (2FA there if required);
@@ -24,9 +24,9 @@
 //      custom:telegram OIDC via oauthURL(). Unchecked = old flow always.
 //
 // ONE_QR_ENABLED is true everywhere: every Somniel Login panel shows the
-// single Shellagram checkbox and runs this flow when it is checked and
+// single Stay Logged In checkbox and runs this flow when it is checked and
 // Telegram is chosen. Any failure falls back to Telegram OIDC.
-import {PROJECT,PUBLIC_KEY} from './identity.mjs';
+import {PROJECT,PUBLIC_KEY} from './identity.mjs?v=20261230-stay1';
 
 export const ONE_QR_ENABLED=true;
 export const SHELLAGRAM_ORIGIN='https://shellagram.somniel.com';
@@ -43,7 +43,7 @@ export function oneQrEnabled(search=''){
   if(ONE_QR_ENABLED)return true;
   try{return new URLSearchParams(search).get('one_qr')==='1';}catch{return false;}
 }
-// The ONLY gate: Telegram provider + checkbox checked. Everything else
+// The ONLY gate: Telegram provider + Stay Logged In checked. Everything else
 // (Google, unchecked, checkbox absent) keeps the existing flow byte-for-byte.
 export function shouldUseOneQr(provider,shellagramChecked){
   return provider==='custom:telegram'&&shellagramChecked===true;
@@ -80,7 +80,18 @@ export function assertionFromReturn(search,expectedState){
   return assertion;
 }
 export function isOneQrReturn(search){
-  try{const p=new URLSearchParams(search);return p.has('one_qr_assertion')||p.has('one_qr_state');}catch{return false;}
+  try{const p=new URLSearchParams(search);return p.has('one_qr_assertion')||p.has('one_qr_state')||p.has('one_qr_failed');}catch{return false;}
+}
+// Popup failure leg: Shellagram posts this (exact origin + state) the
+// moment authorization fails, so the opener falls back to normal
+// Telegram OIDC immediately instead of waiting out the timeout on a
+// dead-end popup page.
+export function failureFromMessage(event,{state,source}={}){
+  if(!event||event.origin!==SHELLAGRAM_ORIGIN)return false;
+  if(source&&event.source!==source)return false;
+  const data=event.data;
+  if(!data||typeof data!=='object'||data.type!=='somniel-one-qr-failed')return false;
+  return opaque(state)&&data.state===state;
 }
 // Popup leg: accept only Shellagram's exact origin, our popup window,
 // matching state, well-shaped assertion. Anything else is ignored.
@@ -119,7 +130,7 @@ export function waitForPopupAssertion(popup,{state,win=globalThis,timeoutMs=ONE_
   return new Promise((resolve,reject)=>{
     let done=false;
     const finish=(fn,value)=>{if(done)return;done=true;clearTimeout(deadline);clearInterval(closedPoll);win.removeEventListener?.('message',onMessage);fn(value);};
-    const onMessage=event=>{const a=assertionFromMessage(event,{state,source:popup});if(a)finish(resolve,a);};
+    const onMessage=event=>{const a=assertionFromMessage(event,{state,source:popup});if(a)finish(resolve,a);else if(failureFromMessage(event,{state,source:popup}))finish(reject,Error('One-QR sign-in did not complete.'));};
     const deadline=setTimeout(()=>finish(reject,Error('One-QR sign-in timed out.')),timeoutMs);
     const closedPoll=setInterval(()=>{if(popup?.closed)finish(reject,Error('One-QR window was closed.'));},500);
     win.addEventListener('message',onMessage);

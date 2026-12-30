@@ -52,7 +52,13 @@ export function oauthURL(provider,redirectTo,challenge,{ownerConsent=false}={}){
 export class SomnielIdentity {
   #token=null; #refresh=null; #expires=0; #generation=0; #refreshing=null;
   constructor(fetcher=(...args)=>globalThis.fetch(...args),clock=Date.now,storage=null,{sessionKey='somniel.identity.v1',rpcNames=[]}={}){this.fetcher=fetcher;this.clock=clock;this.storage=storage;this.sessionKey=sessionKey;this.rpcNames=new Set(rpcNames);}
-  store(){try{if(this.#refresh){this.storage?.setItem(this.sessionKey,this.#refresh);if(this.sessionKey===SHARED_SESSION_KEY){const ts=this.clock();this.storage?.setItem(SHARED_SESSION_TS_KEY,String(ts));this.storage?.setItem(KEEP_SIGNED_IN_KEY,'1');try{globalThis.localStorage?.setItem(KEEP_SIGNED_IN_KEY,'1');}catch{}writeSharedSessionCookies(this.#refresh,ts,'1');}}}catch{}}
+  store(){try{if(this.#refresh){this.storage?.setItem(this.sessionKey,this.#refresh);if(this.sessionKey===SHARED_SESSION_KEY){const ts=this.clock();this.storage?.setItem(SHARED_SESSION_TS_KEY,String(ts));
+  // Stay Logged In is panel-wired: only (re)assert the keep flag and
+  // shared cookies when the user actually checked it. An unchecked
+  // (session-only) sign-in must not silently turn persistence back
+  // on; the session write above is unchanged and nothing is cleared.
+  let keep=false;try{keep=globalThis.localStorage?.getItem(KEEP_SIGNED_IN_KEY)==='1';}catch{}
+  if(keep)writeSharedSessionCookies(this.#refresh,ts,'1');}}}catch{}}
   useStorage(storage,sessionKey){try{this.storage?.removeItem(this.sessionKey);if(this.sessionKey===SHARED_SESSION_KEY)this.storage?.removeItem(SHARED_SESSION_TS_KEY);}catch{}this.storage=storage;if(sessionKey)this.sessionKey=sessionKey;this.store();}
   async restore(){let refresh;try{refresh=this.storage?.getItem(this.sessionKey);}catch{}if(!refresh)return false;return this.restoreWith(refresh);}
   async restoreWith(refresh){const gen=this.#generation;try{const data=await this.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh});if(gen!==this.#generation)return false;this.#set(data);return true;}catch(e){if(gen===this.#generation)this.clear();throw e;}}

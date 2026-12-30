@@ -1,9 +1,8 @@
 // Sign in with Somniel — OAuth 2.1 consent page.
 // Supabase Auth redirects here with ?authorization_id=... when a website
 // asks to sign a user in with their Somniel account.
-import { SomnielIdentity, oauthURL, PROJECT, PUBLIC_KEY, SHARED_SESSION_KEY } from '../v1/identity.mjs?v=20261230-oneqr1';
-import { mountSomnielLogin, applyProviderAvailability } from '../v1/panel.mjs?v=20261230-oneqr2';
-import { oneQrEnabled, shouldUseOneQr, newOneQrState, oneQrStartURL, assertionFromReturn, isOneQrReturn, exchangeAssertion, waitForPopupAssertion, ONE_QR_STATE_KEY } from '../v1/one-qr.mjs?v=20261230-oneqr2';
+import { SomnielIdentity, oauthURL, PROJECT, PUBLIC_KEY, SHARED_SESSION_KEY } from '../v1/identity.mjs?v=20261230-stay1';
+import { mountSomnielLogin, applyProviderAvailability } from '../v1/panel.mjs?v=20261230-stay1';
 
 const $ = id => document.getElementById(id);
 const authorizationId = new URLSearchParams(location.search).get('authorization_id');
@@ -78,8 +77,7 @@ async function showConsent(user) {
 
 function showLogin() {
   const root = $('loginMount');
-  const oneQrOn = oneQrEnabled(location.search);
-  mountSomnielLogin(root, { shellagramOneQr: oneQrOn });
+  mountSomnielLogin(root);
   const keepBox = $('keepSignedIn');
   if (keepBox && persistent) keepBox.checked = true;
   const applyConsent = () => {
@@ -107,33 +105,14 @@ function showLogin() {
   };
   for (const b of root.querySelectorAll('[data-provider]')) {
     b.onclick = async () => {
+      // Checked + Telegram is intercepted by the panel itself (one-QR,
+      // with automatic fallback re-dispatch to this handler). This
+      // handler is the normal provider OIDC flow only.
       applyConsent();
       const provider = b.dataset.provider;
-      const useOneQr = oneQrOn && shouldUseOneQr(provider, $('connectShellagram')?.checked);
-      const popup = useOneQr ? window.open('about:blank', 'somniel-one-qr', 'popup,width=480,height=720') : null;
       try {
-        if (useOneQr) {
-          try {
-            const state = newOneQrState();
-            sessionStorage.setItem(ONE_QR_STATE_KEY, JSON.stringify({ state, time: Date.now() }));
-            const start = oneQrStartURL({ returnTo: here(), state });
-            if (popup) { popup.location.assign(start); status('Scan the one QR code in Telegram to sign in and connect Shellagram.'); }
-            else { location.assign(start); return; }
-            const assertion = await waitForPopupAssertion(popup, { state });
-            popup.close();
-            account.adoptSession(await exchangeAssertion(assertion, { state }));
-            sessionStorage.removeItem(ONE_QR_STATE_KEY);
-            $('loginMount').innerHTML = '';
-            await showConsent(await account.getUser());
-            return;
-          } catch {
-            popup?.close(); sessionStorage.removeItem(ONE_QR_STATE_KEY);
-            status('One-QR sign-in did not complete. Continuing with Telegram sign-in.');
-            // fall through to the previous Telegram OIDC flow below
-          }
-        }
         location.assign(oauthURL(provider, here(), await pkceChallenge()));
-      } catch (err) { popup?.close(); status(err.message, 'err'); }
+      } catch (err) { status(err.message, 'err'); }
     };
   }
 }
@@ -148,21 +127,6 @@ function showLogin() {
   try {
     status('Loading…');
     const params = new URLSearchParams(location.search);
-    if (isOneQrReturn(location.search)) {
-      let pendingOneQr = null;
-      try { pendingOneQr = JSON.parse(sessionStorage.getItem(ONE_QR_STATE_KEY) || 'null'); } catch {}
-      sessionStorage.removeItem(ONE_QR_STATE_KEY);
-      history.replaceState(null, '', location.pathname + `?authorization_id=${authorizationId}`);
-      const assertion = pendingOneQr && Date.now() - pendingOneQr.time < 600000
-        ? assertionFromReturn(location.search, pendingOneQr.state) : null;
-      if (assertion) {
-        try {
-          account.adoptSession(await exchangeAssertion(assertion, { state: pendingOneQr.state }));
-          await showConsent(await account.getUser());
-          return;
-        } catch { status('One-QR sign-in did not complete. Use Telegram sign-in below.', 'err'); }
-      } else status('One-QR sign-in did not complete. Use Telegram sign-in below.', 'err');
-    }
     if (params.get('code')) {
       await account.exchangeCode(params.get('code'),
         sessionStorage.getItem('somniel.authorize.pending.v1') || undefined);
