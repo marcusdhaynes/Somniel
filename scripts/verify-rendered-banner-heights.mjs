@@ -167,7 +167,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           card.querySelector('a[aria-label^="Open "]')?.getAttribute('aria-label')
           .replace(/^Open | live site$/g,'').replaceAll(' ','').toLowerCase());
         const names = ['axiom','calliopen','calypso','chatgptbackup'];
-        const expectedHrefs = ['/axiom/','https://calliopen.com/','https://marcusdhaynes.github.io/Calypso/','/chatgptbackup/'];
+        const expectedHrefs = ['/axiom/','/calliopen/','/calypso/','/chatgptbackup/'];
         for (const [i,card] of previewCards.slice(0,4).entries()) {
           const expected = expectedHrefs[i];
           const action = [...card.querySelectorAll('a')].find(link => link.textContent.trim() === 'Open App');
@@ -177,7 +177,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         if(JSON.stringify(firstCards) !== JSON.stringify(names))
           throw Error('Catalog order for first four apps changed: '+JSON.stringify(firstCards));
         // Verified SUR containers may offer any platform on any card.
-        if (!previewCards.some(card => !!card.querySelector('a[href="https://marcusdhaynes.github.io/MeTABolic/"]')))
+        if (!previewCards.some(card => !!card.querySelector('a[href="/metabolic/"]')))
           throw Error('MeTABolic card does not open actual web app');
         thumbnailMeasurements = { count: thumbnails.length, first: thumbnails[0] };
       }
