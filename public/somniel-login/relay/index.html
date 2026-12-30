@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Somniel session relay</title>
+</head>
+<body>
+<p>Somniel session relay.</p>
+<script>
+'use strict';
+/*
+ * Cross-origin session relay for Somniel Login.
+ *
+ * This page is served from marcusdhaynes.github.io, where the portal stores
+ * the keep-signed-in refresh token in localStorage. Somniel apps on other
+ * origins embed this page in a hidden iframe and exchange the shared
+ * session over postMessage:
+ *
+ *   {type:'somniel-session-get'}            -> {type:'somniel-session', token, ts}
+ *   {type:'somniel-session-set', token, ts} -> {type:'somniel-session-set-result', stored, ts}
+ *
+ * An optional string/number `id` on a request is echoed back on the reply.
+ * Only allowlisted origins are answered, replies always use the exact
+ * requesting origin as targetOrigin (never '*'), and the token is never
+ * logged or rendered. A set is stored only when its timestamp is newer
+ * than the stored one (or when no token is stored yet), so a stale tab
+ * cannot roll the shared session back to a rotated-out refresh token.
+ */
+var SESSION_KEY = 'somniel.identity.shared.v1';
+var TS_KEY = 'somniel.identity.shared.ts.v1';
+
+function allowedOrigin(origin) {
+  if (typeof origin !== 'string') return false;
+  var url;
+  try { url = new URL(origin); } catch (e) { return false; }
+  if (url.protocol !== 'https:' || url.port || url.origin !== origin) return false;
+  var host = url.hostname.toLowerCase();
+  return host === 'somniel.com' ||
+    host === 'www.somniel.com' ||
+    /^[a-z0-9-]+\.somniel\.com$/.test(host) ||
+    host === 'marcusdhaynes.github.io';
+}
+
+function readState() {
+  var token = null, ts = 0;
+  try {
+    token = window.localStorage.getItem(SESSION_KEY);
+    var parsed = Number(window.localStorage.getItem(TS_KEY));
+    if (Number.isSafeInteger(parsed) && parsed > 0) ts = parsed;
+  } catch (e) { token = null; ts = 0; }
+  if (typeof token !== 'string' || !token) return { token: null, ts: 0 };
+  return { token: token, ts: ts };
+}
+
+function reply(source, origin, message, id) {
+  if (typeof id === 'string' || typeof id === 'number') message.id = id;
+  source.postMessage(message, origin);
+}
+
+window.addEventListener('message', function (event) {
+  if (!allowedOrigin(event.origin)) return;
+  if (!event.source || typeof event.source.postMessage !== 'function') return;
+  var data = event.data;
+  if (!data || typeof data !== 'object') return;
+
+  if (data.type === 'somniel-session-get') {
+    var state = readState();
+    reply(event.source, event.origin,
+      { type: 'somniel-session', token: state.token, ts: state.ts }, data.id);
+    return;
+  }
+
+  if (data.type === 'somniel-session-set') {
+    var token = data.token, ts = data.ts, stored = false;
+    if (typeof token === 'string' && token.length > 0 && token.length <= 8192 &&
+        !/\s/.test(token) && Number.isSafeInteger(ts) && ts > 0) {
+      var current = readState();
+      if (!current.token || ts > current.ts) {
+        try {
+          window.localStorage.setItem(SESSION_KEY, token);
+          window.localStorage.setItem(TS_KEY, String(ts));
+          stored = true;
+        } catch (e) { stored = false; }
+      }
+    }
+    reply(event.source, event.origin,
+      { type: 'somniel-session-set-result', stored: stored, ts: readState().ts }, data.id);
+  }
+});
+
+// Optional ready signal: only to an allowlisted parent origin named in
+// ?origin=, so a loader does not have to poll. Never broadcast.
+try {
+  var parentOrigin = new URLSearchParams(window.location.search).get('origin');
+  if (parentOrigin && allowedOrigin(parentOrigin) && window.parent !== window) {
+    window.parent.postMessage({ type: 'somniel-session-relay-ready' }, parentOrigin);
+  }
+} catch (e) { /* relay still answers get/set without the ready signal */ }
+</script>
+</body>
+</html>
