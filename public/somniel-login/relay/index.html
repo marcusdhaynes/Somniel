@@ -17,17 +17,24 @@
  * This page is served from marcusdhaynes.github.io, where the portal stores
  * the keep-signed-in refresh token in localStorage. Somniel apps on other
  * origins embed this page in a hidden iframe and exchange the shared
- * session over postMessage:
+ * session over postMessage. Two wire protocols are supported over the
+ * same stored value, with identical allowlist / newest-wins / never-clear
+ * rules:
  *
  *   {type:'somniel-session-get'}            -> {type:'somniel-session', token, ts}
  *   {type:'somniel-session-set', token, ts} -> {type:'somniel-session-set-result', stored, ts}
+ *   {type:'somniel-relay-get', id}          -> {type:'somniel-relay-value', id, value, ts}
+ *   {type:'somniel-relay-set', id, value, ts} -> {type:'somniel-relay-ack', id}
  *
+ * The somniel-relay-* protocol is spoken by the live Caddy-injected sync
+ * client on *.somniel.com; somniel-session-* is spoken by identity.mjs.
  * An optional string/number `id` on a request is echoed back on the reply.
  * Only allowlisted origins are answered, replies always use the exact
  * requesting origin as targetOrigin (never '*'), and the token is never
  * logged or rendered. A set is stored only when its timestamp is newer
  * than the stored one (or when no token is stored yet), so a stale tab
  * cannot roll the shared session back to a rotated-out refresh token.
+ * An empty/missing/invalid value never clears the stored token.
  */
 var SESSION_KEY = 'somniel.identity.shared.v1';
 var TS_KEY = 'somniel.identity.shared.ts.v1';
@@ -55,6 +62,18 @@ function readState() {
   return { token: token, ts: ts };
 }
 
+function tryStore(token, ts) {
+  if (typeof token !== 'string' || token.length === 0 || token.length > 8192 ||
+      /\s/.test(token) || !Number.isSafeInteger(ts) || ts <= 0) return false;
+  var current = readState();
+  if (current.token && ts <= current.ts) return false;
+  try {
+    window.localStorage.setItem(SESSION_KEY, token);
+    window.localStorage.setItem(TS_KEY, String(ts));
+    return true;
+  } catch (e) { return false; }
+}
+
 function reply(source, origin, message, id) {
   if (typeof id === 'string' || typeof id === 'number') message.id = id;
   source.postMessage(message, origin);
@@ -74,29 +93,43 @@ window.addEventListener('message', function (event) {
   }
 
   if (data.type === 'somniel-session-set') {
-    var token = data.token, ts = data.ts, stored = false;
-    if (typeof token === 'string' && token.length > 0 && token.length <= 8192 &&
-        !/\s/.test(token) && Number.isSafeInteger(ts) && ts > 0) {
-      var current = readState();
-      if (!current.token || ts > current.ts) {
-        try {
-          window.localStorage.setItem(SESSION_KEY, token);
-          window.localStorage.setItem(TS_KEY, String(ts));
-          stored = true;
-        } catch (e) { stored = false; }
-      }
-    }
+    var stored = tryStore(data.token, data.ts);
     reply(event.source, event.origin,
       { type: 'somniel-session-set-result', stored: stored, ts: readState().ts }, data.id);
+    return;
+  }
+
+  if (data.type === 'somniel-relay-get') {
+    var relayState = readState();
+    reply(event.source, event.origin,
+      { type: 'somniel-relay-value', value: relayState.token, ts: relayState.ts }, data.id);
+    return;
+  }
+
+  if (data.type === 'somniel-relay-set') {
+    tryStore(data.value, data.ts);
+    reply(event.source, event.origin, { type: 'somniel-relay-ack' }, data.id);
   }
 });
 
-// Optional ready signal: only to an allowlisted parent origin named in
-// ?origin=, so a loader does not have to poll. Never broadcast.
+// Ready signals for both protocols: only to an allowlisted parent origin
+// named in ?origin= or identified by document.referrer, so a loader does
+// not have to poll. Never broadcast, and no token is included.
 try {
-  var parentOrigin = new URLSearchParams(window.location.search).get('origin');
-  if (parentOrigin && allowedOrigin(parentOrigin) && window.parent !== window) {
-    window.parent.postMessage({ type: 'somniel-session-relay-ready' }, parentOrigin);
+  if (window.parent !== window) {
+    var candidates = [];
+    var named = new URLSearchParams(window.location.search).get('origin');
+    if (named) candidates.push(named);
+    if (document.referrer) {
+      try { candidates.push(new URL(document.referrer).origin); } catch (e) { /* ignore */ }
+    }
+    var sent = {};
+    candidates.forEach(function (origin) {
+      if (!allowedOrigin(origin) || sent[origin]) return;
+      sent[origin] = true;
+      window.parent.postMessage({ type: 'somniel-session-relay-ready' }, origin);
+      window.parent.postMessage({ type: 'somniel-relay-ready' }, origin);
+    });
   }
 } catch (e) { /* relay still answers get/set without the ready signal */ }
 </script>
