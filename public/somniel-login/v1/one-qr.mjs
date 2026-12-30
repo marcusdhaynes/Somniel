@@ -1,7 +1,7 @@
 // Somniel Login one-QR (Telegram + Shellagram, single MTProto QR scan).
 //
 // Flow when the Shellagram checkbox is checked and Telegram is chosen:
-//   1. Portal/authorize opens ONE popup to Shellagram's MTProto QR page
+//   1. The panel opens ONE popup to Shellagram's MTProto QR page
 //      (SHELLAGRAM_ONE_QR_URL) with an opaque `state` and our `return_to`.
 //      The user scans that single QR in Telegram (2FA there if required);
 //      the Telegram OIDC QR/confirm step is skipped entirely.
@@ -23,13 +23,12 @@
 //      rejected) falls back to the previous flow: Supabase
 //      custom:telegram OIDC via oauthURL(). Unchecked = old flow always.
 //
-// ONE_QR_ENABLED stays false until both backend pieces are live and
-// verified (Shellagram /sso/one-qr/start + the assertion-exchange Edge
-// Function). ?one_qr=1 on the portal/authorize URL enables it for a
-// manual test before the flag flips. See ../../README.md.
+// ONE_QR_ENABLED is true everywhere: every Somniel Login panel shows the
+// single Shellagram checkbox and runs this flow when it is checked and
+// Telegram is chosen. Any failure falls back to Telegram OIDC.
 import {PROJECT,PUBLIC_KEY} from './identity.mjs';
 
-export const ONE_QR_ENABLED=false;
+export const ONE_QR_ENABLED=true;
 export const SHELLAGRAM_ORIGIN='https://shellagram.somniel.com';
 export const SHELLAGRAM_ONE_QR_URL=SHELLAGRAM_ORIGIN+'/sso/one-qr/start';
 export const ASSERTION_EXCHANGE_PATH='/functions/v1/somniel-one-qr-assertion';
@@ -60,7 +59,9 @@ export function validReturnTo(value){
   if(url.protocol!=='https:'||url.username||url.password)return false;
   const host=url.hostname.toLowerCase();
   if(host==='somniel.com'||host==='www.somniel.com'||/^[a-z0-9-]+\.somniel\.com$/.test(host))return true;
-  return host==='marcusdhaynes.github.io'&&url.pathname.startsWith('/Somniel/somniel-login/');
+  // Canonical login surfaces and every app hosted under the same account
+  // (marcusdhaynes.github.io/<App>/...), so app adapters inherit one-QR.
+  return host==='marcusdhaynes.github.io'&&/^\/[A-Za-z0-9][A-Za-z0-9._-]*\//.test(url.pathname);
 }
 export function oneQrStartURL({returnTo,state}){
   if(!opaque(state))throw Error('Invalid one-QR state.');
