@@ -4,31 +4,53 @@ export const projectPlatformStatus = repo => platformStatus(projectRoute(repo)?.
 export const projectVerifiedDownloads = repo => verifiedDownloads(projectRoute(repo)?.slug);
 // This is a reviewed allowlist. GitHub discovery is never an authority to
 // publish a new same-origin route or installer.
-const source = [["Axiom","Axiom"],["Calliopen","Calliopen","calliopen.com"],["Calypso","Calypso"],["ChatGPTBackup","ChatGPTBackup"],["Confluence","Confluence"],["Deltos","Deltos"],["Enumu","Enumu"],["Iris","Iris"],["MarmaladePlayer","Marmaladeum","marmaladeum.com"],["MeTABolic","MeTABolic"],["Minternet","Minternet"],["Mnemosyne","Mnemosyne"],["Pheme","Pheme"],["PluTrade","PluTrade","plutrade.com"],["ProSeU","ProSeU"],["REAlity","REAlity"],["SDGGold","SDGGold"],["Seneternal","Seneternal","seneternal.com"],["Shellagram","Shellagram"],["Somniel","Somniel","somniel.com"],["Starborn","Starborn"],["Subversion","Subversion"],["Wishless","Wishless"]];
+const source = [["Axiom","Axiom"],["Calliopen","Calliopen","calliopen.com"],["Calypso","Calypso"],["ChatGPTBackup","ChatGPTBackup"],["Confluence","Confluence"],["Deltos","Deltos"],["Enumu","Enumu"],["Iris","Iris"],["MarmaladePlayer","Marmaladeum","marmaladeum.com"],["MeTABolic","MeTABolic"],["Minternet","Minternet"],["Mnemosyne","Mnemosyne"],["Pheme","Pheme"],["PluTrade","PluTrade","plutrade.com"],["ProSeU","ProSeU"],["REAlity","REAlity"],["SDGGold","SDGGold"],["Seneternal","Seneternal","seneternal.com"],["Shellagram","Shellagram","shellagram.somniel.com"],["Somniel","Somniel","somniel.com"],["Starborn","Starborn"],["Subversion","Subversion"],["Wishless","Wishless"]];
+// Marcus 2026-12-29: every app is reached at somniel.com/<slug>/ and
+// <slug>.somniel.com; a GitHub URL is never the visible destination.
+// `url` is therefore the app's Somniel subdomain (the handoff target served
+// by the Contabo Caddy proxy), while `origin` preserves the verified
+// upstream deployment (own domain or GitHub Pages) that the proxy forwards
+// to. Somniel itself stays on www: it is the site, not a handoff.
+// Wishless has no public web build yet, so its origin remains the source
+// repository and its /wishless/ page stays a detail page (kind 'source').
 const routes = Object.freeze(Object.fromEntries(source.map(([repo,name,host]) => {
   const slug = name.toLowerCase();
   const kind = ['axiom','chatgptbackup','enumu','mnemosyne','somniel'].includes(slug) ? 'hosted' : slug === 'wishless' ? 'source' : 'handoff';
-  const url = kind === 'source' ? 'https://github.com/marcusdhaynes/Wishless' :
+  const origin = kind === 'source' ? 'https://github.com/marcusdhaynes/Wishless' :
     host ? 'https://' + host + '/' : 'https://marcusdhaynes.github.io/' + repo + '/';
-  return [repo.toLowerCase(), Object.freeze({repo,name,slug,kind,url})];
+  const url = slug === 'somniel' ? 'https://www.somniel.com/' : 'https://' + slug + '.somniel.com/';
+  return [repo.toLowerCase(), Object.freeze({repo,name,slug,kind,url,origin})];
 })));
 
+// Crypto and Games are Somniel sections, not apps: they get the same
+// /<slug>/ + <slug>.somniel.com treatment without joining the app catalog,
+// download manifest, or platform-icon grid.
+const sectionRoutes = Object.freeze(Object.fromEntries(
+  [['Crypto','Crypto'],['Games','Games']].map(([repo,name]) => {
+    const slug = name.toLowerCase();
+    return [repo.toLowerCase(), Object.freeze({repo,name,slug,kind:'section',
+      url:'https://' + slug + '.somniel.com/', origin:'https://www.somniel.com/' + slug + '/'})];
+  })));
+
 export const knownProjectRoutes = Object.freeze(Object.values(routes));
+export const knownSectionRoutes = Object.freeze(Object.values(sectionRoutes));
 export const projectRoute = repo => {
   if (typeof repo !== 'string') return undefined;
   let key = repo.toLowerCase();
   if (key === 'marmaladeum') key = 'marmaladeplayer';
-  return Object.hasOwn(routes, key) ? routes[key] : undefined;
+  if (Object.hasOwn(routes, key)) return routes[key];
+  return Object.hasOwn(sectionRoutes, key) ? sectionRoutes[key] : undefined;
 };
 export function projectLaunchHref(repo, original, base) {
   const app = projectRoute(repo);
   if (!app) return original;
-  // Marcus 2026-12-22: clicking an app opens the actual web app instantly,
-  // never a Somniel handoff/detail page. Hosted apps are mounted at their
-  // slug route (that IS the app); every other app goes straight to its
-  // canonical live URL.
-  return app.kind === 'hosted' && app.slug !== 'somniel' && (base === '/' || base === '/Somniel/')
-    ? base + app.slug + '/' : app.url;
+  // Marcus 2026-12-29: clicking an app opens somniel.com/<slug>/ for every
+  // app. Hosted apps are mounted there (that IS the app); handoff apps serve
+  // an instant redirect there to <slug>.somniel.com, so no GitHub or
+  // third-party domain is ever the visible destination. Wishless lands on
+  // its detail page until a public web build exists. Outside the two web
+  // bases (native/Tauri './'), fall back to the subdomain URL.
+  return (base === '/' || base === '/Somniel/') ? base + app.slug + '/' : app.url;
 }
 
 // Deltos only, byte-identical (leave as-is). Dec 11 previews dropped (Marcus

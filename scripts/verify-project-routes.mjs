@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { knownProjectRoutes, projectDownloads, projectLaunchHref, projectRoute, projectPlatformStatus, platformLogoPaths, projectPlatformIcons, PLATFORM_ICON_GROUPS } from '../src/data/projectRoutes.mjs';
+import { knownProjectRoutes, knownSectionRoutes, projectDownloads, projectLaunchHref, projectRoute, projectPlatformStatus, platformLogoPaths, projectPlatformIcons, PLATFORM_ICON_GROUPS } from '../src/data/projectRoutes.mjs';
 import { DOWNLOAD_APPS, verifiedContainers, validateContainer, verifiedNativeApks, validateNativeApk, verifiedDesktopFallbacks, validateDesktopFallback } from '../src/data/downloadsManifest.mjs';
 import { qualifiedChatGPTBackup } from './stage-chatgpt-backup.mjs';
 import { qualifiedEnumu } from './stage-enumu.mjs';
@@ -14,8 +14,19 @@ assert.equal(knownProjectRoutes.length,23);
 assert.equal(new Set(knownProjectRoutes.map(a=>a.slug)).size,23);
 assert.equal(projectRoute('Project X'), undefined);
 assert.equal(projectRoute('__proto__'), undefined);
-assert.equal(projectRoute('marmaladeplayer').url,'https://marmaladeum.com/');
-assert.equal(projectRoute('plutrade').url,'https://plutrade.com/');
+assert.equal(projectRoute('marmaladeplayer').url,'https://marmaladeum.somniel.com/');
+assert.equal(projectRoute('marmaladeplayer').origin,'https://marmaladeum.com/');
+assert.equal(projectRoute('plutrade').url,'https://plutrade.somniel.com/');
+assert.equal(projectRoute('plutrade').origin,'https://plutrade.com/');
+assert.equal(projectRoute('shellagram').url,'https://shellagram.somniel.com/');
+assert.equal(projectRoute('somniel').url,'https://www.somniel.com/');
+assert.ok(knownProjectRoutes.every(a=>a.slug==='somniel' || a.url==='https://'+a.slug+'.somniel.com/'),'every app handoff target is its Somniel subdomain');
+assert.ok(knownProjectRoutes.every(a=>!a.url.includes('github')),'no GitHub URL is a visible app destination');
+assert.deepEqual(knownSectionRoutes.map(a=>a.slug),['crypto','games']);
+assert.equal(projectRoute('crypto').url,'https://crypto.somniel.com/');
+assert.equal(projectRoute('games').url,'https://games.somniel.com/');
+assert.equal(projectLaunchHref('crypto','https://example.com/','/'),'/crypto/');
+assert.equal(projectLaunchHref('games','https://example.com/','/'),'/games/');
 assert.equal(DOWNLOAD_APPS.length,20);
 const ma=projectDownloads('MeTABolic').find(e=>e.platformId==='android');
 assert.equal(ma.channel,'sur');
@@ -178,9 +189,14 @@ assert.throws(()=>validateContainer({...apkFixture,signed:false}),/signed direct
 assert.throws(()=>validateContainer({...apkFixture,url:apkFixture.url.replace(/\.apk$/,'.zip')}),/signed direct APK/);
 assert.deepEqual(projectDownloads('Enumu'),[]); // old .deb/APK not relabeled as a container
 assert.equal(projectLaunchHref('not-reviewed','https://example.com/','/'),'https://example.com/');
-assert.equal(projectLaunchHref('Calliopen','https://example.com/','/'),'https://calliopen.com/'); // direct web app, no handoff page
+assert.equal(projectLaunchHref('Calliopen','https://example.com/','/'),'/calliopen/'); // every app opens at somniel.com/<slug>/
 assert.equal(projectLaunchHref('Axiom','https://example.com/','/'),'/axiom/'); // hosted mount is the app
-assert.equal(projectLaunchHref('MeTABolic','https://example.com/','/'),'https://marcusdhaynes.github.io/MeTABolic/');
+assert.equal(projectLaunchHref('MeTABolic','https://example.com/','/'),'/metabolic/');
+assert.equal(projectLaunchHref('Shellagram','https://example.com/','/'),'/shellagram/');
+assert.equal(projectLaunchHref('Wishless','https://example.com/','/'),'/wishless/');
+assert.equal(projectLaunchHref('MeTABolic','https://example.com/','/Somniel/'),'/Somniel/metabolic/');
+assert.equal(projectLaunchHref('MeTABolic','https://example.com/','./'),'https://metabolic.somniel.com/'); // native fallback
+assert.ok(knownProjectRoutes.every(a=>projectLaunchHref(a.repo,a.url,base)===base+a.slug+'/'),'all 23 apps launch at /<slug>/');
 const catalog = await read('projects/index.html');
 const detailMarkup = [...catalog.matchAll(/<details class="platform-status"[\s\S]*?<\/details>/g)].map(m=>m[0]).join('\n');
 const primaryMarkup = [...catalog.matchAll(/<a\b[^>]*data-platform-group="[^"]+"[^>]*>/g)].map(m=>m[0]).join('\n');
@@ -209,7 +225,7 @@ let count = 0;
 for(const app of knownProjectRoutes){
   const launch = projectLaunchHref(app.repo, app.url, base);
   assert.ok(catalog.includes('href="'+launch+'"'), 'Card does not open actual app '+app.slug+' -> '+launch);
-  if (app.kind !== 'hosted') assert.notEqual(launch, base + app.slug + '/', app.slug+' must not route via handoff page');
+  assert.equal(launch, base + app.slug + '/', app.slug+' must open at somniel.com/<slug>/');
   const html = await read(app.slug + '/index.html');
   if (app.slug==='somniel') assert.match(html,/id="root"/);
   else if (app.slug==='mnemosyne') assert.match(html,/<title>Mnemosyne/i);
@@ -249,7 +265,9 @@ for(const app of knownProjectRoutes){
     assert.doesNotMatch(script,/serviceWorker\.register|localStorage\.(getItem|setItem)\('appearance'/);
   } else {
     assert.ok(html.includes('data-somniel-project="'+app.slug+'"'));
-    assert.ok(html.includes('href="'+app.url+'"'));
+    assert.ok(html.includes('href="'+(app.kind==='source' ? app.origin : app.url)+'"'), app.slug+' handoff target');
+    assert.ok(!html.includes('github.io'), app.slug+' handoff must never expose a GitHub Pages URL');
+    if (app.kind==='handoff') assert.ok(html.includes('content="0;url='+app.url+'"'), app.slug+' instant redirect to its subdomain');
     assert.equal(html.includes('<iframe'),false);
     if (app.kind==='source') assert.match(html,/public browser build is not available/);
   }
@@ -292,4 +310,10 @@ if(process.env.SOMNIEL_REQUIRE_AXIOM==='1') assert.ok(mountedChatGPTBackup,'The 
 await assert.rejects(qualifiedChatGPTBackup(async () => new Response('unverified bytes')),/unreviewed/);
 await assert.rejects(qualifiedEnumu(async () => Buffer.from('unverified bytes')),/unreviewed/);
 await assert.rejects(qualifiedAxiom(async () => new Response('unverified bytes')),/unreviewed/);
-console.log('PASS: 23 project routes, protected catalog exclusions, exact download destinations; Axiom mount '+mountedAxiom);
+for (const [route,title] of [['crypto','Crypto | Somniel'],['games','Games | Somniel']]) {
+  const html = await read(route + '/index.html');
+  assert.ok(html.includes('<title>'+title+'</title>'), route+' page title');
+  assert.ok(html.includes('id="root"'), route+' page is the SPA shell, not a directory index or handoff');
+}
+assert.ok((await read('games/index.html')).includes('href="'+base+'wishless/"'),'games page links Wishless detail page');
+console.log('PASS: 23 project routes, crypto/games pages, protected catalog exclusions, exact download destinations; Axiom mount '+mountedAxiom);

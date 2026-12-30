@@ -21,6 +21,8 @@ const Home = lazy(() => import('./pages/public/Home'));
 const Subsidiaries = lazy(() => import('./pages/public/Subsidiaries'));
 const Founders = lazy(() => import('./pages/public/Founders'));
 const Projects = lazy(() => import('./pages/public/Projects'));
+const Crypto = lazy(() => import('./pages/public/Crypto'));
+const Games = lazy(() => import('./pages/public/Games'));
 const Login = lazy(() => import('./pages/public/Login'));
 const AuthBridge = lazy(() => import('./pages/public/AuthBridge'));
 
@@ -90,6 +92,8 @@ const App: React.FC = () => {
                     <Route path="/subsidiaries" element={page(<Subsidiaries />)} />
                     <Route path="/founders" element={page(<Founders />)} />
                     <Route path="/projects" element={page(<Projects />)} />
+                    <Route path="/crypto" element={page(<Crypto />)} />
+                    <Route path="/games" element={page(<Games />)} />
                     <Route path="/login" element={page(<Login />)} />
                   </Route>
 

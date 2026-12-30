@@ -129,6 +129,21 @@ const pages = {
     cards: apps.filter(app => app.name.toLowerCase() !== 'wishless').map(app => card(app.name, 'Published Somniel application', app.thumbnail,
       projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') + '<h2 style="grid-column:1/-1">Video Games</h2>' + apps.filter(app => app.name.toLowerCase() === 'wishless').map(app => card(app.name, 'Fantasy adventure video game', app.thumbnail, projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') +
       data.projects.map(x => card(x.name, x.description)).join('')
+  },
+  crypto: {
+    title: 'Crypto | Somniel',
+    eyebrow: 'Digital Assets',
+    headline: 'Crypto',
+    text: 'Tokens built by Somniel on Solana devnet. All three are test-network scaffolds with fixed supply and revoked authorities — they have no monetary value, are not for sale, and cannot be minted further.',
+    cards: data.cryptos.map(x => card(x.name + ' (' + x.symbol + ')', x.tagline || x.description)).join('')
+  },
+  games: {
+    title: 'Games | Somniel',
+    eyebrow: 'Video Games',
+    headline: 'Games',
+    text: 'Video games built by Somniel.',
+    cards: card('Wishless', 'Fantasy adventure video game', base + 'thumbnails/wishless-original-06673c18.webp', base + 'wishless/') +
+      data.projects.map(x => card(x.name, x.description)).join('')
   }
 };
 
@@ -164,4 +179,4 @@ if (mode === 'dreamhost') {
     await writeFile(join(dir, 'index.html'), source);
   }
 }
-console.log('Pre-rendered four public HTML pages and kept private routes client-only for ' + mode + '.');
+console.log('Pre-rendered six public HTML pages and kept private routes client-only for ' + mode + '.');
