@@ -31,7 +31,7 @@
 // ONE_QR_ENABLED is true everywhere: every Somniel Login panel shows the
 // single Stay Logged In checkbox and runs this flow when it is checked and
 // Telegram is chosen. Any failure falls back to Telegram OIDC.
-import {PROJECT,PUBLIC_KEY} from './identity.mjs?v=20261230-oneqr2';
+import {PROJECT,PUBLIC_KEY} from './identity.mjs?v=20261230-logout1';
 
 export const ONE_QR_ENABLED=true;
 export const SHELLAGRAM_ORIGIN='https://shellagram.somniel.com';

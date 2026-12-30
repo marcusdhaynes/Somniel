@@ -1,14 +1,17 @@
 // Sign in with Somniel — OAuth 2.1 consent page.
 // Supabase Auth redirects here with ?authorization_id=... when a website
 // asks to sign a user in with their Somniel account.
-import { SomnielIdentity, oauthURL, PROJECT, PUBLIC_KEY, SHARED_SESSION_KEY } from '../v1/identity.mjs?v=20261230-oneqr2';
-import { mountSomnielLogin, applyProviderAvailability } from '../v1/panel.mjs?v=20261230-oneqr2';
+import { SomnielIdentity, oauthURL, PROJECT, PUBLIC_KEY, SHARED_SESSION_KEY, SHARED_EPOCH_KEY, LOGOUT_TOMBSTONE_KEY, KEEP_SIGNED_IN_KEY, clearSharedIdentity, clearStaleSharedIdentity, logoutTombstoneTs } from '../v1/identity.mjs?v=20261230-logout1';
+import { mountSomnielLogin, applyProviderAvailability, refreshLoggedInIndicator, hideLoggedInIndicator } from '../v1/panel.mjs?v=20261230-logout1';
 
 const $ = id => document.getElementById(id);
 const authorizationId = new URLSearchParams(location.search).get('authorization_id');
 const consentKey = 'somniel.keepSignedIn.v1';
 const sessionKey = 'somniel.account.portal.v1';
-const persistent = localStorage.getItem(consentKey) === '1';
+// A tombstoned shared copy is signed out here too: clear it and
+// fall back to session-only storage instead of restoring it.
+const staleShared = clearStaleSharedIdentity();
+const persistent = !staleShared && localStorage.getItem(consentKey) === '1';
 const account = new SomnielIdentity(undefined, undefined,
   persistent ? localStorage : sessionStorage,
   { sessionKey: persistent ? SHARED_SESSION_KEY : sessionKey });
@@ -79,15 +82,18 @@ function showLogin() {
   const root = $('loginMount');
   mountSomnielLogin(root);
   const keepBox = $('keepSignedIn');
-  if (keepBox && persistent) keepBox.checked = true;
+  if (keepBox) keepBox.checked = persistent && localStorage.getItem(consentKey) === '1';
+  refreshLoggedInIndicator(root).catch(() => {});
   const applyConsent = () => {
     if (keepBox?.checked) {
       localStorage.setItem(consentKey, '1');
       account.useStorage(localStorage, SHARED_SESSION_KEY);
     } else {
-      localStorage.removeItem(consentKey);
-      localStorage.removeItem(SHARED_SESSION_KEY);
+      // Session-only: clear shared token/epoch/username/keep and
+      // their .somniel.com cookies, then refresh the indicator.
+      clearSharedIdentity();
       account.useStorage(sessionStorage, sessionKey);
+      refreshLoggedInIndicator(root).catch(() => {});
     }
   };
   keepBox?.addEventListener('change', applyConsent);
@@ -117,6 +123,24 @@ function showLogin() {
   }
 }
 
+let loginShown = false;
+function checkExternalLogout() {
+  if (!loginShown && $('consentCard').classList.contains('hidden')) return;
+  if (!clearStaleSharedIdentity() && !(logoutTombstoneTs() && !account.signedIn)) return;
+  account.clear();
+  $('consentCard').classList.add('hidden');
+  const root = $('loginMount');
+  if (root) hideLoggedInIndicator(root);
+  if (!loginShown) { loginShown = true; showLogin(); }
+  else if (root) refreshLoggedInIndicator(root).catch(() => {});
+  status('Signed out. Sign in to Somniel to continue.');
+}
+window.addEventListener('storage', e => {
+  if (e.key === null || [SHARED_SESSION_KEY, SHARED_EPOCH_KEY, LOGOUT_TOMBSTONE_KEY, KEEP_SIGNED_IN_KEY].includes(e.key)) checkExternalLogout();
+});
+window.addEventListener('focus', checkExternalLogout);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkExternalLogout(); });
+
 (async () => {
   if (!authorizationId) {
     // OAuth provider sign-in returns here with ?code=...; finish it, then
@@ -135,9 +159,9 @@ function showLogin() {
     await account.restore().catch(() => false);
     const user = account.signedIn ? await account.getUser().catch(() => null) : null;
     if (user) await showConsent(user);
-    else { status('Sign in to Somniel to continue.'); showLogin(); }
+    else { status('Sign in to Somniel to continue.'); loginShown = true; showLogin(); }
   } catch (e) {
     status(e.message, 'err');
-    showLogin();
+    if (!loginShown) { loginShown = true; showLogin(); }
   }
 })();

@@ -18,11 +18,25 @@ const sharedSessionSyncScript = '<script>(function(){try{' +
   'var token=localStorage.getItem("somniel.identity.shared.v1");' +
   'if(!token||token.length>8192||/\\s/.test(token))return;' +
   'var ts=Number(localStorage.getItem("somniel.identity.shared.ts.v1"));' +
-  'if(!Number.isSafeInteger(ts)||ts<=0){ts=Date.now();localStorage.setItem("somniel.identity.shared.ts.v1",String(ts));}' +
+  'if(!Number.isSafeInteger(ts)||ts<=0)ts=0;' +
+  'var epoch=Number(localStorage.getItem("somniel.identity.shared.epoch.v1"));' +
+  'if(!Number.isSafeInteger(epoch)||epoch<=0)epoch=0;' +
+  'var tomb=Number(localStorage.getItem("somniel.identity.logout.ts.v1"));' +
+  'if(!Number.isSafeInteger(tomb)||tomb<=0)tomb=0;' +
+  'document.cookie.split(";").forEach(function(r){r=r.trim();' +
+  'if(r.indexOf("somniel.identity.logout.ts.v1=")===0)tomb=Math.max(tomb,Number(decodeURIComponent(r.slice(30)))||0);' +
+  'if(r.indexOf("somniel.identity.shared.epoch.v1=")===0)epoch=Math.max(epoch,Number(decodeURIComponent(r.slice(33)))||0);});' +
+  // Tombstoned copy: clear it, never publish/heal it back to life.
+  'if(tomb&&(epoch?epoch<=tomb||(ts>0&&ts<=tomb):!ts||ts<=tomb)){' +
+  '["somniel.identity.shared.v1","somniel.identity.shared.ts.v1","somniel.identity.shared.epoch.v1","somniel.identity.username.v1","somniel.keepSignedIn.v1"].forEach(function(k){localStorage.removeItem(k);' +
+  'document.cookie=k+"=; Domain=.somniel.com; Path=/; Max-Age=0; Secure; SameSite=Lax";' +
+  'document.cookie=k+"=; Path=/; Max-Age=0; Secure; SameSite=Lax";});return;}' +
+  'if(!ts){ts=Date.now();localStorage.setItem("somniel.identity.shared.ts.v1",String(ts));}' +
   'localStorage.setItem("somniel.keepSignedIn.v1","1");' +
   'var attrs="; Domain=.somniel.com; Path=/; Max-Age=2592000; Secure; SameSite=Lax";' +
   'document.cookie="somniel.identity.shared.v1="+encodeURIComponent(token)+attrs;' +
   'document.cookie="somniel.identity.shared.ts.v1="+encodeURIComponent(String(ts))+attrs;' +
+  'if(epoch)document.cookie="somniel.identity.shared.epoch.v1="+encodeURIComponent(String(epoch))+attrs;' +
   'document.cookie="somniel.keepSignedIn.v1=1"+attrs;' +
   '}catch(e){}})();</' + 'script>';
 

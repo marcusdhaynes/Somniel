@@ -35,9 +35,20 @@
  * than the stored one (or when no token is stored yet), so a stale tab
  * cannot roll the shared session back to a rotated-out refresh token.
  * An empty/missing/invalid value never clears the stored token.
+ *
+ * Logout: {type:'somniel-session-logout', ts} stamps the logout
+ * tombstone on this origin and clears ONLY the somniel.identity.*
+ * shared keys (+ keep flag); a get/set at or before the tombstone
+ * is refused/cleared so the relay can never resurrect a logout.
+ * A fresh login newer than the tombstone is never cleared.
  */
 var SESSION_KEY = 'somniel.identity.shared.v1';
 var TS_KEY = 'somniel.identity.shared.ts.v1';
+var EPOCH_KEY = 'somniel.identity.shared.epoch.v1';
+var USERNAME_KEY = 'somniel.identity.username.v1';
+var TOMBSTONE_KEY = 'somniel.identity.logout.ts.v1';
+var KEEP_KEY = 'somniel.keepSignedIn.v1';
+var CLEAR_KEYS = [SESSION_KEY, TS_KEY, EPOCH_KEY, USERNAME_KEY, KEEP_KEY];
 
 function allowedOrigin(origin) {
   if (typeof origin !== 'string') return false;
@@ -51,21 +62,50 @@ function allowedOrigin(origin) {
     host === 'marcusdhaynes.github.io';
 }
 
+function parseTs(value) {
+  var n = Number(value);
+  return Number.isSafeInteger(n) && n > 0 ? n : 0;
+}
+
 function readState() {
-  var token = null, ts = 0;
+  var token = null, ts = 0, epoch = 0, tombstone = 0;
   try {
     token = window.localStorage.getItem(SESSION_KEY);
-    var parsed = Number(window.localStorage.getItem(TS_KEY));
-    if (Number.isSafeInteger(parsed) && parsed > 0) ts = parsed;
-  } catch (e) { token = null; ts = 0; }
-  if (typeof token !== 'string' || !token) return { token: null, ts: 0 };
-  return { token: token, ts: ts };
+    ts = parseTs(window.localStorage.getItem(TS_KEY));
+    epoch = parseTs(window.localStorage.getItem(EPOCH_KEY));
+    tombstone = parseTs(window.localStorage.getItem(TOMBSTONE_KEY));
+  } catch (e) { token = null; ts = 0; epoch = 0; tombstone = 0; }
+  if (typeof token !== 'string' || !token) return { token: null, ts: 0, epoch: epoch, tombstone: tombstone };
+  return { token: token, ts: ts, epoch: epoch, tombstone: tombstone };
+}
+
+function tombstoned(state) {
+  if (!state.tombstone) return false;
+  if (state.epoch) return state.epoch <= state.tombstone || (state.ts > 0 && state.ts <= state.tombstone);
+  return !state.ts || state.ts <= state.tombstone;
+}
+
+function clearShared() {
+  CLEAR_KEYS.forEach(function (key) {
+    try { window.localStorage.removeItem(key); } catch (e) {}
+    try { window.sessionStorage.removeItem(key); } catch (e) {}
+  });
+}
+
+function liveState() {
+  var state = readState();
+  if (state.token && tombstoned(state)) {
+    clearShared();
+    return { token: null, ts: 0, epoch: 0, tombstone: state.tombstone };
+  }
+  return state;
 }
 
 function tryStore(token, ts) {
   if (typeof token !== 'string' || token.length === 0 || token.length > 8192 ||
       /\s/.test(token) || !Number.isSafeInteger(ts) || ts <= 0) return false;
-  var current = readState();
+  var current = liveState();
+  if (current.tombstone && ts <= current.tombstone) return false;
   if (current.token && ts <= current.ts) return false;
   try {
     window.localStorage.setItem(SESSION_KEY, token);
@@ -86,7 +126,7 @@ window.addEventListener('message', function (event) {
   if (!data || typeof data !== 'object') return;
 
   if (data.type === 'somniel-session-get') {
-    var state = readState();
+    var state = liveState();
     reply(event.source, event.origin,
       { type: 'somniel-session', token: state.token, ts: state.ts }, data.id);
     return;
@@ -95,12 +135,12 @@ window.addEventListener('message', function (event) {
   if (data.type === 'somniel-session-set') {
     var stored = tryStore(data.token, data.ts);
     reply(event.source, event.origin,
-      { type: 'somniel-session-set-result', stored: stored, ts: readState().ts }, data.id);
+      { type: 'somniel-session-set-result', stored: stored, ts: liveState().ts }, data.id);
     return;
   }
 
   if (data.type === 'somniel-relay-get') {
-    var relayState = readState();
+    var relayState = liveState();
     reply(event.source, event.origin,
       { type: 'somniel-relay-value', value: relayState.token, ts: relayState.ts }, data.id);
     return;
@@ -109,6 +149,20 @@ window.addEventListener('message', function (event) {
   if (data.type === 'somniel-relay-set') {
     tryStore(data.value, data.ts);
     reply(event.source, event.origin, { type: 'somniel-relay-ack' }, data.id);
+    return;
+  }
+
+  if (data.type === 'somniel-session-logout' || data.type === 'somniel-relay-logout') {
+    var ts = Math.min(parseTs(data.ts) || Date.now(), Date.now() + 300000);
+    var current = readState();
+    if (!(current.epoch && current.epoch > ts)) {
+      clearShared();
+      try {
+        var existing = parseTs(window.localStorage.getItem(TOMBSTONE_KEY));
+        window.localStorage.setItem(TOMBSTONE_KEY, String(Math.max(ts, existing)));
+      } catch (e) { /* clear above still applies */ }
+    }
+    reply(event.source, event.origin, { type: 'somniel-session-logout-result', ts: ts }, data.id);
   }
 });
 

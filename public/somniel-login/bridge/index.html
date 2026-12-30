@@ -21,7 +21,18 @@
  * keep-signed-in session from this origin's localStorage, and hands it to
  * the requesting app origin with an auto-submitted POST form:
  *
- *   POST <return origin>/__somniel/adopt   fields: token, ts, return
+ *   POST <return origin>/__somniel/adopt   fields: token, ts, epoch, return
+ *
+ * Logout mode (?mode=logout&ts=<tombstone>&return=<allowlisted>):
+ * clears ONLY the somniel.identity.* shared keys (+ keep flag) on
+ * THIS origin -- e.g. the marcusdhaynes.github.io copy when the user
+ * signed out on somniel.com -- stamps the logout tombstone here,
+ * expires the shared cookies, and returns. With &embed=1 it instead
+ * postMessages {type:'somniel-logout-complete', ts} to the return
+ * origin (hidden-iframe best-effort clear). Shellagram/Telegram
+ * storage on either origin is never touched. A fresh login newer
+ * than the tombstone (epoch > ts) is never cleared by a late
+ * logout redirect.
  *
  * The token travels only in the POST body: never in a URL, log, or console.
  * `return` is validated against the Somniel allowlist before any redirect
@@ -32,7 +43,11 @@
  */
 var SESSION_KEY = 'somniel.identity.shared.v1';
 var TS_KEY = 'somniel.identity.shared.ts.v1';
+var EPOCH_KEY = 'somniel.identity.shared.epoch.v1';
+var USERNAME_KEY = 'somniel.identity.username.v1';
+var TOMBSTONE_KEY = 'somniel.identity.logout.ts.v1';
 var KEEP_KEY = 'somniel.keepSignedIn.v1';
+var CLEAR_KEYS = [SESSION_KEY, TS_KEY, EPOCH_KEY, USERNAME_KEY, KEEP_KEY];
 
 function allowedReturn(raw) {
   if (typeof raw !== 'string' || !raw || raw.length > 2048) return null;
@@ -47,21 +62,85 @@ function allowedReturn(raw) {
   return ok ? url : null;
 }
 
-function readState() {
-  var token = null, ts = 0, keep = null;
-  try {
-    token = window.localStorage.getItem(SESSION_KEY);
-    var parsed = Number(window.localStorage.getItem(TS_KEY));
-    if (Number.isSafeInteger(parsed) && parsed > 0) ts = parsed;
-    keep = window.localStorage.getItem(KEEP_KEY);
-  } catch (e) { token = null; ts = 0; keep = null; }
-  if (typeof token !== 'string' || !token || token.length > 8192 || /\s/.test(token)) {
-    return { token: null, ts: 0, keep: keep };
-  }
-  return { token: token, ts: ts, keep: keep };
+function parseTs(value) {
+  var n = Number(value);
+  return Number.isSafeInteger(n) && n > 0 ? n : 0;
 }
 
-function publishCookies(token, ts) {
+function cookieTs(name) {
+  var max = 0;
+  try {
+    document.cookie.split(';').forEach(function (row) {
+      row = row.trim();
+      if (row.indexOf(name + '=') === 0) {
+        var v = parseTs(decodeURIComponent(row.slice(name.length + 1)));
+        if (v > max) max = v;
+      }
+    });
+  } catch (e) { /* cookie unreadable: localStorage decides */ }
+  return max;
+}
+
+function readState() {
+  var token = null, ts = 0, epoch = 0, tombstone = 0, keep = null;
+  try {
+    token = window.localStorage.getItem(SESSION_KEY);
+    ts = parseTs(window.localStorage.getItem(TS_KEY));
+    epoch = parseTs(window.localStorage.getItem(EPOCH_KEY));
+    tombstone = parseTs(window.localStorage.getItem(TOMBSTONE_KEY));
+    keep = window.localStorage.getItem(KEEP_KEY);
+  } catch (e) { token = null; ts = 0; epoch = 0; tombstone = 0; keep = null; }
+  epoch = Math.max(epoch, cookieTs(EPOCH_KEY));
+  tombstone = Math.max(tombstone, cookieTs(TOMBSTONE_KEY));
+  ts = Math.max(ts, cookieTs(TS_KEY));
+  if (typeof token !== 'string' || !token || token.length > 8192 || /\s/.test(token)) {
+    return { token: null, ts: 0, epoch: epoch, tombstone: tombstone, keep: keep };
+  }
+  return { token: token, ts: ts, epoch: epoch, tombstone: tombstone, keep: keep };
+}
+
+function tombstoned(state) {
+  if (!state.tombstone) return false;
+  if (state.epoch) return state.epoch <= state.tombstone || (state.ts > 0 && state.ts <= state.tombstone);
+  return !state.ts || state.ts <= state.tombstone;
+}
+
+function expireCookies() {
+  var secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  CLEAR_KEYS.forEach(function (name) {
+    try {
+      document.cookie = name + '=; Domain=.somniel.com; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT' + secure + '; SameSite=Lax';
+      document.cookie = name + '=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT' + secure + '; SameSite=Lax';
+    } catch (e) { /* storage clear below still applies */ }
+  });
+}
+
+function clearShared() {
+  CLEAR_KEYS.forEach(function (key) {
+    try { window.localStorage.removeItem(key); } catch (e) {}
+    try { window.sessionStorage.removeItem(key); } catch (e) {}
+  });
+  expireCookies();
+}
+
+function writeTombstone(ts) {
+  var value = Math.max(ts || 0, cookieTs(TOMBSTONE_KEY));
+  try {
+    var existing = parseTs(window.localStorage.getItem(TOMBSTONE_KEY));
+    if (existing > value) value = existing;
+    window.localStorage.setItem(TOMBSTONE_KEY, String(value));
+  } catch (e) { /* cookie below still stamps it */ }
+  var host = (window.location.hostname || '').toLowerCase();
+  var domain = /^(?:[a-z0-9-]+\.)?somniel\.com$/.test(host) ? '; Domain=.somniel.com' : '';
+  var secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  try {
+    document.cookie = TOMBSTONE_KEY + '=' + encodeURIComponent(String(value)) + domain +
+      '; Path=/; Max-Age=2592000' + secure + '; SameSite=Lax';
+  } catch (e) { /* localStorage tombstone still applies */ }
+  return value;
+}
+
+function publishCookies(token, ts, epoch) {
   // Only a somniel.com host can set Domain=.somniel.com cookies; on
   // github.io this is skipped and the POST below does the handoff.
   var host = (window.location.hostname || '').toLowerCase();
@@ -70,12 +149,14 @@ function publishCookies(token, ts) {
   try {
     document.cookie = SESSION_KEY + '=' + encodeURIComponent(token) + attrs;
     document.cookie = TS_KEY + '=' + encodeURIComponent(String(ts)) + attrs;
+    if (epoch) document.cookie = EPOCH_KEY + '=' + encodeURIComponent(String(epoch)) + attrs;
     document.cookie = KEEP_KEY + '=1' + attrs;
   } catch (e) { /* the POST handoff still applies */ }
 }
 
 (function () {
-  var target = allowedReturn(new URLSearchParams(window.location.search).get('return'));
+  var params = new URLSearchParams(window.location.search);
+  var target = allowedReturn(params.get('return'));
   if (!target) {
     document.getElementById('status').textContent =
       'Somniel session bridge: missing or invalid return address.';
@@ -83,6 +164,32 @@ function publishCookies(token, ts) {
   }
 
   var state = readState();
+
+  if (params.get('mode') === 'logout' || params.get('logout') === '1') {
+    var ts = Math.min(parseTs(params.get('ts')) || Date.now(), Date.now() + 300000);
+    // A fresh login after this logout (epoch newer than the
+    // tombstone) wins: a late logout redirect must not kill it.
+    if (!(state.epoch && state.epoch > ts)) {
+      clearShared();
+      ts = writeTombstone(ts);
+    }
+    if (params.get('embed') === '1' && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'somniel-logout-complete', ts: ts }, target.origin); } catch (e) {}
+      document.getElementById('status').textContent = 'Somniel session bridge: signed out.';
+      return;
+    }
+    target.hash = 'somniel_logged_out';
+    window.location.replace(target.href);
+    return;
+  }
+
+  if (state.token && tombstoned(state)) {
+    // Stale copy from before a logout: clear it here instead of
+    // handing it to the app to resurrect.
+    clearShared();
+    state = { token: null, ts: 0, epoch: 0, tombstone: state.tombstone, keep: null };
+  }
+
   if (!state.token) {
     target.hash = 'somniel_nosession';
     window.location.replace(target.href);
@@ -96,14 +203,14 @@ function publishCookies(token, ts) {
     if (state.keep !== '1') window.localStorage.setItem(KEEP_KEY, '1');
     if (!state.ts) window.localStorage.setItem(TS_KEY, String(ts));
   } catch (e) { /* handoff does not depend on the heal */ }
-  publishCookies(state.token, ts);
+  publishCookies(state.token, ts, state.epoch);
 
   var form = document.createElement('form');
   form.method = 'POST';
   form.action = target.origin + '/__somniel/adopt';
   form.hidden = true;
   form.setAttribute('autocomplete', 'off');
-  var fields = { token: state.token, ts: String(ts), 'return': target.href };
+  var fields = { token: state.token, ts: String(ts), epoch: String(state.epoch || 0), 'return': target.href };
   Object.keys(fields).forEach(function (name) {
     var input = document.createElement('input');
     input.type = 'hidden';

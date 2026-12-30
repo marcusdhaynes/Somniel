@@ -19,18 +19,165 @@ export function parseProviderAvailability(raw){
 }
 export const SHARED_SESSION_KEY='somniel.identity.shared.v1';
 export const SHARED_SESSION_TS_KEY='somniel.identity.shared.ts.v1';
+export const SHARED_EPOCH_KEY='somniel.identity.shared.epoch.v1';
+export const USERNAME_KEY='somniel.identity.username.v1';
+export const LOGOUT_TOMBSTONE_KEY='somniel.identity.logout.ts.v1';
 export const KEEP_SIGNED_IN_KEY='somniel.keepSignedIn.v1';
+// Logout tombstone + login epoch: signOut stamps LOGOUT_TOMBSTONE_KEY
+// (localStorage + cookie) and clears every shared-session key/cookie.
+// Only a FRESH login (password, PKCE exchange, one-QR adopt) stamps
+// SHARED_EPOCH_KEY, always after the tombstone. Restores and token
+// refreshes never move the epoch, so a stale tab/cookie/relay copy
+// whose epoch (or, for pre-epoch copies, timestamp) is at or before
+// the tombstone is signed out and cleared instead of resurrecting.
+// Nothing here touches Shellagram/Telegram storage: only the
+// somniel.identity.* keys above plus the keep-signed-in flag.
+const CLEAR_STORAGE_KEYS=Object.freeze([SHARED_SESSION_KEY,SHARED_SESSION_TS_KEY,SHARED_EPOCH_KEY,USERNAME_KEY,KEEP_SIGNED_IN_KEY]);
+const parseTimestamp=value=>{const n=Number(value);return Number.isSafeInteger(n)&&n>0?n:0;};
+const safeStorage=name=>{try{return globalThis[name]||null;}catch{return null;}};
+export function cookieValues(name){
+ try{
+  if(typeof document==='undefined'||!document.cookie)return [];
+  return document.cookie.split(';').map(row=>row.trim()).filter(row=>row.startsWith(name+'=')).map(row=>{const v=row.slice(name.length+1);try{return decodeURIComponent(v);}catch{return v;}});
+ }catch{return [];}
+}
+export function cookieValue(name){const values=cookieValues(name);return values.length?values[0]:null;}
+const maxCookieTimestamp=name=>cookieValues(name).reduce((max,v)=>Math.max(max,parseTimestamp(v)),0);
+const storageTimestamp=(storage,key)=>{try{return parseTimestamp(storage?.getItem(key));}catch{return 0;}};
+export function logoutTombstoneTs(){return Math.max(storageTimestamp(safeStorage('localStorage'),LOGOUT_TOMBSTONE_KEY),maxCookieTimestamp(LOGOUT_TOMBSTONE_KEY));}
+export function sharedEpochTs(){return Math.max(storageTimestamp(safeStorage('localStorage'),SHARED_EPOCH_KEY),maxCookieTimestamp(SHARED_EPOCH_KEY));}
+export function sharedSessionTs(){return Math.max(storageTimestamp(safeStorage('localStorage'),SHARED_SESSION_TS_KEY),maxCookieTimestamp(SHARED_SESSION_TS_KEY));}
+const isSomnielHost=()=>/^(?:[a-z0-9-]+\.)?somniel\.com$/.test(globalThis.location?.hostname?.toLowerCase()||'');
+function setIdentityCookie(name,value,maxAge=2592000){
+ try{
+  if(typeof document==='undefined')return false;
+  const secure=globalThis.location?.protocol==='https:'?'; Secure':'';
+  const domain=isSomnielHost()?'; Domain=.somniel.com':'';
+  document.cookie=name+'='+encodeURIComponent(String(value))+domain+'; Path=/; Max-Age='+maxAge+secure+'; SameSite=Lax';
+  return true;
+ }catch{return false;}
+}
+function expireIdentityCookie(name){
+ try{
+  if(typeof document==='undefined')return;
+  const secure=globalThis.location?.protocol==='https:'?'; Secure':'';
+  const expired='=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT'+secure+'; SameSite=Lax';
+  // Both variants: Domain=.somniel.com (set on somniel.com hosts) and
+  // host-only (set on github.io / app hosts). A foreign Domain is
+  // ignored by the browser, so issuing both is safe everywhere.
+  document.cookie=name+expired.replace('=;','=; Domain=.somniel.com;');
+  document.cookie=name+expired;
+ }catch{}
+}
+export function clearSharedIdentity({preserveKeep=false,preserveUsername=false}={}){
+ for(const storage of [safeStorage('localStorage'),safeStorage('sessionStorage')]){
+  if(!storage)continue;
+  for(const key of CLEAR_STORAGE_KEYS){
+   if(preserveKeep&&key===KEEP_SIGNED_IN_KEY)continue;
+   if(preserveUsername&&key===USERNAME_KEY)continue;
+   try{storage.removeItem(key);}catch{}
+  }
+ }
+ for(const key of CLEAR_STORAGE_KEYS){
+  if(preserveKeep&&key===KEEP_SIGNED_IN_KEY)continue;
+  if(preserveUsername&&key===USERNAME_KEY)continue;
+  expireIdentityCookie(key);
+ }
+}
+export function sharedSessionTombstoned({epoch=sharedEpochTs(),ts=sharedSessionTs(),tombstone=logoutTombstoneTs()}={}){
+ if(!tombstone)return false;
+ if(epoch)return epoch<=tombstone||(ts>0&&ts<=tombstone);
+ // Pre-epoch copy (legacy store, bridge/relay adopt): its timestamp
+ // is the only age proof. Missing/old timestamp = signed out.
+ return !ts||ts<=tombstone;
+}
+export function clearStaleSharedIdentity(){
+ const tombstone=logoutTombstoneTs();
+ if(!tombstone||!sharedSessionTombstoned({tombstone}))return false;
+ let hasSession=false;
+ try{hasSession=!!safeStorage('localStorage')?.getItem(SHARED_SESSION_KEY)||!!cookieValue(SHARED_SESSION_KEY)||!!safeStorage('localStorage')?.getItem(USERNAME_KEY)||!!cookieValue(USERNAME_KEY);}catch{}
+ // A lone keep flag is only a preference for the next sign-in (the
+ // user may have just re-checked Stay Logged In); do not eat it.
+ if(!hasSession)return false;
+ clearSharedIdentity();
+ return true;
+}
+export function writeLogoutTombstone(ts=Date.now()){
+ const value=Math.max(parseTimestamp(ts)||Date.now(),logoutTombstoneTs());
+ try{safeStorage('localStorage')?.setItem(LOGOUT_TOMBSTONE_KEY,String(value));}catch{}
+ setIdentityCookie(LOGOUT_TOMBSTONE_KEY,value);
+ try{globalThis.dispatchEvent?.(new CustomEvent('somniel-identity-signout',{detail:{ts:value}}));}catch{}
+ return value;
+}
+export function markFreshLoginEpoch(now=Date.now()){
+ const tombstone=logoutTombstoneTs();
+ const epoch=Math.max(parseTimestamp(now)||Date.now(),tombstone?tombstone+1:0);
+ try{safeStorage('localStorage')?.setItem(SHARED_EPOCH_KEY,String(epoch));}catch{}
+ setIdentityCookie(SHARED_EPOCH_KEY,epoch);
+ return epoch;
+}
+const validUsername=u=>typeof u==='string'&&/^[a-z0-9_]{3,24}$/.test(u);
+export function writeUsernameCache(username){
+ if(!validUsername(username))return false;
+ if(clearStaleSharedIdentity())return false;
+ try{safeStorage('localStorage')?.setItem(USERNAME_KEY,username);}catch{}
+ if(isSomnielHost())setIdentityCookie(USERNAME_KEY,username);
+ return true;
+}
+export function readUsernameCache(){
+ if(clearStaleSharedIdentity())return null;
+ try{const u=safeStorage('localStorage')?.getItem(USERNAME_KEY);if(validUsername(u))return u;}catch{}
+ const c=cookieValue(USERNAME_KEY);return validUsername(c)?c:null;
+}
+export function bridgeLogoutURL(ts,{embed=false,returnTo=null}={}){
+ const host=globalThis.location?.hostname?.toLowerCase()||'';
+ let base=null;
+ if(/^(?:[a-z0-9-]+\.)?somniel\.com$/.test(host))base='https://marcusdhaynes.github.io/Somniel/somniel-login/bridge/';
+ else if(host==='marcusdhaynes.github.io')base='https://www.somniel.com/somniel-login/bridge/';
+ if(!base)return null;
+ const url=new URL(base);
+ url.searchParams.set('mode','logout');
+ if(parseTimestamp(ts))url.searchParams.set('ts',String(ts));
+ if(embed)url.searchParams.set('embed','1');
+ url.searchParams.set('return',returnTo||globalThis.location.origin+'/');
+ return url.href;
+}
+function fireBridgeLogout(ts){
+ // Best-effort cross-origin clear: a hidden iframe to the bridge on
+ // the OTHER origin (github.io when signing out on somniel.com, and
+ // vice versa) clears that origin's partitioned copy and stamps its
+ // tombstone. First-party copies are cleared when that origin is
+ // next visited top-level (portal redirect / bridge validation);
+ // the tombstone check on every refresh is the backstop either way.
+ try{
+  const url=bridgeLogoutURL(ts,{embed:true});
+  if(!url||typeof document==='undefined'||!document.body)return Promise.resolve(false);
+  return new Promise(resolve=>{
+   const frame=document.createElement('iframe');
+   frame.hidden=true;frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;
+   let done=false;
+   const finish=ok=>{if(done)return;done=true;try{frame.remove();}catch{}resolve(ok);};
+   frame.addEventListener('load',()=>finish(true));
+   frame.addEventListener('error',()=>finish(false));
+   setTimeout(()=>finish(false),800);
+   frame.src=url;
+   document.body.append(frame);
+  });
+ }catch{return Promise.resolve(false);}
+}
 // Shared-session cookies mirror the localStorage keys/values so every
 // *.somniel.com app sees the same session synchronously, without depending
 // on the (storage-partitioned) github.io relay iframe. Only a somniel.com
 // host can set Domain=.somniel.com; elsewhere this is a no-op.
-export function writeSharedSessionCookies(token,ts,keep='1'){
+export function writeSharedSessionCookies(token,ts,keep='1',epoch=sharedEpochTs()){
  try{
   const host=globalThis.location?.hostname?.toLowerCase()||'';
   if(!token||typeof token!=='string'||!/^(?:[a-z0-9-]+\.)?somniel\.com$/.test(host)||typeof document==='undefined')return false;
+  if(sharedSessionTombstoned({epoch:parseTimestamp(epoch),ts:parseTimestamp(ts)}))return false;
   const attrs='; Domain=.somniel.com; Path=/; Max-Age=2592000; Secure; SameSite=Lax';
   document.cookie=SHARED_SESSION_KEY+'='+encodeURIComponent(token)+attrs;
   document.cookie=SHARED_SESSION_TS_KEY+'='+encodeURIComponent(String(ts))+attrs;
+  if(parseTimestamp(epoch))document.cookie=SHARED_EPOCH_KEY+'='+encodeURIComponent(String(epoch))+attrs;
   document.cookie=KEEP_SIGNED_IN_KEY+'='+encodeURIComponent(keep)+attrs;
   return true;
  }catch{return false;}
@@ -50,27 +197,62 @@ export function oauthURL(provider,redirectTo,challenge,{ownerConsent=false}={}){
  return url.href;
 }
 export class SomnielIdentity {
-  #token=null; #refresh=null; #expires=0; #generation=0; #refreshing=null;
+  #token=null; #refresh=null; #expires=0; #generation=0; #refreshing=null; #epoch=null; #epochStored=false;
   constructor(fetcher=(...args)=>globalThis.fetch(...args),clock=Date.now,storage=null,{sessionKey='somniel.identity.v1',rpcNames=[]}={}){this.fetcher=fetcher;this.clock=clock;this.storage=storage;this.sessionKey=sessionKey;this.rpcNames=new Set(rpcNames);}
-  store(){try{if(this.#refresh){this.storage?.setItem(this.sessionKey,this.#refresh);if(this.sessionKey===SHARED_SESSION_KEY){const ts=this.clock();this.storage?.setItem(SHARED_SESSION_TS_KEY,String(ts));
-  // Stay Logged In is panel-wired: only (re)assert the keep flag and
-  // shared cookies when the user actually checked it. An unchecked
-  // (session-only) sign-in must not silently turn persistence back
-  // on; the session write above is unchanged and nothing is cleared.
-  let keep=false;try{keep=globalThis.localStorage?.getItem(KEEP_SIGNED_IN_KEY)==='1';}catch{}
-  if(keep)writeSharedSessionCookies(this.#refresh,ts,'1');}}}catch{}}
-  useStorage(storage,sessionKey){try{this.storage?.removeItem(this.sessionKey);if(this.sessionKey===SHARED_SESSION_KEY)this.storage?.removeItem(SHARED_SESSION_TS_KEY);}catch{}this.storage=storage;if(sessionKey)this.sessionKey=sessionKey;this.store();}
-  async restore(){let refresh;try{refresh=this.storage?.getItem(this.sessionKey);}catch{}if(!refresh)return false;return this.restoreWith(refresh);}
-  async restoreWith(refresh){const gen=this.#generation;try{const data=await this.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh});if(gen!==this.#generation)return false;this.#set(data);return true;}catch(e){if(gen===this.#generation)this.clear();throw e;}}
-  async exchangeCode(code,verifier){this.clear();const gen=this.#generation;const data=await this.request('/auth/v1/token?grant_type=pkce',{auth_code:code,code_verifier:verifier});if(gen!==this.#generation)throw Error('Sign-in cancelled.');this.#set(data);}
-  get signedIn(){return !!this.#token;}
+  store(){
+   if(!this.#refresh)return;
+   // A tombstoned instance (signed out here or in another tab/origin
+   // after this session began) must never write its session back:
+   // that re-store is exactly how a stale tab resurrects a logout.
+   const tombstone=logoutTombstoneTs();
+   if(tombstone&&(!this.#epoch||this.#epoch<=tombstone)){clearStaleSharedIdentity();return;}
+   try{
+    this.storage?.setItem(this.sessionKey,this.#refresh);
+    if(this.sessionKey===SHARED_SESSION_KEY){
+     const ts=this.clock();this.storage?.setItem(SHARED_SESSION_TS_KEY,String(ts));
+     if(this.#epoch&&this.#epochStored)this.storage?.setItem(SHARED_EPOCH_KEY,String(this.#epoch));
+     // Stay Logged In is panel-wired: only (re)assert the keep flag and
+     // shared cookies when the user actually checked it. An unchecked
+     // (session-only) sign-in must not silently turn persistence back
+     // on; the session write above is unchanged and nothing is cleared.
+     let keep=false;try{keep=globalThis.localStorage?.getItem(KEEP_SIGNED_IN_KEY)==='1';}catch{}
+     if(keep)writeSharedSessionCookies(this.#refresh,ts,'1',this.#epochStored?this.#epoch:sharedEpochTs());
+    }
+   }catch{}
+  }
+  useStorage(storage,sessionKey){try{const stored=this.storage?.getItem(this.sessionKey);if(!stored||!this.#refresh||stored===this.#refresh){this.storage?.removeItem(this.sessionKey);if(this.sessionKey===SHARED_SESSION_KEY)this.storage?.removeItem(SHARED_SESSION_TS_KEY);}}catch{}this.storage=storage;if(sessionKey)this.sessionKey=sessionKey;this.store();}
+  async restore(){
+   if(this.sessionKey===SHARED_SESSION_KEY&&clearStaleSharedIdentity())return false;
+   let refresh;try{refresh=this.storage?.getItem(this.sessionKey);}catch{}
+   if(!refresh&&this.sessionKey===SHARED_SESSION_KEY)refresh=cookieValue(SHARED_SESSION_KEY);
+   if(!refresh)return false;
+   return this.restoreWith(refresh);
+  }
+  async restoreWith(refresh){
+   const tombstone=logoutTombstoneTs();
+   if(tombstone&&this.sessionKey===SHARED_SESSION_KEY&&sharedSessionTombstoned({tombstone})){
+    clearStaleSharedIdentity();this.#clearInstance();throw Error('Signed out.');
+   }
+   if(tombstone&&this.#epoch&&this.#epoch<=tombstone){this.#clearInstance();throw Error('Signed out.');}
+   const storedEpoch=sharedEpochTs();
+   const epoch=storedEpoch||sharedSessionTs()||null;
+   const gen=this.#generation;
+   try{
+    const data=await this.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh});
+    if(gen!==this.#generation)return false;
+    this.#set(data,{epoch,epochStored:!!storedEpoch});
+    return true;
+   }catch(e){if(gen===this.#generation)this.clear();throw e;}
+  }
+  async exchangeCode(code,verifier){this.#prepareFreshLogin();const gen=this.#generation;const data=await this.request('/auth/v1/token?grant_type=pkce',{auth_code:code,code_verifier:verifier});if(gen!==this.#generation)throw Error('Sign-in cancelled.');this.#set(data,{fresh:true});}
+  get signedIn(){if(!this.#token)return false;const tombstone=logoutTombstoneTs();return !(tombstone&&(!this.#epoch||this.#epoch<=tombstone));}
   // Adopt a session minted server-side (one-QR assertion exchange).
   // Same validation + shared-session timestamping as every other login.
   adoptSession(data){
     // Validate BEFORE clearing: a malformed exchange response must
     // never wipe an existing signed-in session.
     if(!data?.access_token||!data?.refresh_token||!Number.isFinite(data.expires_in)||data.expires_in<=0)throw Error('Invalid authentication response.');
-    this.clear();this.#set(data);
+    this.#prepareFreshLogin();this.#set(data,{fresh:true});
   }
   async providers(){
     // No persistent, in-memory or browser-cached positive result: a policy edit applies on the next panel open or authorization preflight.
@@ -98,33 +280,84 @@ export class SomnielIdentity {
     }
     return data;
   }
-  #set(data){
+  #set(data,{fresh=false,epoch=null,epochStored=false}={}){
     if(!data?.access_token||!data?.refresh_token||!Number.isFinite(data.expires_in)||data.expires_in<=0)throw Error('Invalid authentication response.');
-    this.#token=data.access_token;this.#refresh=data.refresh_token;this.#expires=this.clock()+data.expires_in*1000;this.store();
+    this.#token=data.access_token;this.#refresh=data.refresh_token;this.#expires=this.clock()+data.expires_in*1000;
+    // Epoch moves ONLY on a fresh login. Restore/refresh keep the
+    // epoch the session was born with (or the stored epoch/ts for a
+    // restored copy), so they can never outrun a logout tombstone.
+    if(fresh){this.#epoch=markFreshLoginEpoch(this.clock());this.#epochStored=true;}
+    else if(epoch){this.#epoch=epoch;this.#epochStored=epochStored;}
+    else if(!this.#epoch){const stored=sharedEpochTs();this.#epoch=stored||sharedSessionTs()||null;this.#epochStored=!!stored;}
+    this.store();
+  }
+  #clearInstance(){
+    try{
+     const stored=this.storage?.getItem(this.sessionKey);
+     // Never delete a different (newer) session another tab stored.
+     if(!stored||!this.#refresh||stored===this.#refresh){
+      this.storage?.removeItem(this.sessionKey);
+      if(this.sessionKey===SHARED_SESSION_KEY)this.storage?.removeItem(SHARED_SESSION_TS_KEY);
+     }
+    }catch{}
+    this.#generation++;this.#token=null;this.#refresh=null;this.#expires=0;this.#refreshing=null;this.#epoch=null;this.#epochStored=false;
+  }
+  #prepareFreshLogin(){
+    // Fresh login supersedes any stored shared copy and the cached
+    // username, but preserves the Stay Logged In preference the user
+    // just expressed and, crucially, writes NO tombstone.
+    this.#clearInstance();
+    if(this.sessionKey===SHARED_SESSION_KEY)clearSharedIdentity({preserveKeep:true});
+    else{try{safeStorage('localStorage')?.removeItem(USERNAME_KEY);}catch{}expireIdentityCookie(USERNAME_KEY);}
   }
   async signIn(email,password){
     if(!email||!password)throw Error('Email and password required.');
-    this.clear();const gen=this.#generation;
+    this.#prepareFreshLogin();const gen=this.#generation;
     const data=await this.request('/auth/v1/token?grant_type=password',{email,password});
     if(gen!==this.#generation)throw Error('Sign-in cancelled.');
-    this.#set(data);
+    this.#set(data,{fresh:true});
   }
   async signUp(email,password,options={}){
     if(!email||password.length<8)throw Error('Enter a valid email and a password of at least 8 characters.');
-    this.clear();const gen=this.#generation;
+    this.#prepareFreshLogin();const gen=this.#generation;
     const redirect=options.redirectTo?'?redirect_to='+encodeURIComponent(options.redirectTo):'';
     const body={email,password};if(options.challenge){body.code_challenge=options.challenge;body.code_challenge_method='s256';}if(options.name)body.data={display_name:options.name};
     const data=await this.request('/auth/v1/signup'+redirect,body);
     if(gen!==this.#generation)throw Error('Registration cancelled.');
-    if(data?.access_token){this.#set(data);return true;}return false;
+    if(data?.access_token){this.#set(data,{fresh:true});return true;}return false;
   }
-  clear(){try{this.storage?.removeItem(this.sessionKey);if(this.sessionKey===SHARED_SESSION_KEY)this.storage?.removeItem(SHARED_SESSION_TS_KEY);}catch{}this.#generation++;this.#token=null;this.#refresh=null;this.#expires=0;this.#refreshing=null;}
+  clear(){
+   // Local clear (failed restore/refresh, host dropping its session):
+   // a shared session takes the username/keep/cookies with it so no
+   // indicator can pair a cached @username with a dead token. No
+   // tombstone here: combine/absorb flows clear between sign-ins.
+   const epoch=sharedEpochTs();
+   const ownedOrStale=!epoch||!this.#epoch||epoch<=this.#epoch||sharedSessionTombstoned();
+   this.#clearInstance();
+   if(this.sessionKey===SHARED_SESSION_KEY){if(ownedOrStale)clearSharedIdentity();}
+   else{try{safeStorage('localStorage')?.removeItem(USERNAME_KEY);}catch{}expireIdentityCookie(USERNAME_KEY);}
+  }
   async signOut({everywhere=false}={}){
-    const token=this.#token;this.clear();
+   const token=this.#token;
+   // Tombstone FIRST, synchronously, before any await: every other
+   // tab/origin validating against it is signed out from this
+   // instant, and no in-flight refresh can re-store past it.
+   const epoch=Math.max(sharedEpochTs(),this.#epoch||0);
+   const ts=writeLogoutTombstone(Math.max(this.clock(),epoch?epoch+1:0));
+   clearSharedIdentity();
+   this.#clearInstance();
+   const bridge=fireBridgeLogout(ts);
+   try{
     if(token)await this.request('/auth/v1/logout?scope='+(everywhere?'global':'local'),{},token);
+   }finally{await bridge;}
+   return ts;
   }
   async authenticatedToken({forceRefresh=false}={}){
     if(!this.#token)throw Error('Sign in first.');
+    const tombstone=logoutTombstoneTs();
+    if(tombstone&&(!this.#epoch||this.#epoch<=tombstone)){
+     clearStaleSharedIdentity();this.#clearInstance();throw Error('Session ended.');
+    }
     const gen=this.#generation;
     if(forceRefresh===true||this.clock()+30000>=this.#expires){
       if(!this.#refreshing){
