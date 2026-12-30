@@ -327,7 +327,7 @@ test('relay logout clears, stale set is refused, fresh set is stored', async () 
 test('panel/portal/authorize wiring: listeners, sync hide, refresh, cache-bust', async () => {
   const read = path => readFile(new URL(path, import.meta.url), 'utf8');
   const panel = await read('../public/somniel-login/v1/panel.mjs');
-  assert.ok(panel.includes("export const VERSION='1.9.0'"));
+  assert.ok(panel.includes("export const VERSION='1.10.0'"));
   assert.ok(panel.includes("window.addEventListener('storage'"));
   assert.ok(panel.includes("window.addEventListener('focus'"));
   assert.ok(panel.includes('visibilitychange'));
@@ -337,11 +337,44 @@ test('panel/portal/authorize wiring: listeners, sync hide, refresh, cache-bust',
   const portal = await read('../public/somniel-login/account/portal.mjs');
   assert.ok(portal.includes('await refreshLoggedInIndicator(root)'));
   assert.ok(portal.includes('bridgeLogoutURL'));
-  assert.ok(portal.includes('panel.mjs?v=20261230-logout1'));
+  assert.ok(portal.includes('panel.mjs?v=20261230-auth1'));
   const authorize = await read('../public/somniel-login/authorize/authorize.mjs');
   assert.ok(authorize.includes('clearStaleSharedIdentity'));
-  assert.ok(authorize.includes('panel.mjs?v=20261230-logout1'));
+  assert.ok(authorize.includes('panel.mjs?v=20261230-auth1'));
   const render = await read('./render-project-routes.mjs');
   assert.ok(render.includes('somniel.identity.logout.ts.v1'));
   assert.ok(render.includes('somniel.identity.shared.epoch.v1'));
+});
+
+test('panel 1.10.0: Shellagram authorization checkbox restored after Stay Logged In', async () => {
+  const panel = await readFile(new URL('../public/somniel-login/v1/panel.mjs', import.meta.url), 'utf8');
+  const stay = '<label class=\\"sl-keep-signed-in\\"><input id=\\"keepSignedIn\\" type=\\"checkbox\\"> Stay Logged In</label>';
+  const row = '<label class=\\"sl-keep-signed-in sl-shellagram-consent\\" id=\\"shellagramOneQrRow\\"><input id=\\"connectShellagram\\" type=\\"checkbox\\"> Also connect my Telegram messages to Shellagram (requires Telegram approval).</label>';
+  assert.ok(panel.includes(stay + row), 'v1.6 authorization row immediately after Stay Logged In');
+  // Default unchecked, never persisted.
+  assert.ok(panel.includes("if(auth){auth.autocomplete='off';auth.checked=false;}"));
+  assert.ok(!panel.includes('connectShellagram.v1'), 'no persisted authorization key');
+  assert.ok(!/localStorage\.setItem\([^)]*connectShellagram/.test(panel));
+  // takeIntent stays false for host adapters.
+  assert.ok(panel.includes('takeIntent(){return false;}'));
+  // wireOneQr gates on the authorization box, not Stay Logged In.
+  assert.ok(panel.includes("const auth=root.querySelector('#connectShellagram');\n   if(!auth?.checked||auth.disabled||oneQrBusy)return;"));
+  assert.ok(!panel.includes('if(!box?.checked||box.disabled||oneQrBusy)return;'));
+  // Authorized Telegram forces Stay checked (historical v1.6).
+  assert.ok(panel.includes("const keep=root.querySelector('#keepSignedIn');\n   if(keep)keep.checked=true;"));
+  // Google clears the authorization.
+  assert.ok(panel.includes("if(anyButton.id==='oauth-google'||anyButton.dataset.provider==='google')clearShellagramAuth(root);"));
+  // Failure: no auto-OIDC, message says uncheck the Shellagram box, box cleared.
+  assert.ok(panel.includes('Uncheck the Shellagram box for standard Telegram sign-in'));
+  assert.ok(!panel.includes('button.click()'), 'failure never re-dispatches Telegram OIDC');
+  assert.ok(panel.includes('clearShellagramAuth(root);\n       oneQrStatus(root,ONE_QR_FAILED);'));
+  // hideLoggedInIndicator unchecks both boxes.
+  assert.ok(panel.includes("for(const sel of ['#keepSignedIn','#connectShellagram'])"));
+  // Long authorization label wraps.
+  assert.ok(panel.includes('.sl-shellagram-consent{white-space:normal'));
+  // Cache-busts on portal/authorize entries.
+  const portalHtml = await readFile(new URL('../public/somniel-login/account/index.html', import.meta.url), 'utf8');
+  const authorizeHtml = await readFile(new URL('../public/somniel-login/authorize/index.html', import.meta.url), 'utf8');
+  assert.ok(portalHtml.includes('portal.mjs?v=20261230-auth1'));
+  assert.ok(authorizeHtml.includes('authorize.mjs?v=20261230-auth1'));
 });
