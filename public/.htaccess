@@ -4,6 +4,36 @@ DirectoryIndex index.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # Capitalised app/section names (somniel.com/Pheme, /MeTABolic, /Crypto)
+  # redirect to the canonical lowercase slug. Case-sensitive on purpose:
+  # [NC] would also match the lowercase target and loop. GitHub Pages has
+  # no .htaccess, so this only applies on DreamHost (www.somniel.com).
+  RewriteRule ^Axiom(?:/(.*))?$ /axiom/$1 [R=301,L]
+  RewriteRule ^Calliopen(?:/(.*))?$ /calliopen/$1 [R=301,L]
+  RewriteRule ^Calypso(?:/(.*))?$ /calypso/$1 [R=301,L]
+  RewriteRule ^ChatGPTBackup(?:/(.*))?$ /chatgptbackup/$1 [R=301,L]
+  RewriteRule ^Confluence(?:/(.*))?$ /confluence/$1 [R=301,L]
+  RewriteRule ^Deltos(?:/(.*))?$ /deltos/$1 [R=301,L]
+  RewriteRule ^Enumu(?:/(.*))?$ /enumu/$1 [R=301,L]
+  RewriteRule ^Iris(?:/(.*))?$ /iris/$1 [R=301,L]
+  RewriteRule ^Marmaladeum(?:/(.*))?$ /marmaladeum/$1 [R=301,L]
+  RewriteRule ^MeTABolic(?:/(.*))?$ /metabolic/$1 [R=301,L]
+  RewriteRule ^Minternet(?:/(.*))?$ /minternet/$1 [R=301,L]
+  RewriteRule ^Mnemosyne(?:/(.*))?$ /mnemosyne/$1 [R=301,L]
+  RewriteRule ^Pheme(?:/(.*))?$ /pheme/$1 [R=301,L]
+  RewriteRule ^PluTrade(?:/(.*))?$ /plutrade/$1 [R=301,L]
+  RewriteRule ^ProSeU(?:/(.*))?$ /proseu/$1 [R=301,L]
+  RewriteRule ^REAlity(?:/(.*))?$ /reality/$1 [R=301,L]
+  RewriteRule ^SDGGold(?:/(.*))?$ /sdggold/$1 [R=301,L]
+  RewriteRule ^Seneternal(?:/(.*))?$ /seneternal/$1 [R=301,L]
+  RewriteRule ^Shellagram(?:/(.*))?$ /shellagram/$1 [R=301,L]
+  RewriteRule ^Somniel(?:/(.*))?$ /somniel/$1 [R=301,L]
+  RewriteRule ^Starborn(?:/(.*))?$ /starborn/$1 [R=301,L]
+  RewriteRule ^Subversion(?:/(.*))?$ /subversion/$1 [R=301,L]
+  RewriteRule ^Wishless(?:/(.*))?$ /wishless/$1 [R=301,L]
+  RewriteRule ^Crypto(?:/(.*))?$ /crypto/$1 [R=301,L]
+  RewriteRule ^Games(?:/(.*))?$ /games/$1 [R=301,L]
+
   # Missing static assets must fail normally, never be rewritten as HTML.
   RewriteRule ^(?:assets/|thumbnails/|sw\.js$) - [L,NC]
 
