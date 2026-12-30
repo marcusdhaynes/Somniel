@@ -6,6 +6,26 @@ import { stageEnumu } from './stage-enumu.mjs';
 import { stageAxiom } from './stage-axiom.mjs';
 const safe = value => String(value).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[s]);
 
+// Runs synchronously in <head>, before the meta refresh leaves www: if this
+// origin holds the shared keep-signed-in session, publish it as
+// Domain=.somniel.com cookies (+ keep flag) so the destination subdomain
+// app is signed in on arrival instead of depending on the partitioned
+// github.io relay iframe. No-op on github.io (cannot set somniel.com
+// cookies) and when no shared session is stored.
+const sharedSessionSyncScript = '<script>(function(){try{' +
+  'var host=(location.hostname||"").toLowerCase();' +
+  'if(!/^(?:[a-z0-9-]+\\.)?somniel\\.com$/.test(host))return;' +
+  'var token=localStorage.getItem("somniel.identity.shared.v1");' +
+  'if(!token||token.length>8192||/\\s/.test(token))return;' +
+  'var ts=Number(localStorage.getItem("somniel.identity.shared.ts.v1"));' +
+  'if(!Number.isSafeInteger(ts)||ts<=0){ts=Date.now();localStorage.setItem("somniel.identity.shared.ts.v1",String(ts));}' +
+  'localStorage.setItem("somniel.keepSignedIn.v1","1");' +
+  'var attrs="; Domain=.somniel.com; Path=/; Max-Age=2592000; Secure; SameSite=Lax";' +
+  'document.cookie="somniel.identity.shared.v1="+encodeURIComponent(token)+attrs;' +
+  'document.cookie="somniel.identity.shared.ts.v1="+encodeURIComponent(String(ts))+attrs;' +
+  'document.cookie="somniel.keepSignedIn.v1=1"+attrs;' +
+  '}catch(e){}})();</' + 'script>';
+
 export function renderHandoff(app, base) {
   const sourceOnly = app.kind === 'source';
   const note = sourceOnly ? 'A public browser build is not available. Visit the official project for source and status.' :
@@ -20,7 +40,7 @@ export function renderHandoff(app, base) {
       : '<span class="icon project-platform-unavailable" data-platform-group="'+i.id+'" data-platform="'+i.id+'" data-icon="'+i.icon+'" data-status="'+i.status+'" role="img" aria-disabled="true" title="'+safe(i.title)+'" aria-label="'+safe(i.ariaLabel)+'" tabindex="0">'+logo(i.icon)+'</span>').join('')+'</div>';
   const extras = icons.flatMap(i=>i.extras);
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
-    '<meta name="referrer" content="no-referrer">'+(sourceOnly?'':'<meta http-equiv="refresh" content="0;url='+safe(app.url)+'">')+'<title>'+safe(app.name)+' | Somniel</title>'+
+    '<meta name="referrer" content="no-referrer">'+sharedSessionSyncScript+(sourceOnly?'':'<meta http-equiv="refresh" content="0;url='+safe(app.url)+'">')+'<title>'+safe(app.name)+' | Somniel</title>'+
     '<style>*{box-sizing:border-box}html{color-scheme:light dark}body{margin:0;background:#f3f2ee;color:#1a1a1a;font:1rem/1.55 system-ui,sans-serif}main{max-width:34rem;margin:14vh auto;padding:0 1.2rem}h1{font:600 clamp(2.2rem,10vw,4.25rem)/1.08 Georgia,serif;margin:.65em 0 0}.tag{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase}p{margin:1rem 0;max-width:39ch}a{color:inherit}a:focus-visible{outline:2px solid #987545;outline-offset:3px}.open{display:inline-grid;place-items:center;min-height:44px;border:1px solid #98836b;border-radius:.6rem;text-decoration:none;padding:.5rem 1rem;background:#d1ad7d;color:#211700;font-weight:700}.platform-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;max-width:22rem;margin-top:.8rem}.icon{display:grid;place-items:center;height:38px;padding:.4rem;border-radius:.45rem;text-decoration:none;color:inherit}a.icon:hover{background:rgba(128,128,128,.16)}.project-platform-unavailable{opacity:.32;cursor:not-allowed}.icon svg{width:21px;height:21px}.platform-status summary{text-align:center;letter-spacing:2px;opacity:.65;cursor:pointer;max-width:22rem}.platform-status li{display:flex;gap:.5rem;align-items:flex-start;list-style:none;margin:.4rem 0}.platform-status svg{width:16px;height:16px;flex:none;margin-top:.2rem}@media(prefers-color-scheme:dark){body{background:#10131a;color:#f3efe4}}@media(max-width:450px){main{margin:8vh auto}}</style></head>'+
     '<body><main data-somniel-project="'+safe(app.slug)+'" data-project-mode="'+(sourceOnly?'source':'handoff')+'">'+
     '<a class="tag" href="'+safe(base)+'projects/">Somniel projects</a><h1>'+safe(app.name)+'</h1><p>'+note+'</p>'+

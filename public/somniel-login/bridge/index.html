@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action https://somniel.com https://www.somniel.com https://*.somniel.com https://marcusdhaynes.github.io">
+<title>Somniel session bridge</title>
+</head>
+<body>
+<p id="status">Somniel session bridge.</p>
+<script>
+'use strict';
+/*
+ * First-party session bridge for Somniel Login.
+ *
+ * Chrome partitions storage for the cross-site relay iframe, so an app on
+ * *.somniel.com can see an empty relay even though the user is signed in
+ * on marcusdhaynes.github.io / www.somniel.com. This page is visited as a
+ * top-level navigation (first-party storage), reads the shared
+ * keep-signed-in session from this origin's localStorage, and hands it to
+ * the requesting app origin with an auto-submitted POST form:
+ *
+ *   POST <return origin>/__somniel/adopt   fields: token, ts, return
+ *
+ * The token travels only in the POST body: never in a URL, log, or console.
+ * `return` is validated against the Somniel allowlist before any redirect
+ * or form submission, so this page cannot be used as an open redirector
+ * or to exfiltrate the session to a third party. With no stored session,
+ * the browser is sent back to `return` (query preserved) with the
+ * #somniel_nosession fragment so the app can show its sign-in UI.
+ */
+var SESSION_KEY = 'somniel.identity.shared.v1';
+var TS_KEY = 'somniel.identity.shared.ts.v1';
+var KEEP_KEY = 'somniel.keepSignedIn.v1';
+
+function allowedReturn(raw) {
+  if (typeof raw !== 'string' || !raw || raw.length > 2048) return null;
+  var url;
+  try { url = new URL(raw); } catch (e) { return null; }
+  if (url.protocol !== 'https:' || url.port || url.username || url.password) return null;
+  var host = url.hostname.toLowerCase();
+  var ok = host === 'somniel.com' ||
+    host === 'www.somniel.com' ||
+    /^[a-z0-9-]+\.somniel\.com$/.test(host) ||
+    host === 'marcusdhaynes.github.io';
+  return ok ? url : null;
+}
+
+function readState() {
+  var token = null, ts = 0, keep = null;
+  try {
+    token = window.localStorage.getItem(SESSION_KEY);
+    var parsed = Number(window.localStorage.getItem(TS_KEY));
+    if (Number.isSafeInteger(parsed) && parsed > 0) ts = parsed;
+    keep = window.localStorage.getItem(KEEP_KEY);
+  } catch (e) { token = null; ts = 0; keep = null; }
+  if (typeof token !== 'string' || !token || token.length > 8192 || /\s/.test(token)) {
+    return { token: null, ts: 0, keep: keep };
+  }
+  return { token: token, ts: ts, keep: keep };
+}
+
+function publishCookies(token, ts) {
+  // Only a somniel.com host can set Domain=.somniel.com cookies; on
+  // github.io this is skipped and the POST below does the handoff.
+  var host = (window.location.hostname || '').toLowerCase();
+  if (!/^(?:[a-z0-9-]+\.)?somniel\.com$/.test(host)) return;
+  var attrs = '; Domain=.somniel.com; Path=/; Max-Age=2592000; Secure; SameSite=Lax';
+  try {
+    document.cookie = SESSION_KEY + '=' + encodeURIComponent(token) + attrs;
+    document.cookie = TS_KEY + '=' + encodeURIComponent(String(ts)) + attrs;
+    document.cookie = KEEP_KEY + '=1' + attrs;
+  } catch (e) { /* the POST handoff still applies */ }
+}
+
+(function () {
+  var target = allowedReturn(new URLSearchParams(window.location.search).get('return'));
+  if (!target) {
+    document.getElementById('status').textContent =
+      'Somniel session bridge: missing or invalid return address.';
+    return;
+  }
+
+  var state = readState();
+  if (!state.token) {
+    target.hash = 'somniel_nosession';
+    window.location.replace(target.href);
+    return;
+  }
+
+  var ts = state.ts || Date.now();
+  // A stored shared session only exists after keep-signed-in consent;
+  // heal origins where the flag was never propagated so apps accept it.
+  try {
+    if (state.keep !== '1') window.localStorage.setItem(KEEP_KEY, '1');
+    if (!state.ts) window.localStorage.setItem(TS_KEY, String(ts));
+  } catch (e) { /* handoff does not depend on the heal */ }
+  publishCookies(state.token, ts);
+
+  var form = document.createElement('form');
+  form.method = 'POST';
+  form.action = target.origin + '/__somniel/adopt';
+  form.hidden = true;
+  form.setAttribute('autocomplete', 'off');
+  var fields = { token: state.token, ts: String(ts), 'return': target.href };
+  Object.keys(fields).forEach(function (name) {
+    var input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = name;
+    input.value = fields[name];
+    form.appendChild(input);
+  });
+  document.body.appendChild(form);
+  form.submit();
+})();
+</script>
+</body>
+</html>

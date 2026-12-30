@@ -19,6 +19,22 @@ export function parseProviderAvailability(raw){
 }
 export const SHARED_SESSION_KEY='somniel.identity.shared.v1';
 export const SHARED_SESSION_TS_KEY='somniel.identity.shared.ts.v1';
+export const KEEP_SIGNED_IN_KEY='somniel.keepSignedIn.v1';
+// Shared-session cookies mirror the localStorage keys/values so every
+// *.somniel.com app sees the same session synchronously, without depending
+// on the (storage-partitioned) github.io relay iframe. Only a somniel.com
+// host can set Domain=.somniel.com; elsewhere this is a no-op.
+export function writeSharedSessionCookies(token,ts,keep='1'){
+ try{
+  const host=globalThis.location?.hostname?.toLowerCase()||'';
+  if(!token||typeof token!=='string'||!/^(?:[a-z0-9-]+\.)?somniel\.com$/.test(host)||typeof document==='undefined')return false;
+  const attrs='; Domain=.somniel.com; Path=/; Max-Age=2592000; Secure; SameSite=Lax';
+  document.cookie=SHARED_SESSION_KEY+'='+encodeURIComponent(token)+attrs;
+  document.cookie=SHARED_SESSION_TS_KEY+'='+encodeURIComponent(String(ts))+attrs;
+  document.cookie=KEEP_SIGNED_IN_KEY+'='+encodeURIComponent(keep)+attrs;
+  return true;
+ }catch{return false;}
+}
 export function oauthURL(provider,redirectTo,challenge,{ownerConsent=false}={}){
  if(!SOCIAL_PROVIDERS.includes(provider))throw Error('Unsupported sign-in provider.');
  if(typeof challenge!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(challenge))throw Error('Invalid authentication challenge.');
@@ -36,7 +52,7 @@ export function oauthURL(provider,redirectTo,challenge,{ownerConsent=false}={}){
 export class SomnielIdentity {
   #token=null; #refresh=null; #expires=0; #generation=0; #refreshing=null;
   constructor(fetcher=(...args)=>globalThis.fetch(...args),clock=Date.now,storage=null,{sessionKey='somniel.identity.v1',rpcNames=[]}={}){this.fetcher=fetcher;this.clock=clock;this.storage=storage;this.sessionKey=sessionKey;this.rpcNames=new Set(rpcNames);}
-  store(){try{if(this.#refresh){this.storage?.setItem(this.sessionKey,this.#refresh);if(this.sessionKey===SHARED_SESSION_KEY)this.storage?.setItem(SHARED_SESSION_TS_KEY,String(this.clock()));}}catch{}}
+  store(){try{if(this.#refresh){this.storage?.setItem(this.sessionKey,this.#refresh);if(this.sessionKey===SHARED_SESSION_KEY){const ts=this.clock();this.storage?.setItem(SHARED_SESSION_TS_KEY,String(ts));this.storage?.setItem(KEEP_SIGNED_IN_KEY,'1');try{globalThis.localStorage?.setItem(KEEP_SIGNED_IN_KEY,'1');}catch{}writeSharedSessionCookies(this.#refresh,ts,'1');}}}catch{}}
   useStorage(storage,sessionKey){try{this.storage?.removeItem(this.sessionKey);if(this.sessionKey===SHARED_SESSION_KEY)this.storage?.removeItem(SHARED_SESSION_TS_KEY);}catch{}this.storage=storage;if(sessionKey)this.sessionKey=sessionKey;this.store();}
   async restore(){let refresh;try{refresh=this.storage?.getItem(this.sessionKey);}catch{}if(!refresh)return false;return this.restoreWith(refresh);}
   async restoreWith(refresh){const gen=this.#generation;try{const data=await this.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh});if(gen!==this.#generation)return false;this.#set(data);return true;}catch(e){if(gen===this.#generation)this.clear();throw e;}}
