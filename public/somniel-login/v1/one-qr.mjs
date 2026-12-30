@@ -19,14 +19,19 @@
 //      Somniel session {access_token, refresh_token, expires_in}.
 //      No Telegram session, MTProto credential or message data ever
 //      reaches this frontend; the assertion carries identity only.
-//   4. Any failure (popup blocked/closed, timeout, bad state, exchange
-//      rejected) falls back to the previous flow: Supabase
-//      custom:telegram OIDC via oauthURL(). Unchecked = old flow always.
+//   4. That single Telegram QR + Stay Logged In authorizes BOTH halves:
+//      the Somniel session and the Shellagram connection (the backend
+//      adopts the staged MTProto session in the same exchange). No
+//      second QR is ever shown. Any failure stops here with a retry
+//      message -- it never auto-starts the Telegram OIDC QR. Standard
+//      Telegram sign-in remains only as the user's explicit choice
+//      (uncheck Stay Logged In, then tap Telegram). Unchecked = old
+//      flow always.
 //
 // ONE_QR_ENABLED is true everywhere: every Somniel Login panel shows the
 // single Stay Logged In checkbox and runs this flow when it is checked and
 // Telegram is chosen. Any failure falls back to Telegram OIDC.
-import {PROJECT,PUBLIC_KEY} from './identity.mjs?v=20261230-stay1';
+import {PROJECT,PUBLIC_KEY} from './identity.mjs?v=20261230-oneqr2';
 
 export const ONE_QR_ENABLED=true;
 export const SHELLAGRAM_ORIGIN='https://shellagram.somniel.com';
@@ -59,6 +64,10 @@ export function validReturnTo(value){
   if(url.protocol!=='https:'||url.username||url.password)return false;
   const host=url.hostname.toLowerCase();
   if(host==='somniel.com'||host==='www.somniel.com'||/^[a-z0-9-]+\.somniel\.com$/.test(host))return true;
+  // Somniel apps on their own domains (exact hosts only), so checked
+  // Telegram there runs one-QR too instead of a second OIDC QR.
+  if(['seneternal.com','www.seneternal.com','marmaladeum.com','www.marmaladeum.com',
+      'calliopen.com','www.calliopen.com','plutrade.com','www.plutrade.com'].includes(host))return true;
   // Canonical login surfaces and every app hosted under the same account
   // (marcusdhaynes.github.io/<App>/...), so app adapters inherit one-QR.
   return host==='marcusdhaynes.github.io'&&/^\/[A-Za-z0-9][A-Za-z0-9._-]*\//.test(url.pathname);
@@ -103,8 +112,8 @@ export function assertionFromMessage(event,{state,source}={}){
   if(!opaque(state)||data.state!==state||!assertionShape(data.assertion))return null;
   return data.assertion;
 }
-// Exchange the assertion for a Somniel session. Throws on any failure so
-// the caller can fall back to the old Telegram OIDC flow. The returned
+// Exchange the assertion for a Somniel session. Throws on any failure;
+// the caller stops with a retry message (never a second QR). The returned
 // session is validated again by SomnielIdentity.adoptSession().
 export async function exchangeAssertion(assertion,{state,fetcher=(...args)=>globalThis.fetch(...args)}={}){
   if(!assertionShape(assertion)||!opaque(state))throw Error('One-QR sign-in could not be verified.');
@@ -122,7 +131,12 @@ export async function exchangeAssertion(assertion,{state,fetcher=(...args)=>glob
   if(!response.ok||!data?.access_token||!data?.refresh_token||!Number.isFinite(data.expires_in)||data.expires_in<=0){
     throw Error('One-QR sign-in could not be verified.');
   }
-  return data;
+  // username (@indicator) and connected (Shellagram half done) ride
+  // along only when well-shaped; the session fields are revalidated
+  // by SomnielIdentity.adoptSession().
+  return {access_token:data.access_token,refresh_token:data.refresh_token,expires_in:data.expires_in,
+    ...(typeof data.username==='string'&&/^[a-z0-9_]{3,24}$/.test(data.username)?{username:data.username}:{}),
+    connected:data.connected===true};
 }
 // Wait for the popup assertion. Rejects on timeout or popup close so the
 // caller falls back. `win`/`timer` are injectable for tests.

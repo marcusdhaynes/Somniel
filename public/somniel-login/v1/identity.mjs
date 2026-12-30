@@ -66,7 +66,12 @@ export class SomnielIdentity {
   get signedIn(){return !!this.#token;}
   // Adopt a session minted server-side (one-QR assertion exchange).
   // Same validation + shared-session timestamping as every other login.
-  adoptSession(data){this.clear();this.#set(data);}
+  adoptSession(data){
+    // Validate BEFORE clearing: a malformed exchange response must
+    // never wipe an existing signed-in session.
+    if(!data?.access_token||!data?.refresh_token||!Number.isFinite(data.expires_in)||data.expires_in<=0)throw Error('Invalid authentication response.');
+    this.clear();this.#set(data);
+  }
   async providers(){
     // No persistent, in-memory or browser-cached positive result: a policy edit applies on the next panel open or authorization preflight.
     try{

@@ -1,8 +1,8 @@
 // Sign in with Somniel — OAuth 2.1 consent page.
 // Supabase Auth redirects here with ?authorization_id=... when a website
 // asks to sign a user in with their Somniel account.
-import { SomnielIdentity, oauthURL, PROJECT, PUBLIC_KEY, SHARED_SESSION_KEY } from '../v1/identity.mjs?v=20261230-stay1';
-import { mountSomnielLogin, applyProviderAvailability } from '../v1/panel.mjs?v=20261230-stay1';
+import { SomnielIdentity, oauthURL, PROJECT, PUBLIC_KEY, SHARED_SESSION_KEY } from '../v1/identity.mjs?v=20261230-oneqr2';
+import { mountSomnielLogin, applyProviderAvailability } from '../v1/panel.mjs?v=20261230-oneqr2';
 
 const $ = id => document.getElementById(id);
 const authorizationId = new URLSearchParams(location.search).get('authorization_id');
