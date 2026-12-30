@@ -1,0 +1,126 @@
+// Somniel Login one-QR (Telegram + Shellagram, single MTProto QR scan).
+//
+// Flow when the Shellagram checkbox is checked and Telegram is chosen:
+//   1. Portal/authorize opens ONE popup to Shellagram's MTProto QR page
+//      (SHELLAGRAM_ONE_QR_URL) with an opaque `state` and our `return_to`.
+//      The user scans that single QR in Telegram (2FA there if required);
+//      the Telegram OIDC QR/confirm step is skipped entirely.
+//   2. Shellagram proves the scanned Telegram account server-side and
+//      returns a short-lived signed assertion, either by postMessage to
+//      the opener ({type:'somniel-one-qr-assertion', assertion, state},
+//      exact targetOrigin, from SHELLAGRAM_ORIGIN only) or, if the popup
+//      was blocked and we redirected instead, by returning to `return_to`
+//      with ?one_qr_assertion=...&one_qr_state=...
+//   3. The assertion is exchanged at the Somniel backend
+//      (ASSERTION_EXCHANGE_PATH on the Supabase project). The backend —
+//      never this code — verifies the Shellagram signature, expiry,
+//      audience and state binding, maps the Telegram identity to the
+//      existing custom:telegram Somniel account, and returns a normal
+//      Somniel session {access_token, refresh_token, expires_in}.
+//      No Telegram session, MTProto credential or message data ever
+//      reaches this frontend; the assertion carries identity only.
+//   4. Any failure (popup blocked/closed, timeout, bad state, exchange
+//      rejected) falls back to the previous flow: Supabase
+//      custom:telegram OIDC via oauthURL(). Unchecked = old flow always.
+//
+// ONE_QR_ENABLED stays false until both backend pieces are live and
+// verified (Shellagram /sso/one-qr/start + the assertion-exchange Edge
+// Function). ?one_qr=1 on the portal/authorize URL enables it for a
+// manual test before the flag flips. See ../../README.md.
+import {PROJECT,PUBLIC_KEY} from './identity.mjs';
+
+export const ONE_QR_ENABLED=false;
+export const SHELLAGRAM_ORIGIN='https://shellagram.somniel.com';
+export const SHELLAGRAM_ONE_QR_URL=SHELLAGRAM_ORIGIN+'/sso/one-qr/start';
+export const ASSERTION_EXCHANGE_PATH='/functions/v1/somniel-one-qr-assertion';
+export const ONE_QR_STATE_KEY='somniel.oneQr.pending.v1';
+export const ONE_QR_TIMEOUT_MS=180000;
+
+const opaque=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{43}$/.test(x);
+// Signed assertion: compact base64url segments, bounded, no whitespace.
+const assertionShape=x=>typeof x==='string'&&x.length>=32&&x.length<=4096&&/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){1,2}$/.test(x);
+
+export function oneQrEnabled(search=''){
+  if(ONE_QR_ENABLED)return true;
+  try{return new URLSearchParams(search).get('one_qr')==='1';}catch{return false;}
+}
+// The ONLY gate: Telegram provider + checkbox checked. Everything else
+// (Google, unchecked, checkbox absent) keeps the existing flow byte-for-byte.
+export function shouldUseOneQr(provider,shellagramChecked){
+  return provider==='custom:telegram'&&shellagramChecked===true;
+}
+export function newOneQrState(cryptoObj=globalThis.crypto){
+  const bytes=cryptoObj.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+}
+// return_to must be one of our own login surfaces; Shellagram must apply
+// the same allowlist server-side before honouring it (open-redirect guard).
+export function validReturnTo(value){
+  let url;try{url=new URL(value);}catch{return false;}
+  if(url.protocol!=='https:'||url.username||url.password)return false;
+  const host=url.hostname.toLowerCase();
+  if(host==='somniel.com'||host==='www.somniel.com'||/^[a-z0-9-]+\.somniel\.com$/.test(host))return true;
+  return host==='marcusdhaynes.github.io'&&url.pathname.startsWith('/Somniel/somniel-login/');
+}
+export function oneQrStartURL({returnTo,state}){
+  if(!opaque(state))throw Error('Invalid one-QR state.');
+  if(!validReturnTo(returnTo))throw Error('Invalid one-QR return address.');
+  const url=new URL(SHELLAGRAM_ONE_QR_URL);
+  url.searchParams.set('return_to',returnTo);
+  url.searchParams.set('state',state);
+  return url.href;
+}
+// Redirect-return leg: ?one_qr_assertion=...&one_qr_state=... must match
+// the state we stored before leaving. Returns the assertion or null.
+export function assertionFromReturn(search,expectedState){
+  let params;try{params=new URLSearchParams(search);}catch{return null;}
+  const assertion=params.get('one_qr_assertion'),state=params.get('one_qr_state');
+  if(!opaque(expectedState)||state!==expectedState||!assertionShape(assertion))return null;
+  return assertion;
+}
+export function isOneQrReturn(search){
+  try{const p=new URLSearchParams(search);return p.has('one_qr_assertion')||p.has('one_qr_state');}catch{return false;}
+}
+// Popup leg: accept only Shellagram's exact origin, our popup window,
+// matching state, well-shaped assertion. Anything else is ignored.
+export function assertionFromMessage(event,{state,source}={}){
+  if(!event||event.origin!==SHELLAGRAM_ORIGIN)return null;
+  if(source&&event.source!==source)return null;
+  const data=event.data;
+  if(!data||typeof data!=='object'||data.type!=='somniel-one-qr-assertion')return null;
+  if(!opaque(state)||data.state!==state||!assertionShape(data.assertion))return null;
+  return data.assertion;
+}
+// Exchange the assertion for a Somniel session. Throws on any failure so
+// the caller can fall back to the old Telegram OIDC flow. The returned
+// session is validated again by SomnielIdentity.adoptSession().
+export async function exchangeAssertion(assertion,{state,fetcher=(...args)=>globalThis.fetch(...args)}={}){
+  if(!assertionShape(assertion)||!opaque(state))throw Error('One-QR sign-in could not be verified.');
+  let response;
+  try{
+    response=await fetcher(PROJECT+ASSERTION_EXCHANGE_PATH,{
+      method:'POST',
+      headers:{apikey:PUBLIC_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({assertion,state}),
+      cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+      signal:AbortSignal.timeout(15000),
+    });
+  }catch{throw Error('One-QR sign-in could not be verified.');}
+  let data=null;try{data=await response.json();}catch{}
+  if(!response.ok||!data?.access_token||!data?.refresh_token||!Number.isFinite(data.expires_in)||data.expires_in<=0){
+    throw Error('One-QR sign-in could not be verified.');
+  }
+  return data;
+}
+// Wait for the popup assertion. Rejects on timeout or popup close so the
+// caller falls back. `win`/`timer` are injectable for tests.
+export function waitForPopupAssertion(popup,{state,win=globalThis,timeoutMs=ONE_QR_TIMEOUT_MS}={}){
+  return new Promise((resolve,reject)=>{
+    let done=false;
+    const finish=(fn,value)=>{if(done)return;done=true;clearTimeout(deadline);clearInterval(closedPoll);win.removeEventListener?.('message',onMessage);fn(value);};
+    const onMessage=event=>{const a=assertionFromMessage(event,{state,source:popup});if(a)finish(resolve,a);};
+    const deadline=setTimeout(()=>finish(reject,Error('One-QR sign-in timed out.')),timeoutMs);
+    const closedPoll=setInterval(()=>{if(popup?.closed)finish(reject,Error('One-QR window was closed.'));},500);
+    win.addEventListener('message',onMessage);
+  });
+}

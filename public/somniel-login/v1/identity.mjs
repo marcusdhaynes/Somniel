@@ -42,6 +42,9 @@ export class SomnielIdentity {
   async restoreWith(refresh){const gen=this.#generation;try{const data=await this.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh});if(gen!==this.#generation)return false;this.#set(data);return true;}catch(e){if(gen===this.#generation)this.clear();throw e;}}
   async exchangeCode(code,verifier){this.clear();const gen=this.#generation;const data=await this.request('/auth/v1/token?grant_type=pkce',{auth_code:code,code_verifier:verifier});if(gen!==this.#generation)throw Error('Sign-in cancelled.');this.#set(data);}
   get signedIn(){return !!this.#token;}
+  // Adopt a session minted server-side (one-QR assertion exchange).
+  // Same validation + shared-session timestamping as every other login.
+  adoptSession(data){this.clear();this.#set(data);}
   async providers(){
     // No persistent, in-memory or browser-cached positive result: a policy edit applies on the next panel open or authorization preflight.
     try{
