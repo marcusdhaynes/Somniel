@@ -1,0 +1,75 @@
+name: Exact live Somniel leadership desktop and mobile verification
+on:
+  push:
+    branches: ['qualify/somniel-current-leadership-live']
+permissions:
+  contents: read
+jobs:
+  public-leadership:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+      - run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p somniel-leadership
+          cd somniel-leadership
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Verify actual public rendered cards and current static entries on both domains
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/somniel-leadership"
+          mkdir -p screenshots
+          node --input-type=module - <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const expected=[['Somniel Synchreaua','Founder'],['Amal N. M. Esmail','C.E.O. [U.C.]']];
+          const urls=['https://www.somniel.com/founders/','https://marcusdhaynes.github.io/Somniel/founders/'];
+          const browser=await chromium.launch({headless:true});
+          try {
+            for (const [index,url] of urls.entries()) for (const width of [1200,390,320]) {
+              const ctx=await browser.newContext({viewport:{width,height:900}});
+              const page=await ctx.newPage();
+              try {
+                const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+                assert.equal(response.status(),200);
+                const staticHtml=await response.text();
+                for (const [name,role] of expected) assert.ok(staticHtml.includes(name+' — '+role));
+                assert.ok(!staticHtml.includes('Marcus Oniel — CEO'));
+                await page.locator('.public-section-card h3').filter({hasText:'Somniel Synchreaua'}).waitFor({timeout:20000});
+                await page.locator('.public-section-card h3').filter({hasText:'Amal N. M. Esmail'}).waitFor({timeout:20000});
+                await page.evaluate(()=>document.fonts.ready);
+                await page.waitForTimeout(1500); // allow live CMS hydration to settle
+                const observed=await page.locator('.public-section-card').evaluateAll(cards => cards.map(card=>{
+                  const title=card.querySelector('h3'), label=title.parentElement.querySelector('p');
+                  const outer=card.getBoundingClientRect();
+                  return {name:title.textContent.trim(),role:label.textContent.trim(),height:outer.height,left:outer.left,right:outer.right,top:outer.top,bottom:outer.bottom,labels:[title,label].map(el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight};}),portrait:!!card.querySelector('img'),contactLinks:card.querySelectorAll('a').length};
+                }));
+                const exact=expected.map(([name,role])=>{
+                  const found=observed.filter(x=>x.name===name);assert.equal(found.length,1);
+                  const x=found[0];assert.equal(x.role,role);
+                  assert.ok(Math.abs(x.height-112)<1,'card size changed');
+                  assert.ok(x.left>=0&&x.right<=width+1,'card overflows viewport');
+                  for(const r of x.labels) assert.ok(r.height>0&&r.top>=x.top&&r.bottom<=x.bottom+1&&r.left>=x.left&&r.right<=x.right+1&&r.scrollHeight<=r.clientHeight+1,'clipped name/role');
+                  if(name==='Amal N. M. Esmail') assert.equal(x.contactLinks,0);
+                  return x;
+                });
+                assert.ok(!observed.some(x=>x.name==='Marcus Oniel'||x.name==="Marcus O'Neil"||x.name==='Marcus D. Haynes'));
+                const [a,b]=exact;
+                assert.ok(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top,'leader cards overlap');
+                await page.screenshot({path:'screenshots/founders-'+index+'-'+width+'.png',fullPage:true});
+                console.log('PASS actual public founder route',url,width,JSON.stringify(exact.map(x=>({name:x.name,role:x.role,height:x.height,position:[x.left,x.top,x.right,x.bottom]}))));
+              } finally {await ctx.close()}
+            }
+          } finally {await browser.close()}
+          JS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: actual-public-leadership-desktop-mobile
+          path: ${{ runner.temp }}/somniel-leadership/screenshots
+          if-no-files-found: warn
