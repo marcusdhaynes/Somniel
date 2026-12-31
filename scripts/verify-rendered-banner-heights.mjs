@@ -228,17 +228,17 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           !trust.querySelector('.trust-hero-status')?.textContent.includes('Draft · Unsigned · Unfunded') ||
           !trust.querySelector('.trust-status-card')?.textContent.includes('has not transferred any interest') ||
           !trust.querySelector('.trust-ownership-card')?.textContent.includes('Only after valid execution') ||
-          trust.querySelectorAll('.trust-timeline-step').length !== 3 ||
-          trust.querySelectorAll('.trust-diagram-node').length !== 5 ||
-          trust.querySelectorAll('.trust-flow-step').length !== 3 ||
+          trust.querySelectorAll('.trust-timeline-step').length !== 6 ||
+          trust.querySelectorAll('.trust-diagram-node').length !== 7 ||
+          trust.querySelectorAll('.trust-flow-step').length !== 6 ||
           trust.querySelectorAll('.trust-recipient').length !== 2 ||
-          trust.querySelectorAll('.trust-review-grid li').length !== 4 ||
-          trust.querySelectorAll('.trust-references a[href^="https://"]').length !== 3 ||
+          trust.querySelectorAll('.trust-review-grid li').length !== 8 ||
+          trust.querySelectorAll('.trust-references a[href^="https://"]').length !== 10 ||
           !trust.querySelector('.trust-notice')?.textContent.includes('applicable law'))
         throw Error('Incomplete public draft trust overview at ' + viewport + 'px');
       // These strings are written in Title Case, not uppercased by CSS. Full
       // questions and prose stay in sentence case.
-      const titleCaseLabels = ["Stewardship across Generations","Built for Generations.","Intended LLC Membership Interest","Three Defining Features","Legal Form","Time Horizon","Tax Classification","From Proposal to Operation","Draft Prepared","Current Stage","Review & Execute","Not Completed","Fund & Transfer","Proposed Ownership & Governance","Grantor / Settlor","Establishes and Proposes Funding","Fiduciary Administration","Proposed Membership Interest","Company Management","LLC Operations","Beneficial Interests","Conditional Execution and Funding","How Distributions Are Intended to Flow","LLC Distributable Income","Lawful LLC Distribution","Trust Administration","Proposed Beneficiary Provisions","Additional Beneficiaries","Governance, Continuity & Accountability","Trustee Oversight","Protector Powers","Management Succession","Conflicts & Records","Professional Review before Implementation","Wyoming Law and Administration","Retained Rights and Tax","Transfer and Creditor Obligations","Separate Work Authorization","Official Legal References","Property · W.S. 34-1-139 (Conditional Duration)","Grantor and Irrevocable Trust Classifications","Current Status","Proposed, Not Current","The Long View","The Proposed Trust Type","Conditional Ownership and Beneficial Rights","Separate from Trust Authority","05 / Before Implementation","Explore Somniel Leadership","Draft · Unsigned · Unfunded","What is a dynasty trust?"];
+      const titleCaseLabels = ["Stewardship across Generations","Built for Generations.","Intended LLC Membership Interest","Three Defining Features","Legal Form","Time Horizon","Tax Classification","From Proposal to Operation","Draft Prepared","Current Stage","Review & Execute","Not Completed","Fund & Transfer","Proposed Ownership & Governance","Grantor / Settlor","Establishes and Proposes Funding","Fiduciary Administration","Proposed Membership Interest","Company Management","LLC Operations","Beneficial Interests","Conditional Execution and Funding","How Distributions Are Intended to Flow","LLC Distributable Income","Lawful LLC Distribution","Trust Administration","Proposed Beneficiary Provisions","Additional Beneficiaries","Governance, Continuity & Accountability","Trustee Oversight","Protector Powers","Management Succession","Conflicts & Records","Professional Review before Implementation","Wyoming Law and Administration","Retained Rights and Tax","Transfer and Creditor Obligations","Separate Work Authorization","Official Legal References","Property · W.S. 34-1-139 (Conditional Duration)","Grantor and Irrevocable Trust Classifications","Current Status","Proposed, Not Current","The Long View","The Proposed Trust Type","Conditional Ownership and Beneficial Rights","Separate from Trust Authority","07 / Before Implementation","Explore Somniel Leadership","Draft · Unsigned · Unfunded","What is a dynasty trust?"];
       for (const label of titleCaseLabels) {
         if (!trust.innerText.includes(label)) throw Error('Trust capitalization missing: ' + label + ' at ' + viewport + 'px');
       }
@@ -246,6 +246,24 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         if (iframe.contentWindow.getComputedStyle(el).textTransform !== 'none')
           throw Error('Trust label has forced capitalization: ' + el.innerText);
       }
+      const branches = trust.querySelectorAll('.trust-ownership-branches > .trust-branch');
+      const bridge = trust.querySelector('.trust-commercial-bridge');
+      if (branches.length !== 2 || branches[0].querySelectorAll('.trust-diagram-node').length !== 5 ||
+          branches[1].querySelectorAll('.trust-diagram-node').length !== 2 ||
+          !branches[1].textContent.includes('Proposed 100% Direct Ownership') ||
+          !branches[1].textContent.includes('not proposed as a subsidiary') ||
+          !branches[1].textContent.includes('Proposed · Not Certified') ||
+          !bridge?.textContent.includes('Commercial IP Licensing · Not Ownership') ||
+          iframe.contentWindow.getComputedStyle(bridge).borderTopStyle !== 'dashed' ||
+          trust.querySelectorAll('.trust-business-card').length !== 2 ||
+          trust.querySelectorAll('.trust-capabilities li').length !== 4 ||
+          trust.querySelectorAll('.trust-contract-flow .trust-flow-step').length !== 3 ||
+          trust.querySelectorAll('.trust-readiness .trust-timeline-step').length !== 3 ||
+          trust.querySelectorAll('.trust-compliance li').length !== 4 ||
+          trust.querySelectorAll('.trust-procurement-references a[href^="https://"]').length !== 7 ||
+          !trust.querySelector('.trust-procurement').textContent.includes('SBA affiliation') ||
+          !trust.querySelector('.trust-procurement').textContent.includes('FAR 52.219-14'))
+        throw Error('Incomplete or ambiguous Vanguard structure at ' + viewport + 'px');
       const heroStyle = iframe.contentWindow.getComputedStyle(trust.querySelector('.trust-hero'));
       if (!heroStyle.backgroundImage.includes('rgb(51, 57, 67)') ||
           !heroStyle.backgroundImage.includes('rgb(11, 14, 20)') ||
