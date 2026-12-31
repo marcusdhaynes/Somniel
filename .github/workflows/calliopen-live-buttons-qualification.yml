@@ -1,0 +1,24 @@
+name: Calliopen production login button qualification
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/calliopen-live-buttons-qualification.yml','scripts/qualify-calliopen-live-buttons.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-buttons:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/somniel-browser" --no-audit --no-fund playwright@1.62.1
+      - run: |
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/somniel-browser/node_modules/playwright/index.mjs"
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          node scripts/qualify-calliopen-live-buttons.mjs
