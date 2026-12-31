@@ -1,0 +1,48 @@
+name: Verify live Minternet catalog 1584 responsive on both hosts
+on:
+  create:
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event.ref_type == 'branch' && startsWith(github.event.ref, 'verify/minternet-live-1584-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Confirm public verified download in actual hosted Chrome (normal TLS)
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/catalog-browser" --no-save --no-package-lock --no-audit playwright@1.56.1
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const {chromium}=require(process.env.RUNNER_TEMP+'/catalog-browser/node_modules/playwright');
+          const win='https://github.com/marcusdhaynes/Minternet/releases/download/v0.3.1-build.1584-g4a4d4ef7/Minternet-Windows-Portable-v0.3.1-build.1584-g4a4d4ef7.exe';
+          const android='https://github.com/marcusdhaynes/Minternet/releases/download/android-100000592/Minternet-Android.apk';
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+            try{
+              for(const host of ['https://somniel.com','https://www.somniel.com']){
+                for(const [label,width,height] of [['desktop',1440,900],['mobile',390,844]]){
+                  const context=await browser.newContext({viewport:{width,height},isMobile:label==='mobile',hasTouch:label==='mobile',deviceScaleFactor:1});
+                  await context.route('**/*',route=>route.request().resourceType()==='media'?route.abort():route.continue());
+                  const page=await context.newPage();
+                  const res=await page.goto(host+'/projects/?verify=1584',{waitUntil:'domcontentloaded',timeout:45000});
+                  assert.equal(res.status(),200);
+                  const windows=page.locator('a[href="'+win+'"]:visible');
+                  const and=page.locator('a[href="'+android+'"]');
+                  await windows.first().waitFor({state:'visible',timeout:45000});
+                  assert.ok(await and.count()>0,'unchanged Android link missing');
+                  assert.equal(await page.locator('a[href*="v0.3.1-build.1581-ge30a0599"]').count(),0,'stale Windows link remains');
+                  await windows.first().scrollIntoViewIfNeeded();
+                  assert.ok(await windows.first().isVisible());
+                  const rect=await windows.first().boundingBox();assert.ok(rect&&rect.width>8&&rect.height>8&&rect.x>=-1&&rect.x+rect.width<=width+1);
+                  console.log('PASS live '+host+' '+label+' '+JSON.stringify({actualUrl:page.url(),http:res.status(),windowsVisible:await windows.count(),androidLinks:await and.count(),rect,title:await windows.first().getAttribute('title'),aria:await windows.first().getAttribute('aria-label')}));
+                  await context.close();
+                }
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
