@@ -85,7 +85,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       });
       if (clippedActions.length) throw Error(page + ' at ' + viewport + 'px clips controls: ' + clippedActions.join(', '));
       if (page === 'founders') {
-        for (const [name, role] of [['Somniel Synchreaua', 'Founder'], ['Amal N. M. Esmail', 'C.E.O. [U.C.]']]) {
+        for (const [name, role] of [['Somniel Synchreaua', 'Founder'], ['Amal Esmail', 'Chief Executive Officer (Independent Contractor)']]) {
           const matches = cards.filter(card => card.querySelector('h3')?.textContent.trim() === name);
           if (matches.length !== 1) throw Error('Leadership entry missing or duplicated: ' + name + ' at ' + viewport + 'px');
           const card = matches[0], title = card.querySelector('h3'), roleLabel = title.parentElement.querySelector('p');
@@ -95,7 +95,12 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
             const box = item.getBoundingClientRect();
             if (!box.height || box.top < outer.top || box.bottom > outer.bottom || box.left < outer.left || box.right > outer.right || item.scrollHeight > item.clientHeight + 1) throw Error('Clipped leadership label: ' + name + ' at ' + viewport + 'px');
           }
-          if (name === 'Amal N. M. Esmail' && card.querySelector('a')) throw Error('CEO record has placeholder contact links');
+          if (name === 'Amal Esmail') {
+            if (card.querySelector('a')) throw Error('CEO record has placeholder contact links');
+            const lines = [...roleLabel.querySelectorAll('span')];
+            if (lines.length !== 2 || lines[0].textContent.trim() !== 'Chief Executive Officer' || lines[1].textContent.trim() !== '(Independent Contractor)') throw Error('CEO title and independent contractor description are not separate readable lines');
+            if (lines[1].getBoundingClientRect().top < lines[0].getBoundingClientRect().bottom - 1) throw Error('Contractor description overlaps CEO title');
+          }
         }
         if (cards.some(card => card.querySelector('h3')?.textContent.trim() === 'Marcus Oniel')) throw Error('Legacy founder still rendered');
       }
