@@ -18,7 +18,7 @@ for (const {name,base} of hosts) {
     try {
       const response=await fetch(new URL('trust/',base),{cache:'no-store',signal:AbortSignal.timeout(15000)});
       status=response.status;html=await response.text();
-      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended Holdings LLC Membership Interest')&&html.includes('Somniel Vanguard LLC')&&html.includes('Veteran-Controlled Contracting Branch')&&html.includes('Cashflow Hierarchy'))break;
+      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended Holdings LLC Membership Interest')&&html.includes('Somniel Vanguard LLC')&&html.includes('Veteran-Controlled Contracting Branch')&&html.includes('Cashflow Hierarchy')&&html.includes('Proposed Portfolio Structure')&&html.includes('CERN COIN'))break;
     }catch{}
     await wait(4000);
   }
@@ -27,6 +27,7 @@ for (const {name,base} of hosts) {
   assert.ok(html.includes('<title>The Trust | Somniel</title>') && html.includes(expected) && html.includes('What is a dynasty trust?') && html.includes('Draft · Unsigned · Unfunded') && html.includes('has not transferred any interest') && html.includes('id="somniel-static-shell"'),name+' first paint content');
   assert.ok(html.includes('Somniel Vanguard LLC')&&html.includes('Proposed 51% Direct Ownership')&&html.includes('Commercial IP Licensing · Not Ownership')&&html.includes('Official Procurement References'),name+' static Vanguard structure');
   assert.ok(html.includes('Cashflow Hierarchy')&&html.includes('100% · Holdings to Trust')&&html.includes('49% · Vanguard to Trust')&&html.includes('51% · Vanguard to Veteran'),'Static cashflow hierarchy');
+  assert.ok(html.includes('Proposed Portfolio Structure')&&html.includes('Somniel Humanitarian')&&html.includes('AMAL COIN')&&html.includes('CERN COIN'),'Static portfolio structure');
   console.log('PASS', name, 'direct HTTP 200 + exact no-JavaScript overview and Vanguard structure');
 }
 
@@ -130,6 +131,17 @@ try {
         for(let j=0;j<labels.length;j++)for(let k=j+1;k<labels.length;k++)assert.ok(!(labels[j].left<labels[k].right&&labels[j].right>labels[k].left&&labels[j].top<labels[k].bottom&&labels[j].bottom>labels[k].top));
       }else assert.ok(cashflow.pairs.every(([a,b])=>b.top>=a.bottom)&&cashflow.labels.every(e=>e.box.height===0));
       console.log('CASHFLOW GEOMETRY',name,width,width>760?JSON.stringify(deltas):'stacked');
+      const portfolio=await evaluate(`(()=>{
+        const section=document.querySelector('.trust-cashflow-section'),panel=section.querySelector('.trust-portfolio'),collection=section.querySelector('.trust-portfolio-collection'),pair=section.querySelector('.trust-cashflow-pair');
+        const box=n=>{const b=n.getBoundingClientRect();return {top:b.top,bottom:b.bottom,left:b.left,right:b.right,width:b.width}};
+        const bounds=box(panel),clipped=[...panel.querySelectorAll('h3,h4,p,li')].filter(n=>{const r=box(n);return !r.width||r.left<bounds.left-1||r.right>bounds.right+1||n.scrollWidth>n.clientWidth+1}).map(n=>n.textContent);
+        return {groups:[...panel.querySelectorAll('.trust-portfolio-card')].map(n=>[n.querySelector('h4').textContent,[...n.querySelectorAll('li')].map(n=>n.textContent)]),order:panel.nextElementSibling===collection&&collection.nextElementSibling===pair,text:panel.textContent,connector:collection.textContent,collection:box(collection),holdings:box(pair.children[0]),prime:box(pair.children[1]),clipped};
+      })()`);
+      assert.deepEqual(portfolio.groups,[["Somniel Platforms",["Minternet","Somniel","Somniel Login"]],["Somniel Communications",["Iris","Confluence"]],["Somniel Health",["MeTABolic"]],["Somniel Education",["ProSeU","SDGGold"]],["Somniel Investments",["PluTrade","SOMN COIN"]],["Somniel Media",["Pheme","Subversion","Marmaladeum","Calliopen"]],["Somniel Productivity",["Deltos","Mnemosyne","ChatGPT Backup","Enumu","Axiom","Calypso"]],["Somniel Games",["Seneternal","Starborn","Wishless"]],["Somniel Humanitarian",["AMAL COIN","CERN COIN"]]]);
+      assert.ok(portfolio.order&&portfolio.connector.includes('Potential Direct Commercial Receipts to Holdings')&&portfolio.text.includes('Humanitarian funds')&&portfolio.text.includes('not automatically distributable profits'));
+      assert.ok(Math.abs(portfolio.collection.left-portfolio.holdings.left)<=.75&&Math.abs(portfolio.collection.width-portfolio.holdings.width)<=.75&&portfolio.collection.bottom<=portfolio.holdings.top&&(width<=760||portfolio.collection.right<=portfolio.prime.left));
+      assert.deepEqual(portfolio.clipped,[]);
+      console.log('PORTFOLIO GEOMETRY',name,width,portfolio.groups.length,portfolio.groups.flatMap(g=>g[1]).length,'Holdings-only collection');
       assert.equal(details.title,'The Trust | Somniel');
       assert.equal(details.heading,'The Trust');
       assert.equal(details.pillars,3);
@@ -157,7 +169,7 @@ try {
         assert.equal(await evaluate("document.querySelector('.trust-pillar-grid').getBoundingClientRect().width>0"),true);
         if(theme==='dark') assert.equal(await evaluate("getComputedStyle(document.querySelector('.trust-ownership-card')).backgroundColor"),'rgb(25, 28, 36)');
         if(name==='canonical'&&[1200,390].includes(width)) {
-          await evaluate("document.querySelector('.trust-cashflow-section').scrollIntoView({block:'start'}); true");
+          await evaluate("document.querySelector('.trust-portfolio').scrollIntoView({block:'start'}); true");
           await wait(150);
           const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
           await writeFile(join('trust-live-evidence',name+'-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'));
