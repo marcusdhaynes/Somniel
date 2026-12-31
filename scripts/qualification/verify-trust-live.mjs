@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+
+const hosts = [
+  { name: 'canonical', base: 'https://somniel.com/' },
+  { name: 'www', base: 'https://www.somniel.com/' },
+  { name: 'pages', base: 'https://marcusdhaynes.github.io/Somniel/' },
+];
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const expected = 'Built for generations.';
+for (const {name,base} of hosts) {
+  const response = await fetch(new URL('trust/',base), {cache:'no-store',signal:AbortSignal.timeout(25000)});
+  assert.equal(response.status,200, name + ' HTTP status');
+  const html=await response.text();
+  assert.ok(html.includes('<title>The Trust | Somniel</title>') && html.includes(expected) && html.includes('What is a dynasty trust?') && html.includes('id="somniel-static-shell"'),name+' first paint content');
+  console.log('PASS', name, 'direct HTTP 200 + exact no-JavaScript overview');
+}
+
+const browser=[process.env.CHROME_BIN,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium'].find(p=>p&&existsSync(p));
+assert.ok(browser,'Chrome missing');
+const profile=await mkdtemp(join(tmpdir(),'trust-proof-'));
+const chrome=spawn(browser,['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+let socket;
+try {
+  let port;
+  for(let i=0;i<150&&!port;i++) {
+    port=(await readFile(join(profile,'DevToolsActivePort'),'utf8').catch(()=> '')).split('\n')[0];
+    if(!port)await wait(100);
+  }
+  assert.ok(port,'Chrome debugging did not start');
+  const tab=(await fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json())).find(t=>t.type==='page');
+  socket=new WebSocket(tab.webSocketDebuggerUrl);
+  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('CDP timed out')),5000);socket.addEventListener('open',()=>{clearTimeout(timer);resolve();},{once:true});});
+  let next=0;
+  function send(method,params={}) {
+    return new Promise((resolve,reject)=>{
+      const id=++next;
+      const handle=event=>{
+        const reply=JSON.parse(event.data);if(reply.id!==id)return;
+        clearTimeout(timer);socket.removeEventListener('message',handle);
+        reply.error?reject(Error(reply.error.message)):resolve(reply.result);
+      };
+      const timer=setTimeout(()=>{socket.removeEventListener('message',handle);reject(Error(method+' timed out'));},12000);
+      socket.addEventListener('message',handle);socket.send(JSON.stringify({id,method,params}));
+    });
+  }
+  async function evaluate(expression){
+    const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+    if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+    return r.result.value;
+  }
+  async function until(expression,why,timeout=20000){
+    const deadline=Date.now()+timeout;
+    let result;
+    while(Date.now()<deadline){try{result=await evaluate(expression);if(result)return result;}catch{}await wait(100);}
+    throw Error('Timed out: '+why+' '+JSON.stringify(result));
+  }
+  await mkdir('trust-live-evidence',{recursive:true});
+  await send('Network.enable');await send('Network.setCacheDisabled',{cacheDisabled:true});
+  for(const {name,base} of hosts) {
+    for(const width of [1200,390,320]) {
+      await send('Emulation.setDeviceMetricsOverride',{width,height:900,screenWidth:width,screenHeight:900,deviceScaleFactor:1,mobile:false});
+      const direct=new URL('trust/',base);
+      await send('Page.navigate',{url:direct.href});
+      await until(`document.readyState!=='loading'&&location.pathname===${JSON.stringify(direct.pathname)}&&${JSON.stringify(name==='pages'?['marcusdhaynes.github.io']:['somniel.com','www.somniel.com'])}.includes(location.hostname)&&document.querySelector('#root [data-testid=trust-page]')!==null`,name+' '+width+' React trust page');
+      await evaluate("document.fonts.ready.then(()=>true)");
+      const details=await evaluate(`(()=>{
+        const page=document.querySelector('[data-testid=trust-page]');
+        const box=page.getBoundingClientRect(),hero=page.querySelector('.trust-hero').getBoundingClientRect();
+        const clipped=[...page.querySelectorAll('h1,h2,h3,p,.trust-emblem,aside')].filter(n=>{
+          const b=n.getBoundingClientRect();return !b.width||!b.height||b.left<box.left-1||b.right>box.right+1||(n.tagName.toLowerCase()!=='svg'&&n.scrollWidth>n.clientWidth+1);
+        }).map(n=>n.textContent.slice(0,50));
+        return {title:document.title,heading:page.querySelector('h1')?.textContent,text:page.textContent,pillars:page.querySelectorAll('.trust-pillar').length,
+          viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,clipped,heroWidth:hero.width,heroHeight:hero.height};
+      })()`);
+      assert.equal(details.title,'The Trust | Somniel');
+      assert.equal(details.heading,'The Trust');
+      assert.equal(details.pillars,3);
+      assert.ok(details.text.includes(expected)&&details.text.includes('What is a dynasty trust?')&&details.text.includes('applicable law'));
+      assert.equal(details.viewport,width);
+      assert.ok(details.documentWidth<=width+1,JSON.stringify(details));
+      assert.deepEqual(details.clipped,[]);
+      const trustPath=new URL('trust',base).pathname;
+      if(width<768)await evaluate("document.querySelector('button[aria-label=\\\"Open navigation menu\\\"]').click()");
+      const active=await until(`[...document.querySelectorAll('#root nav a')].some(a=>a.getAttribute('aria-current')==='page'&&new URL(a.href).pathname===${JSON.stringify(trustPath)}&&a.getBoundingClientRect().width>0)`,name+' '+width+' active trust nav');
+      assert.ok(active);
+      if(width<768)await evaluate("document.querySelector('button[aria-label=\\\"Close navigation menu\\\"]').click()");
+      await until("document.querySelector('button[aria-label=\\\"Close navigation menu\\\"]')===null",name+' '+width+' mobile menu closed');
+      for(const theme of ['light','dark']) {
+        const current=await evaluate("document.documentElement.classList.contains('dark') ? 'dark' : 'light'");
+        if(current!==theme) {
+          const opposite=theme==='dark'?'dark':'light';
+          await evaluate(`[...document.querySelectorAll('#root nav button')].find(b=>b.title==='Switch to ${opposite} mode'&&b.getBoundingClientRect().width>0).click()`);
+          await until(`document.documentElement.classList.contains(${JSON.stringify(theme)})`,name+' '+width+' '+theme);
+        }
+        assert.equal(await evaluate("document.querySelector('.trust-pillar-grid').getBoundingClientRect().width>0"),true);
+        if(name==='canonical'&&[1200,390].includes(width)) {
+          const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
+          await writeFile(join('trust-live-evidence',name+'-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'));
+        }
+      }
+      await evaluate("document.querySelector('[data-testid=trust-page] .trust-link').click()");
+      await until("document.querySelector('#root .public-section-hero h1')?.textContent.includes('Meet the Founders')",name+' '+width+' leadership link');
+      assert.equal(await evaluate("document.querySelector('#root footer a[href$=\\\"/trust\\\"]')!==null"),true);
+      await evaluate("document.querySelector('#root footer a[href$=\\\"/trust\\\"]').click()");
+      await until("document.querySelector('#root [data-testid=trust-page]')!==null",name+' '+width+' footer return');
+      console.log('PASS',name,width,'actual Chrome; direct route, visible nav/footer, founder journey, light/dark, no clipping',JSON.stringify({heroWidth:details.heroWidth,heroHeight:details.heroHeight}));
+    }
+  }
+} finally {
+  socket?.close();chrome.kill('SIGTERM');await wait(500);
+  if(chrome.exitCode===null)chrome.kill('SIGKILL');
+  await rm(profile,{recursive:true,force:true,maxRetries:2}).catch(()=>{});
+}
