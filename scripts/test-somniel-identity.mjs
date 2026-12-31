@@ -51,3 +51,22 @@ test('fresh owner-return proof rotates the original app session exactly once and
  assert.deepEqual(both,['fixture-access-2','fixture-access-2']);assert.equal(refreshes,1);assert.equal(exchanges,1);
  assert.equal(await id.authenticatedToken(),'fixture-access-2');
 });
+
+test('providers never fail closed: blocked settings+policy still enable Google+Telegram only',async()=>{
+ const blocked=async()=>{throw TypeError('Load failed');};
+ const p=await new SomnielIdentity(blocked).providers();
+ assert.equal(p.google,true);assert.equal(p['custom:telegram'],true);
+ assert.equal(Object.values(p).filter(Boolean).length,2);
+});
+test('providers respect explicit policy disable and loaded settings',async()=>{
+ const policyOnly=async url=>String(url).includes('provider-availability')
+  ?{ok:true,url:String(url),text:async()=>JSON.stringify({schemaVersion:1,disabled:['google'],enabledCustom:['custom:telegram']})}
+  :(()=>{throw TypeError('blocked');})();
+ let p=await new SomnielIdentity(policyOnly).providers();
+ assert.equal(p.google,false);assert.equal(p['custom:telegram'],true);
+ const settingsOnly=async url=>String(url).includes('/settings')
+  ?{ok:true,url:String(url),json:async()=>({external:{google:false,apple:true}})}
+  :(()=>{throw TypeError('blocked');})();
+ p=await new SomnielIdentity(settingsOnly).providers();
+ assert.equal(p.google,false);assert.equal(p.apple,true);assert.equal(p['custom:telegram'],true);
+});

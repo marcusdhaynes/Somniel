@@ -1,8 +1,8 @@
 // Sign in with Somniel — OAuth 2.1 consent page.
 // Supabase Auth redirects here with ?authorization_id=... when a website
 // asks to sign a user in with their Somniel account.
-import { SomnielIdentity, oauthURL, PROJECT, PUBLIC_KEY, SHARED_SESSION_KEY, SHARED_EPOCH_KEY, LOGOUT_TOMBSTONE_KEY, KEEP_SIGNED_IN_KEY, clearSharedIdentity, clearStaleSharedIdentity, logoutTombstoneTs } from '../v1/identity.mjs?v=20261230-refresh2';
-import { mountSomnielLogin, applyProviderAvailability, refreshLoggedInIndicator, hideLoggedInIndicator } from '../v1/panel.mjs?v=20261231-remember1';
+import { SomnielIdentity, oauthURL, PROJECT, PUBLIC_KEY, SHARED_SESSION_KEY, SHARED_EPOCH_KEY, LOGOUT_TOMBSTONE_KEY, KEEP_SIGNED_IN_KEY, clearSharedIdentity, clearStaleSharedIdentity, logoutTombstoneTs, FALLBACK_PROVIDERS } from '../v1/identity.mjs?v=20261231-ipad1';
+import { mountSomnielLogin, applyProviderAvailability, refreshLoggedInIndicator, hideLoggedInIndicator } from '../v1/panel.mjs?v=20261231-ipad1';
 
 const $ = id => document.getElementById(id);
 const authorizationId = new URLSearchParams(location.search).get('authorization_id');
@@ -36,7 +36,7 @@ async function authFetch(path, { method = 'GET' } = {}) {
 }
 
 async function pkceChallenge() {
-  const encode = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  const encode = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const verifier = encode(crypto.getRandomValues(new Uint8Array(32)));
   sessionStorage.setItem('somniel.authorize.pending.v1', verifier);
   return encode(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
@@ -97,7 +97,7 @@ function showLogin() {
     }
   };
   keepBox?.addEventListener('change', applyConsent);
-  account.providers().then(p => applyProviderAvailability(root, p)).catch(() => {});
+  applyProviderAvailability(root, FALLBACK_PROVIDERS); account.providers().then(p => applyProviderAvailability(root, p)).catch(() => {});
   const here = () => location.origin + location.pathname + location.search;
   $('authForm').onsubmit = async e => {
     e.preventDefault();

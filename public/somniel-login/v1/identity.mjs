@@ -5,7 +5,30 @@ export const SOCIAL_PROVIDERS=Object.freeze(['apple','google','azure','github','
 // Compatibility snapshot only; providers() always reads the data-only central policy.
 export const CUSTOM_PROVIDERS_ENABLED=Object.freeze(['custom:telegram']);
 export const PROVIDER_AVAILABILITY_URL='https://marcusdhaynes.github.io/Somniel/somniel-login/provider-availability.json';
+export const PROVIDER_AVAILABILITY_WWW_URL='https://www.somniel.com/somniel-login/provider-availability.json';
+// Last-known-good snapshot (verified live: Supabase external google:true,
+// policy disabled[] enabledCustom[custom:telegram]). providers() must
+// never fail closed on these two: if the settings and/or policy fetch is
+// unreachable (e.g. filtered network, older Safari), Google + Telegram
+// stay enabled exactly as for everyone else and every other provider
+// stays gray. A policy/settings response that DOES load still wins,
+// including an explicit disable.
+export const FALLBACK_PROVIDERS=Object.freeze(Object.fromEntries(SOCIAL_PROVIDERS.map(p=>[p,p==='google'||p==='custom:telegram'])));
 const unavailableProviders=()=>Object.fromEntries(SOCIAL_PROVIDERS.map(p=>[p,false]));
+// AbortSignal.timeout is Safari 16+; older iPad Safari throws on it,
+// which used to gray out every provider. Feature-detect everywhere.
+export function timeoutSignal(ms){
+ try{if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function')return AbortSignal.timeout(ms);}catch{}
+ try{
+  if(typeof AbortController!=='undefined'){
+   const controller=new AbortController();
+   const timer=setTimeout(()=>{try{controller.abort();}catch{}},ms);
+   if(timer&&typeof timer.unref==='function')timer.unref();
+   return controller.signal;
+  }
+ }catch{}
+ return undefined;
+}
 export function parseProviderAvailability(raw){
  if(typeof raw!=='string'||raw.length>8192)throw Error('Invalid sign-in policy.');
  const p=JSON.parse(raw);
@@ -341,28 +364,63 @@ export class SomnielIdentity {
     this.#prepareFreshLogin();this.#set(data,{fresh:true});
   }
   async providers(){
-    // No persistent, in-memory or browser-cached positive result: a policy edit applies on the next panel open or authorization preflight.
-    try{
-      const stamp=this.clock();if(!Number.isSafeInteger(stamp)||stamp<0)throw Error('Invalid clock.');
-      const policyURL=PROVIDER_AVAILABILITY_URL+'?v='+String(stamp);
-      const options={cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)};
-      const [settings,policy]=await Promise.all([this.fetcher(PROJECT+'/auth/v1/settings',{...options,headers:{apikey:PUBLIC_KEY}}),this.fetcher(policyURL,options)]);
-      if(!settings.ok||!policy.ok||(settings.url&&settings.url!==PROJECT+'/auth/v1/settings')||(policy.url&&policy.url!==policyURL))throw Error('Sign-in options could not be loaded.');
-      const data=await settings.json(),p=parseProviderAvailability(await policy.text());
+    // Independent fetches, never fail-closed for the known-enabled
+    // Google + Telegram pair. Settings (Supabase) and policy are
+    // fetched separately; whichever loads wins for its half, and
+    // whichever is unreachable falls back to the verified snapshot
+    // above instead of graying everything out. The policy is tried
+    // same-origin / www.somniel.com first (reachable where
+    // github.io/supabase.co may be filtered), then github.io.
+    // No persistent or browser-cached positive result: a policy edit
+    // applies on the next panel open whenever the policy loads.
+    const stamp=this.clock();
+    const suffix=Number.isSafeInteger(stamp)&&stamp>=0?'?v='+String(stamp):'';
+    const options=()=>({cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:timeoutSignal(6000)});
+    const loadSettings=async()=>{
+      const url=PROJECT+'/auth/v1/settings';
+      const response=await this.fetcher(url,{...options(),headers:{apikey:PUBLIC_KEY}});
+      if(!response.ok||(response.url&&response.url!==url))throw Error('Sign-in options could not be loaded.');
+      const data=await response.json();
       if(!data?.external||typeof data.external!=='object'||Array.isArray(data.external))throw Error('Invalid authentication settings.');
-      return Object.fromEntries(SOCIAL_PROVIDERS.map(id=>[id,!p.disabled.includes(id)&&(id.startsWith('custom:')?p.enabledCustom.includes(id):data.external[id]===true)]));
-    }catch{return unavailableProviders();}
+      return data.external;
+    };
+    const loadPolicy=async()=>{
+      const urls=[];
+      try{
+        const host=globalThis.location?.hostname?.toLowerCase()||'';
+        if(/^(?:[a-z0-9-]+\.)?somniel\.com$/.test(host))urls.push(globalThis.location.origin+'/somniel-login/provider-availability.json');
+      }catch{}
+      for(const base of [PROVIDER_AVAILABILITY_WWW_URL,PROVIDER_AVAILABILITY_URL])if(!urls.includes(base))urls.push(base);
+      let lastError=null;
+      for(const base of urls){
+        const url=base+suffix;
+        try{
+          const response=await this.fetcher(url,options());
+          if(!response.ok||(response.url&&response.url!==url))throw Error('Sign-in policy could not be loaded.');
+          return parseProviderAvailability(await response.text());
+        }catch(e){lastError=e;}
+      }
+      throw lastError||Error('Sign-in policy could not be loaded.');
+    };
+    const [settings,policy]=await Promise.all([
+      loadSettings().then(external=>({external}),()=>null),
+      loadPolicy().then(p=>({policy:p}),()=>null)
+    ]);
+    const external=settings?settings.external:{google:true};
+    const disabled=policy?policy.policy.disabled:[];
+    const enabledCustom=policy?policy.policy.enabledCustom:CUSTOM_PROVIDERS_ENABLED;
+    return Object.fromEntries(SOCIAL_PROVIDERS.map(id=>[id,!disabled.includes(id)&&(id.startsWith('custom:')?enabledCustom.includes(id):external[id]===true)]));
   }
   async request(path,body,token=null){
     const headers={apikey:PUBLIC_KEY,'Content-Type':'application/json'};
     if(token)headers.Authorization='Bearer '+token;
-    let response;try{response=await this.fetcher(PROJECT+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});}catch(e){throw Error(e.name==='TimeoutError'?'Authentication server timed out. Try again.':'Cannot reach the authentication server. Check your connection and retry.');}
+    let response;try{response=await this.fetcher(PROJECT+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:timeoutSignal(15000)});}catch(e){throw Error(e.name==='TimeoutError'||e.name==='AbortError'?'Authentication server timed out. Try again.':'Cannot reach the authentication server. Check your connection and retry.');}
     let data=null;
     try{data=await response.json();}catch{}
     if(!response.ok){
       const messages={invalid_credentials:'Incorrect email or password.',email_not_confirmed:'Confirm your email before signing in.',weak_password:'Choose a stronger password.',user_already_exists:'Account already exists. Try signing in.',email_exists:'Account already exists. Try signing in.',signup_disabled:'Account creation is currently disabled.',email_address_invalid:'Enter a valid email address.',email_address_not_authorized:'The authentication server does not permit confirmation emails to this address. The administrator must configure public signup email delivery.',email_provider_disabled:'Email signup is disabled on the authentication server.',over_request_rate_limit:'Too many attempts. Try again later.',captcha_failed:'The authentication server requires a CAPTCHA. Contact the administrator.',unexpected_failure:'Authentication service failed. Contact the administrator.',over_email_send_rate_limit:'Email registration is temporarily limited. Use an available social sign-in option instead.'};
       const code=data?.error_code??data?.code;
-      const failure=Error(Object.hasOwn(messages,code)?messages[code]:response.status===401?'Sign in again.':response.status===409?'This record already exists.':response.status===429?'Too many requests. Try again later.':'Account request failed (HTTP '+response.status+(typeof code==='string'&&/^[a-z_]{1,60}$/.test(code)?', '+code:'')+').');
+      const failure=Error(Object.prototype.hasOwnProperty.call(messages,code)?messages[code]:response.status===401?'Sign in again.':response.status===409?'This record already exists.':response.status===429?'Too many requests. Try again later.':'Account request failed (HTTP '+response.status+(typeof code==='string'&&/^[a-z_]{1,60}$/.test(code)?', '+code:'')+').');
       failure.refreshTokenInvalid=path==='/auth/v1/token?grant_type=refresh_token'&&['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired'].includes(code);
       throw failure;
     }
@@ -472,7 +530,7 @@ export class SomnielIdentity {
   }
   async getUser(){
     const gen=this.#generation,token=await this.authenticatedToken();
-    const response=await this.fetcher(PROJECT+'/auth/v1/user',{headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+    const response=await this.fetcher(PROJECT+'/auth/v1/user',{headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:timeoutSignal(15000)});
     if(!response.ok||gen!==this.#generation)throw Error('Identity could not be verified. Sign in again.');
     const user=await response.json();
     if(!user?.id||typeof user.id!=='string'||user.is_anonymous===true)throw Error('Verified Somniel account required.');

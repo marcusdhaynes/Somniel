@@ -1,6 +1,6 @@
-import {mountSomnielLogin,applyProviderAvailability,refreshLoggedInIndicator,hideLoggedInIndicator} from '../v1/panel.mjs?v=20261231-remember1';
-import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY,SHARED_SESSION_TS_KEY,SHARED_EPOCH_KEY,LOGOUT_TOMBSTONE_KEY,KEEP_SIGNED_IN_KEY,writeSharedSessionCookies,clearSharedIdentity,clearStaleSharedIdentity,sharedEpochTs,logoutTombstoneTs,writeUsernameCache,bridgeLogoutURL} from '../v1/identity.mjs?v=20261230-refresh2';
-import {mountAccountManager,readUsername,providerLabel} from '../v1/account-manager.mjs?v=20261212-connect5';
+import {mountSomnielLogin,applyProviderAvailability,refreshLoggedInIndicator,hideLoggedInIndicator} from '../v1/panel.mjs?v=20261231-ipad1';
+import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY,SHARED_SESSION_TS_KEY,SHARED_EPOCH_KEY,LOGOUT_TOMBSTONE_KEY,KEEP_SIGNED_IN_KEY,writeSharedSessionCookies,clearSharedIdentity,clearStaleSharedIdentity,sharedEpochTs,logoutTombstoneTs,writeUsernameCache,bridgeLogoutURL,FALLBACK_PROVIDERS,timeoutSignal} from '../v1/identity.mjs?v=20261231-ipad1';
+import {mountAccountManager,readUsername,providerLabel} from '../v1/account-manager.mjs?v=20261231-ipad1';
 import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
 import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=4-owner-profile';
 import {relaySeneternalOAuth} from './seneternal-oauth-relay.mjs?v=2-owner-profile';
@@ -56,7 +56,7 @@ function availability(){applyProviderAvailability(root,enabled,busy);for(const i
 function screen(next){mode=next;const signup=next==='signup',verify=next==='verify';$('authForm').hidden=verify;$('verificationPanel').hidden=!verify;for(const id of ['signupNameRow','signupEmailRow','signupPasswordRow','accountSignup'])$(id).hidden=!signup;$('accountLogin').hidden=signup;for(const id of ['confirmEmail','confirmPassword','signupName'])$(id).required=signup;$('accountPassword').autocomplete=signup?'new-password':'current-password';$('showLogin').setAttribute('aria-pressed',String(next==='login'));$('showSignup').setAttribute('aria-pressed',String(next!=='login'));$('authTitle').textContent=verify?'Verify your email':signup?'Create your Somniel account':'Welcome Back';$('authSubtitle').textContent=verify?'Confirm once to use your account across participating apps.':signup?'One account for all participating Somniel apps.':'Sign in with your Somniel account to continue.';$('accountPassword').value='';$('confirmPassword').value='';msg('');}
 async function run(fn){if(busy)return;busy=true;availability();try{await fn();}catch(e){msg(e.message||'Authentication failed.');if(!account.signedIn)refreshLoggedInIndicator(root).catch(()=>{});}finally{busy=false;availability();}}
 function pending(){try{const p=JSON.parse(localStorage.getItem(pendingKey));return p&&Date.now()-p.time<86400000?p:null;}catch{return null;}}
-async function challenge(linkUser=null,provider=null){const encode=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');const verifier=encode(crypto.getRandomValues(new Uint8Array(32)));localStorage.setItem(pendingKey,JSON.stringify({verifier,time:Date.now(),linkUser,provider}));return encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));}
+async function challenge(linkUser=null,provider=null){const encode=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const verifier=encode(crypto.getRandomValues(new Uint8Array(32)));localStorage.setItem(pendingKey,JSON.stringify({verifier,time:Date.now(),linkUser,provider}));return encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));}
 let manager=null;
 let pendingCombine=null;
 async function linkAccount(provider,userId){
@@ -65,7 +65,7 @@ async function linkAccount(provider,userId){
  sessionStorage.setItem('somniel.account.connect.v1',JSON.stringify({provider,time:Date.now()}));
  const challengeValue=await challenge(userId),url=new URL(PROJECT+'/auth/v1/user/identities/authorize');
  for(const [k,v] of Object.entries({provider,redirect_to:redirect(),code_challenge:challengeValue,code_challenge_method:'s256',skip_http_redirect:'true'}))url.searchParams.set(k,v);
- const response=await fetch(url,{headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+await account.authenticatedToken()},credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
+ const response=await fetch(url,{headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+await account.authenticatedToken()},credentials:'omit',cache:'no-store',signal:timeoutSignal(15000)});
  if(!response.ok)throw Error('Identity linking is unavailable. The authentication administrator may need to enable manual linking.');
  const data=await response.json(),target=new URL(data.url);if(target.protocol!=='https:')throw Error('Invalid linking redirect.');location.assign(target.href);
 }
@@ -95,7 +95,7 @@ async function finishAbsorb(){
   const keeperToken=await account.authenticatedToken();
   const duplicateSession=await account.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:a.duplicateRefresh});
   if(duplicateSession.user?.id===keeper.id)return 'That sign-in is already this account.';
-  const response=await fetch(PROJECT+'/functions/v1/somniel-merge-accounts',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+duplicateSession.access_token,'Content-Type':'application/json'},body:JSON.stringify({keeper_access_token:keeperToken}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
+  const response=await fetch(PROJECT+'/functions/v1/somniel-merge-accounts',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+duplicateSession.access_token,'Content-Type':'application/json'},body:JSON.stringify({keeper_access_token:keeperToken}),credentials:'omit',cache:'no-store',signal:timeoutSignal(30000)});
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data?.ok)throw Error('Connecting failed. Your accounts were not changed.');
   return 'Connected. All your sign-ins now open this account.';
@@ -121,7 +121,7 @@ async function finishMerge(){
  try{
   const duplicateToken=await account.authenticatedToken();
   const keeperSession=await account.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:m.keeperRefresh});
-  const response=await fetch(PROJECT+'/functions/v1/somniel-merge-accounts',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+duplicateToken,'Content-Type':'application/json'},body:JSON.stringify({keeper_access_token:keeperSession.access_token}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
+  const response=await fetch(PROJECT+'/functions/v1/somniel-merge-accounts',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+duplicateToken,'Content-Type':'application/json'},body:JSON.stringify({keeper_access_token:keeperSession.access_token}),credentials:'omit',cache:'no-store',signal:timeoutSignal(30000)});
   const data=await response.json().catch(()=>null);
   await account.restoreWith(keeperSession.refresh_token);
   if(!response.ok||!data?.ok)throw Error(data?.error==='same_account'?'That '+label+' sign-in is already this account — nothing to merge.':'Merge failed. Your accounts were not changed.');
@@ -194,6 +194,6 @@ const hashParams=new URLSearchParams(url.hash.replace(/^#/,''));const errParam=k
  if(p.linkUser&&(await account.getUser()).id!==p.linkUser){account.clear();throw Error('Linked sign-in returned a different account. Sign in again.');}mergeMsg=await finishAbsorb()||await finishMerge();
  if(ownerAdapter){if(ordinary&&!mergeMsg){const result=await ownerAdapter.afterPkce({provider:p.provider,verifier:p.verifier,verifiedSignIn:true});ownerMsg=ownerStatusMessage(result.kind);}else ownerAdapter.clear();}
  }else if(code||hasError){ownerAdapter?.clear();sessionStorage.removeItem(mergeKey);if(!pendingCombine)throw Error('Sign-in could not be completed. Please try again.');await account.restore();}}else{sessionStorage.removeItem(mergeKey);await account.restore().catch(()=>false);}if(account.signedIn)await signedIn();else await refreshLoggedInIndicator(root).catch(()=>{});if(mergeMsg)msg(mergeMsg);else if(ownerMsg)msg(ownerMsg);});
-account.providers().then(p=>{enabled=p;availability();if(account.signedIn)void signedIn().catch(e=>msg(e.message));}).catch(()=>{});
+enabled={...FALLBACK_PROVIDERS};availability();account.providers().then(p=>{enabled=p;availability();if(account.signedIn)void signedIn().catch(e=>msg(e.message));}).catch(()=>{});
 
 }

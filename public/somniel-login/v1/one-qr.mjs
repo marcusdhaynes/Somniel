@@ -31,7 +31,7 @@
 // ONE_QR_ENABLED is true everywhere: every Somniel Login panel shows the
 // single Stay Logged In checkbox and runs this flow when it is checked and
 // Telegram is chosen. Any failure falls back to Telegram OIDC.
-import {PROJECT,PUBLIC_KEY} from './identity.mjs?v=20261230-logout1';
+import {PROJECT,PUBLIC_KEY,timeoutSignal} from './identity.mjs?v=20261231-ipad1';
 
 export const ONE_QR_ENABLED=true;
 export const SHELLAGRAM_ORIGIN='https://shellagram.somniel.com';
@@ -55,7 +55,7 @@ export function shouldUseOneQr(provider,shellagramChecked){
 }
 export function newOneQrState(cryptoObj=globalThis.crypto){
   const bytes=cryptoObj.getRandomValues(new Uint8Array(32));
-  return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 // return_to must be one of our own login surfaces; Shellagram must apply
 // the same allowlist server-side before honouring it (open-redirect guard).
@@ -124,7 +124,7 @@ export async function exchangeAssertion(assertion,{state,fetcher=(...args)=>glob
       headers:{apikey:PUBLIC_KEY,'Content-Type':'application/json'},
       body:JSON.stringify({assertion,state}),
       cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
-      signal:AbortSignal.timeout(15000),
+      signal:timeoutSignal(15000),
     });
   }catch{throw Error('One-QR sign-in could not be verified.');}
   let data=null;try{data=await response.json();}catch{}
@@ -144,7 +144,7 @@ export async function exchangeAssertion(assertion,{state,fetcher=(...args)=>glob
           headers:{apikey:PUBLIC_KEY,'Content-Type':'application/json'},
           body:JSON.stringify({type:'email',token_hash:data.token_hash}),
           cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
-          signal:AbortSignal.timeout(15000),
+          signal:timeoutSignal(15000),
         });
       }catch{continue;}
       let vd=null;try{vd=await vr.json();}catch{}

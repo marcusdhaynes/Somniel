@@ -6,9 +6,11 @@ export const validUsername=value=>USERNAME_RULE.test(value)&&!RESERVED.has(value
 export const ACCOUNT_PORTAL='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
 export const PROVIDER_LABELS=Object.freeze({google:'Google',apple:'Apple',azure:'Microsoft',github:'GitHub',facebook:'Meta / Facebook',twitter:'X',linkedin_oidc:'LinkedIn',discord:'Discord',twitch:'Twitch',email:'Email','custom:telegram':'Telegram','custom:amazon':'Amazon','custom:tiktok':'TikTok','custom:reddit':'Reddit','custom:snapchat':'Snapchat','custom:line':'LINE'});
 export const providerLabel=id=>PROVIDER_LABELS[id]||String(id).replace(/^custom:/,'').replace(/^./,c=>c.toUpperCase());
+// AbortSignal.timeout is Safari 16+; older iPad Safari throws on it.
+const timeoutSignal=ms=>{try{if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function')return AbortSignal.timeout(ms);}catch{}try{if(typeof AbortController!=='undefined'){const c=new AbortController();setTimeout(()=>{try{c.abort();}catch{}},ms);return c.signal;}}catch{}return undefined;};
 const PROJECT='https://tbrqqjrzknhdnwcpkqro.supabase.co',PUBLIC_KEY='sb_publishable_BlALANbrrBPf_0IHiuL7HQ_55P6XiTS';
 export async function accountRest(identity,table,query='',method='GET',body,prefer='return=representation'){
- const token=await identity.authenticatedToken();const r=await fetch(PROJECT+'/rest/v1/'+table+(query?'?'+query:''),{method,headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json',Prefer:prefer},body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+ const token=await identity.authenticatedToken();const r=await fetch(PROJECT+'/rest/v1/'+table+(query?'?'+query:''),{method,headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json',Prefer:prefer},body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:timeoutSignal(12000)});
  if(!r.ok){if(r.status===409)throw Error('That username is already taken.');throw Error('Account service unavailable (HTTP '+r.status+').');}return r.status===204?[]:await r.json();
 }
 export async function readUsername(identity,userId){const rows=await accountRest(identity,'somniel_usernames','user_id=eq.'+encodeURIComponent(userId)+'&select=username');return rows[0]?.username||'';}
