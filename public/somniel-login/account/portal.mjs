@@ -6,7 +6,7 @@ import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=4-owner-profile
 import {relaySeneternalOAuth} from './seneternal-oauth-relay.mjs?v=2-owner-profile';
 import {relayMetabolicOAuth} from './metabolic-oauth-relay.mjs?v=1';
 import {relayMetabolicNativeOAuth} from './metabolic-native-oauth-relay.mjs?v=3-refresh';
-import {relayAppOAuth} from './app-oauth-relays.mjs?v=6-calliopen-live';
+import {relayAppOAuth} from './app-oauth-relays.mjs?v=7-deltos-mnemosyne';
 import {createDirectOwnerConsentAdapter} from '../v1/direct-owner-consent-client.mjs';
 import {qualifiedShellagramOwnerConsent} from '../v1/shellagram-owner-consent-config.mjs';
 if(!(await relayMetabolicNativeOAuth())&&!window.__metabolicReturning&&!relayMetabolicOAuth()&&!relaySeneternalOAuth()&&!relayMarmaladeOAuth()&&!relayIrisOAuth()&&!relayAppOAuth()){
