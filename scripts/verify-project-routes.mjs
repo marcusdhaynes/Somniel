@@ -50,10 +50,10 @@ assert.equal(projectPlatformStatus('Minternet').find(s=>s.id==='windows-x64').st
 const mw=projectDownloads('MeTABolic').find(e=>e.platformId==='windows-x64');
 assert.equal(mw.url,verifiedDesktopFallbacks[0].url);
 assert.equal(mw.signed,false);
-assert.equal(mw.url,'https://github.com/marcusdhaynes/MeTABolic/releases/download/windows-sur-v2-genuine-1000371-1000376-7448a3b/MeTABolic-windows-x64-unsigned-portable.exe');
-assert.equal(mw.sha256,'fa656b31bee20a264e2ba97eba89f6e0ce1f88b936cc2003a5311ba57120fa2b');
-assert.equal(mw.sizeBytes,44998656);
-assert.match(mw.platform,/unsigned.*authenticated content-only updates tested.*WebView2 required.*2 MiB unknown network limit.*native EXE self-updates unqualified/);
+assert.equal(mw.url,'https://github.com/marcusdhaynes/MeTABolic/releases/download/windows-sur-v2-current-1000402-2833612/MeTABolic-windows-x64-unsigned-portable.exe');
+assert.equal(mw.sha256,'fc8b36389ddbcbd262d66141486fdcfce2e3669ef00654f6c4ab25c3d09ca00c');
+assert.equal(mw.sizeBytes,45063168);
+assert.match(mw.platform,/unsigned.*authenticated content-only updates tested.*WebView2 required.*once replace existing EXE.*no metered or policy-size limit.*native EXE self-updates unqualified/);
 assert.ok(projectDownloads('MeTABolic').some(e=>e.url==='https://github.com/marcusdhaynes/MeTABolic/releases/download/windows-factory-v1.0.0-20b0f13/MeTABolic-windows-x64-unsigned-portable.exe'),'previous Windows factory remains in all platforms');
 assert.equal(projectPlatformIcons('MeTABolic','https://marcusdhaynes.github.io/MeTABolic/','MeTABolic').find(i=>i.id==='windows').url,mw.url);
 assert.equal(projectPlatformStatus('MeTABolic').find(s=>s.id==='windows-x64').status,'verified-desktop-unsigned');
