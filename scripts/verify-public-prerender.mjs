@@ -31,7 +31,7 @@ for (const [route,title] of [
     for (const ref of trust.references) assert.ok(html.includes('href="' + ref.href + '"'), 'Missing official legal source: ' + ref.title);
     assert.ok(html.includes('Draft · Unsigned · Unfunded') && html.includes('has not transferred any interest'), 'Missing prominent draft disclosure');
     assert.ok(html.includes('<title>The Trust | Somniel</title>'));
-    assert.ok(html.includes('href="' + (mode === 'pages' ? '/Somniel/' : '/') + 'founders/">Explore Somniel leadership</a>'));
+    assert.ok(html.includes('href="' + (mode === 'pages' ? '/Somniel/' : '/') + 'founders/">Explore Somniel Leadership</a>'));
   }
   if (route === 'founders') {
     assert.ok(html.includes('Somniel Synchreaua — Founder'));
