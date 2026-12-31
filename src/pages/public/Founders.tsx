@@ -65,14 +65,18 @@ const Founders: React.FC = () => {
                 <div className="flex-1 min-w-0 flex flex-col">
                   <div className="mb-0.5">
                     <h3 title={founder.name} className="line-clamp-2 break-words text-sm sm:text-base font-serif font-bold text-fg tracking-tight group-hover:text-accent transition-colors italic leading-tight">{founder.name}</h3>
-                    <p className="text-accent font-bold uppercase text-[8px] tracking-[0.2em] mt-0.5 opacity-80">{founder.role}</p>
+                    <p className="text-accent font-bold uppercase text-[8px] tracking-[0.2em] mt-0.5 opacity-80">
+                      {founder.role === 'Chief Executive Officer (Independent Contractor)' ? (
+                        <><span className="block text-[9px] tracking-[0.13em]">Chief Executive Officer</span><span className="block text-[9px] text-muted normal-case tracking-normal font-medium mt-0.5"> (Independent Contractor)</span></>
+                      ) : founder.role}
+                    </p>
                   </div>
                   
                   <p className="text-muted text-[10px] leading-4 mb-0.5 font-light opacity-60 group-hover:opacity-100 transition-opacity duration-500 line-clamp-2">
                     {founder.bio}
                   </p>
                   
-                  {founder.name !== 'Amal N. M. Esmail' && <div className="mt-0 flex justify-end space-x-2.5">
+                  {founder.name !== 'Amal Esmail' && <div className="mt-0 flex justify-end space-x-2.5">
                     <a href="#" className="text-muted hover:text-accent transition-all transform hover:scale-110"><Linkedin className="w-4 h-4" /></a>
                     <a href="#" className="text-muted hover:text-accent transition-all transform hover:scale-110"><Twitter className="w-4 h-4" /></a>
                     <a href="#" className="text-muted hover:text-accent transition-all transform hover:scale-110"><Mail className="w-4 h-4" /></a>
