@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+import { PUBLIC_DEFAULTS, withPublishedLeadership } from '../src/data/publicFallback.mjs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 const mode = process.argv[2];
@@ -14,5 +16,35 @@ for (const [route,title] of [
     !html.includes(prefix) || !html.includes('id="root"')) {
     throw new Error('Broken pre-rendered page '+file);
   }
+  if (route === 'founders') {
+    assert.ok(html.includes('Somniel Synchreaua — Founder'));
+    assert.ok(html.includes('Amal N. M. Esmail — C.E.O. [U.C.]'));
+    assert.ok(!html.includes('Marcus Oniel'));
+  }
 }
 console.log('PASS '+mode+': six public routes have initial HTML, JS assets and a React mount.');
+
+const namesAndRoles = roster => roster.map(({name, role}) => [name, role]);
+const expected = [['Somniel Synchreaua', 'Founder'], ['Amal N. M. Esmail', 'C.E.O. [U.C.]']];
+assert.deepEqual(namesAndRoles(PUBLIC_DEFAULTS.founders), expected);
+assert.equal(PUBLIC_DEFAULTS.founders[1].photo, '');
+assert.equal(PUBLIC_DEFAULTS.founders[1].bio, '');
+const custom = {id:'other', name:'Other custom leader', role:'Advisor', photo:'custom-photo', bio:'custom bio'};
+for (const name of ['Marcus Oniel', "Marcus O'Neil", 'Marcus O’Neil', 'Marcus D. Haynes']) {
+  const legacy = {id:'1', name, role:'CEO & Founder', bio:'saved bio', photo:'saved photo'};
+  const saved = [legacy, custom];
+  const updated = withPublishedLeadership(saved);
+  assert.deepEqual(namesAndRoles(updated), [expected[0], [custom.name,custom.role], expected[1]]);
+  assert.equal(updated[0].bio, 'saved bio');
+  assert.equal(updated[0].photo, 'saved photo');
+  assert.equal(updated[1], custom);
+  assert.deepEqual(withPublishedLeadership(updated), updated);
+  assert.equal(saved[0].name, name);
+}
+const savedCEO={id:'existing-ceo',name:'Amal N. M. Esmail',role:'Other',bio:'custom CEO bio',photo:'custom CEO photo'};
+const existing=withPublishedLeadership([{...PUBLIC_DEFAULTS.founders[0]},savedCEO]);
+assert.deepEqual(namesAndRoles(existing),expected);
+assert.equal(existing[1].bio,'custom CEO bio');
+assert.equal(existing[1].photo,'custom CEO photo');
+assert.deepEqual(namesAndRoles(withPublishedLeadership([...PUBLIC_DEFAULTS.founders,savedCEO])),expected);
+console.log('PASS leadership: exact role/name, saved legacy hydration, no duplicates, custom entries retained, no input mutation.');
