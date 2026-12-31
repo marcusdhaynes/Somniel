@@ -272,3 +272,17 @@
   .trust-commercial-names { gap:4px; }
   .trust-commercial-names>svg { width:18px; }
 }
+
+
+/* Share the first four rows across the distinct ownership branches. Their
+   natural content sets the common row height; the later trust-only rows
+   remain exclusive to the left branch, with no implied control link. */
+@media (min-width:871px) {
+  @supports (grid-template-rows:subgrid) {
+    .trust-ownership-branches { grid-template-rows:repeat(7,auto); row-gap:0; column-gap:14px; }
+    .trust-ownership-branches > .trust-branch { display:grid; grid-column:1; grid-row:1 / span 7; grid-template-rows:subgrid; align-items:stretch; row-gap:0; }
+    .trust-ownership-branches > .trust-branch-independent { grid-column:2; }
+    .trust-branch > .trust-diagram-central { width:100%; max-width:none; margin-inline:0; align-self:stretch; }
+    .trust-branch > .trust-diagram-connector { justify-content:flex-start; }
+  }
+}
