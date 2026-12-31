@@ -327,3 +327,34 @@
   .trust-chart-role-grid { grid-template-columns:1fr; }
   .trust-chart-legend { display:none; }
 }
+
+
+/* Cashflow is separate from the equity hierarchy, with aligned intrinsic
+   receipt/expense/distribution levels and a distinct dashed license path. */
+.trust-cashflow-section { padding-top:26px; }
+.trust-cashflow-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:stretch; }
+.trust-cashflow-card { text-align:center; }
+.trust-cashflow-card .trust-role-icon { margin-inline:auto; }
+.trust-cashflow-legend i.cash-receipt-line { border-color:var(--muted); }
+.cash-receipt-connectors { padding:8px 0; }
+.cash-receipt-connectors>span { display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; font-size:10px; font-weight:650; color:var(--muted); }
+.cash-llc-card { border-color:#a9865280; }
+.trust-cash-license { margin-top:13px; padding:12px 15px; display:flex; align-items:center; justify-content:center; gap:12px; border:1px dashed var(--diagram-accent); border-radius:12px; background:var(--surface); }
+.trust-cash-license>div { min-width:0; }
+.trust-cash-license h3 { color:var(--fg); font-weight:650; font-size:15px; margin-bottom:4px; }
+.trust-cash-license p { color:var(--muted); font-size:12px; line-height:1.65; max-width:75ch; }
+.cash-license-arrow { font-size:26px; line-height:1; color:var(--diagram-accent); flex:none; }
+.cash-profit-card { background:var(--bg); }
+.trust-cash-edges { position:relative; height:105px; color:var(--diagram-accent); }
+.trust-cash-edges svg { display:block; width:100%; height:100%; }
+.trust-cash-edges svg>path { stroke:currentColor; stroke-width:2; vector-effect:non-scaling-stroke; fill:none; marker-end:url(#trust-cash-arrow); }
+.trust-cash-trust-admin { width:calc(50% - 7px); }
+.trust-cash-trust-admin .trust-chart-role-grid { grid-template-columns:1fr; }
+@media (max-width:760px) {
+  .trust-cashflow-pair { grid-template-columns:1fr; gap:8px; margin-top:10px; }
+  .trust-cashflow-pair.cash-receipt-connectors,.trust-cash-edges { display:none; }
+  .trust-cash-trust-admin { width:100%; }
+  .trust-cashflow-legend { display:flex; }
+  .trust-cash-license { align-items:flex-start; }
+  .cash-license-arrow { font-size:21px; }
+}
