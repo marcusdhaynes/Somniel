@@ -50,9 +50,9 @@ assert.equal(projectPlatformStatus('Minternet').find(s=>s.id==='android').status
 const minternetWin=projectDownloads('Minternet').find(e=>e.platformId==='windows-x64');
 assert.equal(minternetWin.channel,'desktop-native');
 assert.equal(minternetWin.signed,false);
-assert.equal(minternetWin.url,'https://github.com/marcusdhaynes/Minternet/releases/download/v0.3.1-build.1584-g4a4d4ef7/Minternet-Windows-Portable-v0.3.1-build.1584-g4a4d4ef7.exe');
-assert.equal(minternetWin.sha256,'77b4978fe7e2444566dcdfcd15069eb1c56f86c8dcc91b8af40c0481626e6ba0');
-assert.equal(minternetWin.sizeBytes,34068480);
+assert.equal(minternetWin.url,'https://github.com/marcusdhaynes/Minternet/releases/download/v0.3.1-build.1585-g630444f9/Minternet-Windows-Portable-v0.3.1-build.1585-g630444f9.exe');
+assert.equal(minternetWin.sha256,'1b3aeef23881923d90c0992d97e48cb2015e50425e79e5600ddd84400d7f3c52');
+assert.equal(minternetWin.sizeBytes,34026496);
 assert.match(minternetWin.platform,/unsigned.*tested native browser.*native updater/);
 assert.doesNotMatch(minternetWin.platform,/SUR container/);
 assert.equal(projectPlatformStatus('Minternet').find(s=>s.id==='windows-x64').status,'verified-desktop-unsigned');
