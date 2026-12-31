@@ -18,14 +18,15 @@ for (const {name,base} of hosts) {
     try {
       const response=await fetch(new URL('trust/',base),{cache:'no-store',signal:AbortSignal.timeout(15000)});
       status=response.status;html=await response.text();
-      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended LLC Membership Interest'))break;
+      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended LLC Membership Interest')&&html.includes('Somniel Vanguard LLC')&&html.includes('Independent Contracting Branch'))break;
     }catch{}
     await wait(4000);
   }
   assert.equal(status,200,name+' HTTP status');
   assert.ok(html.includes('background:#161b26;border:1px solid #8e7e5a')&&!html.includes('background:#18302a'),name+' static charcoal hero');
   assert.ok(html.includes('<title>The Trust | Somniel</title>') && html.includes(expected) && html.includes('What is a dynasty trust?') && html.includes('Draft · Unsigned · Unfunded') && html.includes('has not transferred any interest') && html.includes('id="somniel-static-shell"'),name+' first paint content');
-  console.log('PASS', name, 'direct HTTP 200 + exact no-JavaScript overview');
+  assert.ok(html.includes('Somniel Vanguard LLC')&&html.includes('Proposed 100% Direct Ownership')&&html.includes('Commercial IP Licensing · Not Ownership')&&html.includes('Official Procurement References'),name+' static Vanguard structure');
+  console.log('PASS', name, 'direct HTTP 200 + exact no-JavaScript overview and Vanguard structure');
 }
 
 const browser=[process.env.CHROME_BIN,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium'].find(p=>p&&existsSync(p));
@@ -91,15 +92,26 @@ try {
       const heroPalette = await evaluate("getComputedStyle(document.querySelector('.trust-hero')).backgroundImage");
       assert.ok(heroPalette.includes('rgb(51, 57, 67)')&&heroPalette.includes('rgb(11, 14, 20)')&&!heroPalette.includes('rgb(52, 71, 60)'),heroPalette);
       assert.equal(await evaluate("document.querySelector('.trust-emblem [stop-color=\"#b6bc91\"]')===null"),true);
-      const labels=["Stewardship across Generations","Built for Generations.","Intended LLC Membership Interest","Three Defining Features","Legal Form","Time Horizon","Tax Classification","From Proposal to Operation","Draft Prepared","Current Stage","Review & Execute","Not Completed","Fund & Transfer","Proposed Ownership & Governance","Grantor / Settlor","Establishes and Proposes Funding","Fiduciary Administration","Proposed Membership Interest","Company Management","LLC Operations","Beneficial Interests","Conditional Execution and Funding","How Distributions Are Intended to Flow","LLC Distributable Income","Lawful LLC Distribution","Trust Administration","Proposed Beneficiary Provisions","Additional Beneficiaries","Governance, Continuity & Accountability","Trustee Oversight","Protector Powers","Management Succession","Conflicts & Records","Professional Review before Implementation","Wyoming Law and Administration","Retained Rights and Tax","Transfer and Creditor Obligations","Separate Work Authorization","Official Legal References","Property · W.S. 34-1-139 (Conditional Duration)","Grantor and Irrevocable Trust Classifications","Current Status","Proposed, Not Current","The Long View","The Proposed Trust Type","Conditional Ownership and Beneficial Rights","Separate from Trust Authority","05 / Before Implementation","Explore Somniel Leadership","Draft · Unsigned · Unfunded","What is a dynasty trust?"];
+      const labels=["Stewardship across Generations","Built for Generations.","Intended LLC Membership Interest","Three Defining Features","Legal Form","Time Horizon","Tax Classification","From Proposal to Operation","Draft Prepared","Current Stage","Review & Execute","Not Completed","Fund & Transfer","Proposed Ownership & Governance","Grantor / Settlor","Establishes and Proposes Funding","Fiduciary Administration","Proposed Membership Interest","Company Management","LLC Operations","Beneficial Interests","Conditional Execution and Funding","How Distributions Are Intended to Flow","LLC Distributable Income","Lawful LLC Distribution","Trust Administration","Proposed Beneficiary Provisions","Additional Beneficiaries","Governance, Continuity & Accountability","Trustee Oversight","Protector Powers","Management Succession","Conflicts & Records","Professional Review before Implementation","Wyoming Law and Administration","Retained Rights and Tax","Transfer and Creditor Obligations","Separate Work Authorization","Official Legal References","Property · W.S. 34-1-139 (Conditional Duration)","Grantor and Irrevocable Trust Classifications","Current Status","Proposed, Not Current","The Long View","The Proposed Trust Type","Conditional Ownership and Beneficial Rights","Separate from Trust Authority","07 / Before Implementation","Explore Somniel Leadership","Draft · Unsigned · Unfunded","What is a dynasty trust?"];
       const visible=await evaluate("document.querySelector('[data-testid=trust-page]').innerText");
       for(const label of labels) assert.ok(visible.includes(label),name+' '+width+' missing Title Case label: '+label);
       assert.equal(await evaluate("[...document.querySelectorAll('.trust-eyebrow,.trust-section-label,.trust-hero-status,.trust-card-tag,.trust-status-meta,.trust-diagram-connector>span,.trust-art>span')].every(el=>getComputedStyle(el).textTransform==='none')"),true);
+      const vanguard=await evaluate(`(()=>{
+        const branches=[...document.querySelectorAll('.trust-ownership-branches > .trust-branch')];
+        const bridge=document.querySelector('.trust-commercial-bridge');
+        return { count:branches.length, nodes:branches.map(b=>b.querySelectorAll('.trust-diagram-node').length), left:branches[0]?.getBoundingClientRect().left,right:branches[1]?.getBoundingClientRect().left,topLeft:branches[0]?.getBoundingClientRect().top,topRight:branches[1]?.getBoundingClientRect().top, independent:branches[1]?.textContent, bridgeText:bridge?.textContent, bridgeStyle:bridge&&getComputedStyle(bridge).borderTopStyle, roles:document.querySelectorAll('.trust-business-card').length,capabilities:document.querySelectorAll('.trust-capabilities li').length, flow:document.querySelectorAll('.trust-contract-flow .trust-flow-step').length, readiness:document.querySelectorAll('.trust-readiness .trust-timeline-step').length,safeguards:document.querySelectorAll('.trust-compliance li').length,refs:document.querySelectorAll('.trust-procurement-references a[href^=https]').length,compliance:document.querySelector('.trust-procurement')?.textContent};
+      })()`);
+      assert.deepEqual([vanguard.count,vanguard.roles,vanguard.capabilities,vanguard.flow,vanguard.readiness,vanguard.safeguards,vanguard.refs],[2,2,4,3,3,4,7]);
+      assert.deepEqual(vanguard.nodes,[5,2]);
+      assert.ok(vanguard.independent.includes('Proposed 100% Direct Ownership')&&vanguard.independent.includes('not proposed as a subsidiary')&&vanguard.independent.includes('Proposed · Not Certified'));
+      assert.ok(vanguard.bridgeText.includes('Commercial IP Licensing · Not Ownership')&&vanguard.bridgeStyle==='dashed');
+      assert.ok(vanguard.compliance.includes('SBA affiliation')&&vanguard.compliance.includes('FAR 52.219-14'));
+      assert.ok(width>=1200?vanguard.right>vanguard.left&&Math.abs(vanguard.topLeft-vanguard.topRight)<2:vanguard.topRight>vanguard.topLeft);
       assert.equal(details.title,'The Trust | Somniel');
       assert.equal(details.heading,'The Trust');
       assert.equal(details.pillars,3);
       assert.ok(details.status.includes('Draft · Unsigned · Unfunded') && details.confirmedDraft && details.ownership.includes('Only after valid execution'));
-      assert.deepEqual([details.timeline,details.roles,details.flow,details.recipients,details.reviews,details.refs],[3,5,3,2,4,3]);
+      assert.deepEqual([details.timeline,details.roles,details.flow,details.recipients,details.reviews,details.refs],[6,7,6,2,8,10]);
       assert.ok(details.text.includes(expected)&&details.text.includes('What is a dynasty trust?')&&details.text.includes('applicable law'));
       assert.equal(details.viewport,width);
       assert.ok(details.documentWidth<=width+1,JSON.stringify(details));
@@ -131,7 +143,7 @@ try {
       assert.equal(await evaluate("document.querySelector('#root footer a[href$=\\\"/trust\\\"]')!==null"),true);
       await evaluate("document.querySelector('#root footer a[href$=\\\"/trust\\\"]').click()");
       await until("document.querySelector('#root [data-testid=trust-page]')!==null",name+' '+width+' footer return');
-      console.log('PASS',name,width,'actual Chrome; Title Case labels, unchanged sentence-case question, charcoal hero, gold emblem, neutral dark ownership card, draft and conditional ownership, diagram, flow, four accordions, legal refs, nav/footer, light/dark, no clipping',JSON.stringify({heroWidth:details.heroWidth,heroHeight:details.heroHeight}));
+      console.log('PASS',name,width,'actual Chrome; independent direct-ownership Vanguard branch, dashed license link, readiness and safeguards, Title Case labels, unchanged sentence-case question, charcoal hero, gold emblem, neutral dark ownership card, draft and conditional ownership, diagram, flow, four accordions, legal refs, nav/footer, light/dark, no clipping',JSON.stringify({heroWidth:details.heroWidth,heroHeight:details.heroHeight}));
     }
   }
 } finally {
