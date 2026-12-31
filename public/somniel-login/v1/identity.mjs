@@ -196,6 +196,37 @@ export function oauthURL(provider,redirectTo,challenge,{ownerConsent=false}={}){
  if(provider==='custom:telegram'&&ownerConsent===true)url.searchParams.set('scopes','openid profile');
  return url.href;
 }
+// Web Locks serialize token rotation across all windows on the same origin,
+// including independently imported versions of this module. A per-realm FIFO
+// keeps older engines usable; the compare-before-publish checks below also
+// protect against other origins (Web Locks are origin scoped) and old clients.
+const refreshQueues=globalThis[Symbol.for('somniel.identity.refreshQueues')]??=new Map();
+async function withRefreshLock(key,work){
+ const name='somniel.identity.refresh:'+key;
+ let entered=false;
+ try{if(globalThis.navigator?.locks?.request)return await navigator.locks.request(name,()=>{entered=true;return work();});}
+ catch(e){if(entered)throw e;}
+ const previous=refreshQueues.get(name)||Promise.resolve();
+ let release;
+ const next=new Promise(resolve=>{release=resolve;});
+ refreshQueues.set(name,next);
+ await previous;
+ try{return await work();}finally{release();if(refreshQueues.get(name)===next)refreshQueues.delete(name);}
+}
+function tokenSnapshot(storage,key){
+ let local={token:null,epoch:0,ts:0};
+ try{local={token:storage?.getItem(key)||null,epoch:storageTimestamp(storage,SHARED_EPOCH_KEY),ts:storageTimestamp(storage,SHARED_SESSION_TS_KEY)};}catch{}
+ if(key!==SHARED_SESSION_KEY)return {token:local.token,epoch:0,ts:0};
+ const cookie={token:cookieValue(key),epoch:maxCookieTimestamp(SHARED_EPOCH_KEY),ts:maxCookieTimestamp(SHARED_SESSION_TS_KEY)};
+ // A newer shared cookie must take precedence over a stale local mirror.
+ // Compare the actual token's timestamp, not unrelated combined metadata.
+ if(!local.token)return cookie;
+ if(!cookie.token)return local;
+ const localAge=local.epoch||local.ts,cookieAge=cookie.epoch||cookie.ts;
+ return cookieAge>localAge||(cookieAge===localAge&&cookie.ts>local.ts)?cookie:local;
+}
+const sameSnapshot=(a,b)=>a.token===b.token&&a.epoch===b.epoch&&a.ts===b.ts;
+const sameEpoch=(a,b)=>a.epoch>0&&a.epoch===b.epoch;
 export class SomnielIdentity {
   #token=null; #refresh=null; #expires=0; #generation=0; #refreshing=null; #epoch=null; #epochStored=false;
   constructor(fetcher=(...args)=>globalThis.fetch(...args),clock=Date.now,storage=null,{sessionKey='somniel.identity.v1',rpcNames=[]}={}){this.fetcher=fetcher;this.clock=clock;this.storage=storage;this.sessionKey=sessionKey;this.rpcNames=new Set(rpcNames);}
@@ -223,26 +254,67 @@ export class SomnielIdentity {
   useStorage(storage,sessionKey){try{const stored=this.storage?.getItem(this.sessionKey);if(!stored||!this.#refresh||stored===this.#refresh){this.storage?.removeItem(this.sessionKey);if(this.sessionKey===SHARED_SESSION_KEY)this.storage?.removeItem(SHARED_SESSION_TS_KEY);}}catch{}this.storage=storage;if(sessionKey)this.sessionKey=sessionKey;this.store();}
   async restore(){
    if(this.sessionKey===SHARED_SESSION_KEY&&clearStaleSharedIdentity())return false;
-   let refresh;try{refresh=this.storage?.getItem(this.sessionKey);}catch{}
-   if(!refresh&&this.sessionKey===SHARED_SESSION_KEY)refresh=cookieValue(SHARED_SESSION_KEY);
-   if(!refresh)return false;
-   return this.restoreWith(refresh);
+   const snapshot=tokenSnapshot(this.storage,this.sessionKey);
+   if(!snapshot.token)return false;
+   return this.#rotate(snapshot.token,snapshot,true);
   }
   async restoreWith(refresh){
-   const tombstone=logoutTombstoneTs();
-   if(tombstone&&this.sessionKey===SHARED_SESSION_KEY&&sharedSessionTombstoned({tombstone})){
-    clearStaleSharedIdentity();this.#clearInstance();throw Error('Signed out.');
-   }
-   if(tombstone&&this.#epoch&&this.#epoch<=tombstone){this.#clearInstance();throw Error('Signed out.');}
-   const storedEpoch=sharedEpochTs();
-   const epoch=storedEpoch||sharedSessionTs()||null;
+   const snapshot=tokenSnapshot(this.storage,this.sessionKey);
+   // Explicit account-combine restores may deliberately use a different
+   // token. Never substitute a token from a different account for those.
+   return this.#rotate(refresh,snapshot,snapshot.token===refresh);
+  }
+  async #rotate(refresh,initial,followCurrent){
    const gen=this.#generation;
-   try{
-    const data=await this.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh});
+   return withRefreshLock(this.sessionKey,async()=>{
     if(gen!==this.#generation)return false;
-    this.#set(data,{epoch,epochStored:!!storedEpoch});
-    return true;
-   }catch(e){if(gen===this.#generation)this.clear();throw e;}
+    const shared=this.sessionKey===SHARED_SESSION_KEY;
+    const startedTombstone=logoutTombstoneTs();
+    const existingEpoch=this.#epoch||sharedEpochTs()||sharedSessionTs()||null;
+    const existingEpochStored=this.#epochStored||!!sharedEpochTs();
+    let current=tokenSnapshot(this.storage,this.sessionKey);
+    // A fresh login in another tab is not a refresh of this instance.
+    // Refuse account switching and never overwrite the newer session.
+    if(shared&&((this.#epoch&&current.epoch&&this.#epoch!==current.epoch)||
+      (initial.token&&!sameEpoch(initial,current)&&!sameSnapshot(initial,current)))){
+      this.#clearInstance(false);throw Error('Session ended.');
+    }
+    if((startedTombstone&&this.#epoch&&this.#epoch<=startedTombstone)||
+      (shared&&current.token&&sharedSessionTombstoned({epoch:current.epoch,ts:current.ts,tombstone:startedTombstone}))){
+      this.#clearInstance(false);throw Error('Signed out.');
+    }
+    if(!shared&&this.#refresh&&current.token&&current.token!==this.#refresh){this.#clearInstance(false);throw Error('Session ended.');}
+    if(followCurrent&&current.token)refresh=current.token;
+    else if(followCurrent&&!current.token&&initial.token){this.#clearInstance(false);throw Error('Session ended.');}
+    // Cross-origin writers cannot share Web Locks. If another writer wins
+    // during the request, retry once using its latest token, only when the
+    // existing login epoch is unchanged. Never publish a stale response.
+    for(let attempt=0;attempt<2;attempt++){
+     const before=current;
+     let data,error;
+     try{data=await this.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh});}catch(e){error=e;}
+     if(gen!==this.#generation)return false;
+     if(logoutTombstoneTs()>startedTombstone){this.#clearInstance(false);throw Error('Signed out.');}
+     current=tokenSnapshot(this.storage,this.sessionKey);
+     if(!sameSnapshot(before,current)){
+      if(shared&&followCurrent&&current.token&&sameEpoch(before,current)&&attempt===0){refresh=current.token;continue;}
+      this.#clearInstance(false);throw Error('Session ended.');
+     }
+     if(error){
+      // Preserve newer mirrors and transient failures. Delete only an
+      // exact, unchanged invalid token, never a whole same-epoch family
+      // based on a failed restore belonging to another token.
+      if(before.token===refresh&&error.refreshTokenInvalid===true){
+       if(shared)clearSharedIdentity();else{try{this.storage?.removeItem(this.sessionKey);}catch{}}
+      }
+      this.#clearInstance(false);throw error;
+     }
+     const storedEpoch=shared?(current.epoch||sharedEpochTs()):existingEpoch;
+     this.#set(data,{epoch:storedEpoch||current.ts||sharedSessionTs()||null,epochStored:shared?!!storedEpoch:existingEpochStored});
+     return true;
+    }
+    this.#clearInstance(false);throw Error('Session ended.');
+   });
   }
   async exchangeCode(code,verifier){this.#prepareFreshLogin();const gen=this.#generation;const data=await this.request('/auth/v1/token?grant_type=pkce',{auth_code:code,code_verifier:verifier});if(gen!==this.#generation)throw Error('Sign-in cancelled.');this.#set(data,{fresh:true});}
   get signedIn(){if(!this.#token)return false;const tombstone=logoutTombstoneTs();return !(tombstone&&(!this.#epoch||this.#epoch<=tombstone));}
@@ -276,7 +348,9 @@ export class SomnielIdentity {
     if(!response.ok){
       const messages={invalid_credentials:'Incorrect email or password.',email_not_confirmed:'Confirm your email before signing in.',weak_password:'Choose a stronger password.',user_already_exists:'Account already exists. Try signing in.',email_exists:'Account already exists. Try signing in.',signup_disabled:'Account creation is currently disabled.',email_address_invalid:'Enter a valid email address.',email_address_not_authorized:'The authentication server does not permit confirmation emails to this address. The administrator must configure public signup email delivery.',email_provider_disabled:'Email signup is disabled on the authentication server.',over_request_rate_limit:'Too many attempts. Try again later.',captcha_failed:'The authentication server requires a CAPTCHA. Contact the administrator.',unexpected_failure:'Authentication service failed. Contact the administrator.',over_email_send_rate_limit:'Email registration is temporarily limited. Use an available social sign-in option instead.'};
       const code=data?.error_code??data?.code;
-      throw Error(Object.hasOwn(messages,code)?messages[code]:response.status===401?'Sign in again.':response.status===409?'This record already exists.':response.status===429?'Too many requests. Try again later.':'Account request failed (HTTP '+response.status+(typeof code==='string'&&/^[a-z_]{1,60}$/.test(code)?', '+code:'')+').');
+      const failure=Error(Object.hasOwn(messages,code)?messages[code]:response.status===401?'Sign in again.':response.status===409?'This record already exists.':response.status===429?'Too many requests. Try again later.':'Account request failed (HTTP '+response.status+(typeof code==='string'&&/^[a-z_]{1,60}$/.test(code)?', '+code:'')+').');
+      failure.refreshTokenInvalid=path==='/auth/v1/token?grant_type=refresh_token'&&['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired'].includes(code);
+      throw failure;
     }
     return data;
   }
@@ -291,11 +365,11 @@ export class SomnielIdentity {
     else if(!this.#epoch){const stored=sharedEpochTs();this.#epoch=stored||sharedSessionTs()||null;this.#epochStored=!!stored;}
     this.store();
   }
-  #clearInstance(){
+  #clearInstance(removeStorage=true){
     try{
      const stored=this.storage?.getItem(this.sessionKey);
      // Never delete a different (newer) session another tab stored.
-     if(!stored||!this.#refresh||stored===this.#refresh){
+     if(removeStorage&&(!stored||!this.#refresh||stored===this.#refresh)){
       this.storage?.removeItem(this.sessionKey);
       if(this.sessionKey===SHARED_SESSION_KEY)this.storage?.removeItem(SHARED_SESSION_TS_KEY);
      }
@@ -362,13 +436,12 @@ export class SomnielIdentity {
     if(forceRefresh===true||this.clock()+30000>=this.#expires){
       if(!this.#refreshing){
         const refresh=this.#refresh;
+        const snapshot=tokenSnapshot(this.storage,this.sessionKey);
+        if(this.sessionKey===SHARED_SESSION_KEY&&snapshot.token&&snapshot.token!==refresh&&(!this.#epoch||snapshot.epoch!==this.#epoch)){this.#clearInstance(false);throw Error('Session ended.');}
         this.#refreshing=(async()=>{
           try{
-            const data=await this.request('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh});
-            if(gen!==this.#generation)throw Error('Session ended.');
-            this.#set(data);
-          }catch(e){if(gen===this.#generation)this.clear();throw e;}
-          finally{if(gen===this.#generation)this.#refreshing=null;}
+            if(!await this.#rotate(refresh,snapshot,!!snapshot.token))throw Error('Session ended.');
+          }finally{if(gen===this.#generation)this.#refreshing=null;}
         })();
       }
       await this.#refreshing;

@@ -27,3 +27,21 @@ test('public UI, signed intent and backend runtime registries match exactly for 
  }
  assert.equal(qualifiedShellagramOwnerConsent('unknown','https://www.somniel.com/somniel-login/account/'),null);
 });
+
+test('Calliopen production roots and GitHub Pages roundtrip ordinary Google/Telegram PKCE only',()=>{
+ for(const [origin,path] of [['https://calliopen.com','/'],['https://www.calliopen.com','/'],['https://marcusdhaynes.github.io','/Calliopen/']]){
+  for(const provider of ['google','custom:telegram']){
+   const nonce='n'.repeat(32),challenge='a'.repeat(43);
+   const storage=new Map(),history=[],navigations=[];
+   const location={href:base+'#'+new URLSearchParams({calliopen_oauth:'1',origin,nonce,provider,challenge}),replace(x){navigations.push(x)}};
+   const win={location,history:{replaceState(...a){history.push(a)}},sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},document:{body:{}}};
+   assert.equal(relayAppOAuth(win),true);
+   const start=new URL(navigations.at(-1));assert.equal(start.searchParams.get('redirect_to'),base);assert.equal(start.searchParams.get('provider'),provider);assert.equal(start.searchParams.get('code_challenge'),challenge);assert.equal(start.searchParams.get('code_challenge_method'),'s256');
+   location.href=base+'?code=fixture-auth-code';assert.equal(relayAppOAuth(win),true);assert.equal(storage.size,0);
+   const returned=new URL(navigations.at(-1));assert.equal(returned.origin,origin);assert.equal(returned.pathname,path);assert.deepEqual([...returned.searchParams.entries()],[['calliopen_oauth',nonce],['code','fixture-auth-code']]);
+   assert.equal(relayAppOAuth(win),false);
+  }
+ }
+ for(const bad of ['http://calliopen.com','https://calliopen.com.evil.invalid','https://calliopen.com:8443','https://evil.calliopen.com','https://calliopen.com/other'])assert.equal(fixture(relayAppOAuth,'calliopen_oauth',bad,'google'),null);
+ for(const marker of ['proseu_oauth','minternet_oauth','plutrade_oauth'])assert.equal(fixture(relayAppOAuth,marker,'https://calliopen.com','google'),null);
+});

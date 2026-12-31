@@ -327,26 +327,26 @@ test('relay logout clears, stale set is refused, fresh set is stored', async () 
 test('panel/portal/authorize wiring: listeners, sync hide, refresh, cache-bust', async () => {
   const read = path => readFile(new URL(path, import.meta.url), 'utf8');
   const panel = await read('../public/somniel-login/v1/panel.mjs');
-  assert.ok(panel.includes("export const VERSION='1.10.0'"));
+  assert.ok(panel.includes("export const VERSION='1.10.1'"));
   assert.ok(panel.includes("window.addEventListener('storage'"));
   assert.ok(panel.includes("window.addEventListener('focus'"));
   assert.ok(panel.includes('visibilitychange'));
   assert.ok(panel.includes("window.addEventListener('somniel-identity-signout'"));
   assert.ok(panel.includes('hideLoggedInIndicator(root);\n   signOutButton.disabled=true;'));
-  assert.ok(panel.includes('identity.mjs?v=20261230-logout1'));
+  assert.ok(panel.includes('identity.mjs?v=20261230-refresh1'));
   const portal = await read('../public/somniel-login/account/portal.mjs');
   assert.ok(portal.includes('await refreshLoggedInIndicator(root)'));
   assert.ok(portal.includes('bridgeLogoutURL'));
-  assert.ok(portal.includes('panel.mjs?v=20261230-auth1'));
+  assert.ok(portal.includes('panel.mjs?v=20261230-refresh1'));
   const authorize = await read('../public/somniel-login/authorize/authorize.mjs');
   assert.ok(authorize.includes('clearStaleSharedIdentity'));
-  assert.ok(authorize.includes('panel.mjs?v=20261230-auth1'));
+  assert.ok(authorize.includes('panel.mjs?v=20261230-refresh1'));
   const render = await read('./render-project-routes.mjs');
   assert.ok(render.includes('somniel.identity.logout.ts.v1'));
   assert.ok(render.includes('somniel.identity.shared.epoch.v1'));
 });
 
-test('panel 1.10.0: Shellagram authorization checkbox restored after Stay Logged In', async () => {
+test('panel 1.10.1: Shellagram authorization checkbox restored after Stay Logged In', async () => {
   const panel = await readFile(new URL('../public/somniel-login/v1/panel.mjs', import.meta.url), 'utf8');
   const stay = '<label class=\\"sl-keep-signed-in\\"><input id=\\"keepSignedIn\\" type=\\"checkbox\\"> Stay Logged In</label>';
   const row = '<label class=\\"sl-keep-signed-in sl-shellagram-consent\\" id=\\"shellagramOneQrRow\\"><input id=\\"connectShellagram\\" type=\\"checkbox\\"> Also connect my Telegram messages to Shellagram (requires Telegram approval).</label>';
@@ -375,6 +375,6 @@ test('panel 1.10.0: Shellagram authorization checkbox restored after Stay Logged
   // Cache-busts on portal/authorize entries.
   const portalHtml = await readFile(new URL('../public/somniel-login/account/index.html', import.meta.url), 'utf8');
   const authorizeHtml = await readFile(new URL('../public/somniel-login/authorize/index.html', import.meta.url), 'utf8');
-  assert.ok(portalHtml.includes('portal.mjs?v=20261230-auth1'));
-  assert.ok(authorizeHtml.includes('authorize.mjs?v=20261230-auth1'));
+  assert.ok(portalHtml.includes('portal.mjs?v=20261230-refresh1'));
+  assert.ok(authorizeHtml.includes('authorize.mjs?v=20261230-refresh1'));
 });

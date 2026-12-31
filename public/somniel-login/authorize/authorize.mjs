@@ -1,8 +1,8 @@
 // Sign in with Somniel — OAuth 2.1 consent page.
 // Supabase Auth redirects here with ?authorization_id=... when a website
 // asks to sign a user in with their Somniel account.
-import { SomnielIdentity, oauthURL, PROJECT, PUBLIC_KEY, SHARED_SESSION_KEY, SHARED_EPOCH_KEY, LOGOUT_TOMBSTONE_KEY, KEEP_SIGNED_IN_KEY, clearSharedIdentity, clearStaleSharedIdentity, logoutTombstoneTs } from '../v1/identity.mjs?v=20261230-logout1';
-import { mountSomnielLogin, applyProviderAvailability, refreshLoggedInIndicator, hideLoggedInIndicator } from '../v1/panel.mjs?v=20261230-auth1';
+import { SomnielIdentity, oauthURL, PROJECT, PUBLIC_KEY, SHARED_SESSION_KEY, SHARED_EPOCH_KEY, LOGOUT_TOMBSTONE_KEY, KEEP_SIGNED_IN_KEY, clearSharedIdentity, clearStaleSharedIdentity, logoutTombstoneTs } from '../v1/identity.mjs?v=20261230-refresh1';
+import { mountSomnielLogin, applyProviderAvailability, refreshLoggedInIndicator, hideLoggedInIndicator } from '../v1/panel.mjs?v=20261230-refresh1';
 
 const $ = id => document.getElementById(id);
 const authorizationId = new URLSearchParams(location.search).get('authorization_id');
