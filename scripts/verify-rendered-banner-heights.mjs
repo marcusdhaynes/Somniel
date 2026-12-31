@@ -289,6 +289,22 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         !cash.textContent.includes('Other Eligible Distributions') ||
         iframe.contentWindow.getComputedStyle(cash.querySelector('.trust-cash-license')).borderTopStyle!=='dashed')
         throw Error('Incomplete cashflow hierarchy');
+      const portfolio=cash.querySelector('.trust-portfolio'), collection=cash.querySelector('.trust-portfolio-collection');
+      const groups=[...portfolio.querySelectorAll('.trust-portfolio-card')].map(card=>[card.querySelector('h4').textContent,[...card.querySelectorAll('li')].map(li=>li.textContent)]);
+      if(JSON.stringify(groups)!==JSON.stringify([["Somniel Platforms",["Minternet","Somniel","Somniel Login"]],["Somniel Communications",["Iris","Confluence"]],["Somniel Health",["MeTABolic"]],["Somniel Education",["ProSeU","SDGGold"]],["Somniel Investments",["PluTrade","SOMN COIN"]],["Somniel Media",["Pheme","Subversion","Marmaladeum","Calliopen"]],["Somniel Productivity",["Deltos","Mnemosyne","ChatGPT Backup","Enumu","Axiom","Calypso"]],["Somniel Games",["Seneternal","Starborn","Wishless"]],["Somniel Humanitarian",["AMAL COIN","CERN COIN"]]]))throw Error('Incorrect portfolio groups or app names');
+      if(portfolio.nextElementSibling!==collection || collection.nextElementSibling!==cashPairs[0] ||
+        !collection.textContent.includes('Potential Direct Commercial Receipts to Holdings') ||
+        !portfolio.textContent.includes('Humanitarian funds') ||
+        !portfolio.textContent.includes('not automatically distributable profits'))
+        throw Error('Portfolio connection or restrictions missing');
+      const pc=collection.getBoundingClientRect(), source=cashPairs[0].children[0].getBoundingClientRect(), gov=cashPairs[0].children[1].getBoundingClientRect();
+      if(Math.abs(pc.left-source.left)>.75||Math.abs(pc.width-source.width)>.75||pc.bottom>source.top||(viewport>760&&pc.right>gov.left))
+        throw Error('Portfolio collection not aligned solely to Holdings lane');
+      for(const n of portfolio.querySelectorAll('h3,h4,p,li')){
+        const r=n.getBoundingClientRect(),b=portfolio.getBoundingClientRect();
+        if(!r.width||!r.height||r.left<b.left-1||r.right>b.right+1||n.scrollWidth>n.clientWidth+1)
+          throw Error('Portfolio content clipped at '+viewport+'px: '+n.textContent);
+      }
       const cashBoxes=cashPairs.map(p=>[...p.children].map(n=>n.getBoundingClientRect()));
       if(viewport>760){
         for(const [a,b] of cashBoxes)if(Math.abs(a.top-b.top)>.75||Math.abs(a.bottom-b.bottom)>.75)throw Error('Cashflow pair misaligned');
