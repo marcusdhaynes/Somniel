@@ -97,3 +97,17 @@ test('same-token timestamp propagation never retries a consumed refresh credenti
  },()=>++now,local,{sessionKey:KEY});
  assert.equal(await a.restore(),true);assert.equal(calls,1);assert.equal(local.getItem(KEY),'refresh-99');
 });
+
+test('invalid stale refresh waits for delayed renderer token propagation and retries once',async()=>{
+ setup();local.setItem(KEY,'old');local.setItem(EPOCH,'100');local.setItem(TS,'150');
+ const calls=[];
+ const a=new SomnielIdentity(async(url,options)=>{
+  const submitted=JSON.parse(options.body).refresh_token;calls.push(submitted);
+  if(submitted==='old'){
+   setTimeout(()=>{local.setItem(KEY,'newer');local.setItem(TS,'250');},20);
+   return resp({error_code:'refresh_token_not_found'},false,400);
+  }
+  assert.equal(submitted,'newer');return resp(token(99));
+ },()=>++now,local,{sessionKey:KEY});
+ assert.equal(await a.restore(),true);assert.deepEqual(calls,['old','newer']);assert.equal(local.getItem(KEY),'refresh-99');
+});
