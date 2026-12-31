@@ -55,7 +55,11 @@ const Founders: React.FC = () => {
             >
               <div className="flex min-h-0 items-start gap-2">
                 <div className="w-10 h-12 rounded-lg bg-bg overflow-hidden border border-white/10 group-hover:border-accent/30 transition-all duration-700 shrink-0 relative shadow-2xl group-hover:shadow-accent/10">
-                  <img width={200} height={200} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} decoding="async" src={founder.photo} alt={founder.name} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-1000 transform group-hover:scale-110" />
+                  {founder.photo ? (
+                    <img width={200} height={200} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} decoding="async" src={founder.photo} alt={founder.name} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-1000 transform group-hover:scale-110" />
+                  ) : (
+                    <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-xs font-serif font-bold text-accent">{founder.name.trim().split(/\s+/).filter(Boolean).filter((_, index, parts) => index === 0 || index === parts.length - 1).map(part => part[0]).join('')}</span>
+                  )}
                 </div>
                 
                 <div className="flex-1 min-w-0 flex flex-col">
@@ -68,11 +72,11 @@ const Founders: React.FC = () => {
                     {founder.bio}
                   </p>
                   
-                  <div className="mt-0 flex justify-end space-x-2.5">
+                  {founder.name !== 'Amal N. M. Esmail' && <div className="mt-0 flex justify-end space-x-2.5">
                     <a href="#" className="text-muted hover:text-accent transition-all transform hover:scale-110"><Linkedin className="w-4 h-4" /></a>
                     <a href="#" className="text-muted hover:text-accent transition-all transform hover:scale-110"><Twitter className="w-4 h-4" /></a>
                     <a href="#" className="text-muted hover:text-accent transition-all transform hover:scale-110"><Mail className="w-4 h-4" /></a>
-                  </div>
+                  </div>}
                 </div>
               </div>
             </motion.div>

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
-import { PUBLIC_DEFAULTS } from '../data/publicFallback.mjs';
+import { PUBLIC_DEFAULTS, withPublishedLeadership } from '../data/publicFallback.mjs';
 
 export interface CryptoAsset {
   id: string;
@@ -279,13 +279,8 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               contracts: data.contracts
                 ? { ...DEFAULT_CONTENT.contracts, ...data.contracts }
                 : DEFAULT_CONTENT.contracts,
-              // Keep the renamed founder consistent with older saved CMS content.
-              founders: Array.isArray(data.founders)
-                ? data.founders.map((founder: CMSContent['founders'][number]) =>
-                    founder.id === '1' && founder.name === 'Marcus D. Haynes'
-                      ? { ...founder, name: 'Marcus Oniel' }
-                      : founder)
-                : DEFAULT_CONTENT.founders,
+              // Normalize only the published leadership roster on read; never write here.
+              founders: withPublishedLeadership(data.founders),
               cryptos: Array.isArray(data.cryptos) && data.cryptos.length > 0 ? data.cryptos : DEFAULT_CONTENT.cryptos,
             } as CMSContent);
           } else if (!snapshot.metadata.fromCache && isAdmin) {

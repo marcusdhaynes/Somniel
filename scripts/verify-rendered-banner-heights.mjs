@@ -84,6 +84,21 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         }).map(action => action.textContent?.trim() || action.getAttribute('aria-label') || 'action');
       });
       if (clippedActions.length) throw Error(page + ' at ' + viewport + 'px clips controls: ' + clippedActions.join(', '));
+      if (page === 'founders') {
+        for (const [name, role] of [['Somniel Synchreaua', 'Founder'], ['Amal N. M. Esmail', 'C.E.O. [U.C.]']]) {
+          const matches = cards.filter(card => card.querySelector('h3')?.textContent.trim() === name);
+          if (matches.length !== 1) throw Error('Leadership entry missing or duplicated: ' + name + ' at ' + viewport + 'px');
+          const card = matches[0], title = card.querySelector('h3'), roleLabel = title.parentElement.querySelector('p');
+          if (roleLabel?.textContent.trim() !== role) throw Error('Wrong leadership role: ' + name);
+          const outer = card.getBoundingClientRect();
+          for (const item of [title, roleLabel]) {
+            const box = item.getBoundingClientRect();
+            if (!box.height || box.top < outer.top || box.bottom > outer.bottom || box.left < outer.left || box.right > outer.right || item.scrollHeight > item.clientHeight + 1) throw Error('Clipped leadership label: ' + name + ' at ' + viewport + 'px');
+          }
+          if (name === 'Amal N. M. Esmail' && card.querySelector('a')) throw Error('CEO record has placeholder contact links');
+        }
+        if (cards.some(card => card.querySelector('h3')?.textContent.trim() === 'Marcus Oniel')) throw Error('Legacy founder still rendered');
+      }
       // Projects screenshots are intentionally NOT the small banner buttons.
       // They must retain their original large, responsive 16:10 previews.
       let thumbnailMeasurements = undefined;

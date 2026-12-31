@@ -1,5 +1,47 @@
 // Canonical public fallback content, used for immediate client rendering and
 // build-time HTML pre-rendering. Firestore live content replaces these defaults.
+const FOUNDER = {
+  id: '1',
+  name: 'Somniel Synchreaua',
+  role: 'Founder',
+  bio: 'Visionary leader with a passion for scalable systems and enterprise architecture.',
+  photo: 'https://picsum.photos/seed/founder/200/200',
+  vision: 'To build a global ecosystem of companies that redefine how enterprise technology serves humanity.'
+};
+const CHIEF_EXECUTIVE = {
+  id: 'leadership-ceo-amal',
+  name: 'Amal N. M. Esmail',
+  role: 'C.E.O. [U.C.]',
+  bio: '',
+  photo: ''
+};
+const LEGACY_FOUNDER_NAMES = new Set(['Marcus Oniel', "Marcus O'Neil", 'Marcus O’Neil', 'Marcus D. Haynes']);
+
+// Apply the published leadership roster to older saved CMS snapshots without
+// rewriting Firestore or changing unrelated/custom leader details.
+export function withPublishedLeadership(founders) {
+  if (!Array.isArray(founders)) return [{ ...FOUNDER }, { ...CHIEF_EXECUTIVE }];
+  let foundFounder = false;
+  let foundExecutive = false;
+  const roster = [];
+  for (const person of founders) {
+    const isFounder = person.name === FOUNDER.name || (person.id === FOUNDER.id && LEGACY_FOUNDER_NAMES.has(person.name));
+    const isExecutive = person.name === CHIEF_EXECUTIVE.name || person.id === CHIEF_EXECUTIVE.id;
+    if (isFounder) {
+      if (!foundFounder) roster.push({ ...person, name: FOUNDER.name, role: FOUNDER.role });
+      foundFounder = true;
+    } else if (isExecutive) {
+      if (!foundExecutive) roster.push({ ...person, name: CHIEF_EXECUTIVE.name, role: CHIEF_EXECUTIVE.role });
+      foundExecutive = true;
+    } else {
+      roster.push(person);
+    }
+  }
+  if (!foundFounder) roster.push({ ...FOUNDER, id: roster.some(person => person.id === FOUNDER.id) ? 'leadership-founder-somniel' : FOUNDER.id });
+  if (!foundExecutive) roster.push({ ...CHIEF_EXECUTIVE });
+  return roster;
+}
+
 export const PUBLIC_DEFAULTS = {
   hero: {
     title: "Building the Future of Enterprise",
@@ -24,16 +66,7 @@ export const PUBLIC_DEFAULTS = {
       longDescription: 'Somniel Energy is dedicated to pioneering sustainable energy solutions, from advanced solar infrastructure to next-generation battery storage.'
     }
   ],
-  founders: [
-    { 
-      id: '1', 
-      name: 'Marcus Oniel', 
-      role: 'CEO & Founder', 
-      bio: 'Visionary leader with a passion for scalable systems and enterprise architecture.', 
-      photo: 'https://picsum.photos/seed/founder/200/200',
-      vision: 'To build a global ecosystem of companies that redefine how enterprise technology serves humanity.'
-    }
-  ],
+  founders: [{ ...FOUNDER }, { ...CHIEF_EXECUTIVE }],
   projects: [
     { id: '1', name: 'Project X', description: 'Classified experimental initiative.', status: 'Active', isExperimental: true }
   ],
