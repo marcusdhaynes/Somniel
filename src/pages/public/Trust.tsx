@@ -50,6 +50,7 @@ const Trust: React.FC = () => {
   }, []);
   const vanguard = trust.vanguard;
   const cashflow = trust.cashflowChart;
+  const license = trust.softwareLicense;
   return (
     <div className="trust-page" data-testid="trust-page">
       <header className="trust-hero">
@@ -271,6 +272,33 @@ const Trust: React.FC = () => {
           </li>)}</ol>
           <p className="trust-contract-note">{vanguard.flowNote}</p>
         </div>
+      </section>
+
+      <section className="trust-section trust-license-section" aria-labelledby="trust-license-title">
+        <header className="trust-section-heading trust-license-heading">
+          <div className="trust-license-status"><FileText size={16} aria-hidden="true" />{license.status}</div>
+          <h2 id="trust-license-title">{license.title}</h2><p>{license.intro}</p>
+        </header>
+        <div className="trust-license-parties">
+          <article><span className="trust-card-tag">Proposed Licensor</span><h3>Somniel Holdings LLC</h3><p>Verified Software &amp; IP Rights</p></article>
+          <div className="trust-license-parties-link" aria-label="Proposed nonexclusive commercial license"><span>Nonexclusive License</span><span aria-hidden="true">→</span></div>
+          <article><span className="trust-card-tag">Proposed Licensee</span><h3>Somniel Vanguard LLC</h3><p>Independent Contracting &amp; Delivery</p></article>
+        </div>
+        <div className="trust-license-clauses">
+          {license.clauses.map(clause=><details className="trust-license-clause" key={clause.title}>
+            <summary><div><span>{clause.title}</span><small>{clause.summary}</small></div><ChevronDown size={20} aria-hidden="true" /></summary><p>{clause.text}</p>
+          </details>)}
+        </div>
+        <section className="trust-license-schedule" aria-labelledby="trust-license-schedule-title">
+          <header><h3 id="trust-license-schedule-title">{license.scheduleTitle}</h3><span className="trust-license-pill">Not Yet Agreed</span></header>
+          <div>{license.schedule.map(item=><article key={item.title}><h4>{item.title}</h4><p>{item.description}</p></article>)}</div>
+        </section>
+        <section className="trust-license-checklist" aria-labelledby="trust-license-checklist-title">
+          <h3 id="trust-license-checklist-title">{license.readinessTitle}</h3><p>{license.readinessIntro}</p>
+          <ol>{license.readiness.map((item,index)=><li key={item}><span className="trust-license-check-number" aria-hidden="true">{String(index+1).padStart(2,'0')}</span><p>{item}</p><span className="trust-license-pill">Open</span></li>)}</ol>
+        </section>
+        <div className="trust-license-sources"><h3>{license.referencesTitle}</h3><div>{license.references.map(ref=><a key={ref.href} href={ref.href} target="_blank" rel="noopener noreferrer"><span><strong>{ref.title}</strong><small>{ref.subtitle}</small></span><ArrowUpRight size={16} aria-hidden="true" /></a>)}</div></div>
+        <p className="trust-license-notice">{license.notice}</p>
       </section>
 
       <section className="trust-section" aria-labelledby="trust-distribution-title">

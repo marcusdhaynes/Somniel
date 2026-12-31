@@ -318,6 +318,24 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           heroStyle.backgroundImage.includes('rgb(52, 71, 60)') ||
           trust.querySelector('.trust-emblem [stop-color="#b6bc91"]'))
         throw Error('Trust palette is not neutral charcoal and gold at ' + viewport + 'px');
+      const license=trust.querySelector('.trust-license-section'),clauses=[...license.querySelectorAll('.trust-license-clause')];
+      if(!license.textContent.includes('Proposed Software License Framework')||
+         !license.textContent.includes('Nonbinding Proposal · Not Executed')||
+         !license.textContent.includes('material influence or unreasonable economic leverage')||
+         !license.textContent.includes('§ 128.203(h)(2) and (4)')||
+         !license.textContent.includes('FAR 12.212')||
+         clauses.length!==6||clauses.some(d=>d.open)||
+         license.querySelectorAll('.trust-license-schedule article').length!==4||
+         license.querySelectorAll('.trust-license-checklist li').length!==5||
+         [...license.querySelectorAll('.trust-license-checklist .trust-license-pill')].some(n=>n.textContent!=='Open')||
+         license.querySelectorAll('.trust-license-sources a[href^="https://"]').length!==4)
+         throw Error('Incomplete license framework');
+      for(const clause of clauses){clause.querySelector('summary').click();if(!clause.open||!clause.querySelector('p').getBoundingClientRect().height)throw Error('License clause failed to expand');}
+      for(const n of license.querySelectorAll('h2,h3,h4,p,summary,a')){
+        const r=n.getBoundingClientRect(),b=license.getBoundingClientRect();
+        if(!r.width||!r.height||r.left<b.left-1||r.right>b.right+1||n.scrollWidth>n.clientWidth+1)
+          throw Error('License framework clipped at '+viewport+'px: '+n.textContent.slice(0,40));
+      }
       const details = [...trust.querySelectorAll('.trust-details')];
       if (details.length !== 4 || details.some(d=>d.open)) throw Error('Trust oversight accordions not closed by default');
       for (const item of details) {
@@ -333,6 +351,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       }
       if (doc.documentElement.scrollWidth > viewport + 1) throw Error('Trust page horizontal overflow at ' + viewport + 'px');
       for (const item of details) { item.querySelector('summary').click(); if (item.open) throw Error('Could not collapse trust oversight accordion'); }
+      for (const clause of clauses){clause.querySelector('summary').click();if(clause.open)throw Error('License clause failed to close');}
       const mobile = viewport < 768;
       if (mobile) doc.querySelector('button[aria-label="Open navigation menu"]')?.click();
       let nav;

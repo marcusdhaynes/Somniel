@@ -30,6 +30,10 @@ for (const [route,title] of [
     for (const text of visibleCopy) assert.ok(html.includes(escape(text)), 'Trust overview missing in static page: ' + text);
     const v = trust.vanguard;
     const vanguardCopy = [trust.trustBranchTitle,v.branchTitle,v.status,v.owner.title,v.owner.label,v.owner.description,v.company.title,v.company.label,v.company.description,v.relationshipTitle,v.relationship,v.rolesTitle,v.rolesIntro,v.capabilitiesTitle,v.capabilitiesIntro,...v.capabilities,v.flowTitle,v.flowIntro,v.flowNote,v.readinessTitle,v.readinessIntro,v.safeguardsTitle,v.referencesTitle,...[v.roles,v.flow,v.readiness,v.safeguards].flat().flatMap(item=>[item.title,item.description])];
+    const license=trust.softwareLicense;
+    assert.equal(license.clauses.length,6); assert.equal(license.schedule.length,4); assert.equal(license.readiness.length,5);
+    for(const text of [license.title,license.status,license.intro,license.scheduleTitle,license.readinessTitle,license.readinessIntro,license.referencesTitle,license.notice,...license.clauses.flatMap(c=>[c.title,c.summary,c.text]),...license.schedule.flatMap(c=>[c.title,c.description]),...license.readiness]) assert.ok(html.includes(escape(text)), 'Missing license draft content: '+text);
+    for(const ref of license.references)assert.ok(html.includes('href="'+ref.href+'"'),'Missing official license source');
     const cash=trust.cashflowChart;
     const portfolio=cash.portfolio;
     assert.equal(portfolio.groups.length,9); assert.equal(portfolio.groups.flatMap(g=>g.apps).length,25);
