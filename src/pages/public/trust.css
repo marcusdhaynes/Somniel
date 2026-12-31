@@ -17,8 +17,8 @@
   gap: clamp(16px, 4vw, 48px);
   padding: clamp(26px, 5vw, 62px);
   border-radius: 26px;
-  border: 1px solid #6a6b4d;
-  background: radial-gradient(ellipse at 76% 42%, #34473c 0%, #1b2e2a 40%, #10201c 82%);
+  border: 1px solid #675e50;
+  background: radial-gradient(ellipse at 76% 42%, #333943 0%, #1b2029 40%, #0b0e14 82%);
   color: #faf5e9;
   box-shadow: 0 12px 28px #0002;
   position: relative;
@@ -57,7 +57,7 @@
   margin-bottom: 14px;
 }
 .trust-hero .trust-intro {
-  color: #e4e7db;
+  color: #e2e3e6;
   font-size: clamp(14px, 1.6vw, 17px);
   line-height: 1.65;
   max-width: 42ch;
@@ -140,7 +140,7 @@
 .dark .trust-draft-date { color: var(--accent); }
 .trust-status-card p, .trust-ownership-card p { color: var(--muted); font-size: 13px; line-height: 1.65; }
 .trust-ownership-card { background: #f5efdf; border-color: #dabd8980; }
-.dark .trust-ownership-card { background: #22241e; border-color: #d5b87c55; }
+.dark .trust-ownership-card { background: #191c24; border-color: #d5b87c55; }
 .trust-ownership-number { font: 600 clamp(37px, 4.8vw, 54px)/1 var(--font-serif, Georgia), Georgia, serif; color: #765623; letter-spacing: -.045em; }
 .dark .trust-ownership-number { color: #e8c48c; }
 .trust-ownership-card h2 { font: 650 14px/1.4 var(--font-sans, system-ui), system-ui, sans-serif; margin: 6px 0; }
