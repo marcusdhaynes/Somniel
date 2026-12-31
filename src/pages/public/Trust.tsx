@@ -49,6 +49,7 @@ const Trust: React.FC = () => {
     return () => { document.title = previous; };
   }, []);
   const vanguard = trust.vanguard;
+  const cashflow = trust.cashflowChart;
   return (
     <div className="trust-page" data-testid="trust-page">
       <header className="trust-hero">
@@ -183,6 +184,51 @@ const Trust: React.FC = () => {
             <h3>{vanguard.relationshipTitle}</h3><p>{vanguard.relationship}</p>
           </div>
           <p className="trust-small-note">{trust.roleNote}</p>
+        </div>
+      </section>
+
+      <section className="trust-section trust-cashflow-section" aria-labelledby="trust-cashflow-title">
+        <header className="trust-section-heading"><h2 id="trust-cashflow-title">{cashflow.title}</h2><p>{cashflow.intro}</p></header>
+        <div className="trust-diagram trust-cashflow">
+          <div className="trust-chart-legend trust-cashflow-legend"><span><i className="cash-receipt-line" />{cashflow.receiptsLegend}</span><span><i className="is-dashed" />{cashflow.licenseLegend}</span><span><i />{cashflow.distributionsLegend}</span></div>
+          <div className="trust-cashflow-pair">
+            {[cashflow.holdingsSource,cashflow.vanguardSource].map(node => <article key={node.title} className="trust-diagram-node trust-cashflow-card"><span className="trust-card-tag">{node.label}</span><h3>{node.title}</h3><p>{node.description}</p></article>)}
+          </div>
+          <div className="trust-cashflow-pair cash-receipt-connectors" aria-hidden="true"><span><ArrowDown size={20} />Direct Receipts</span><span><ArrowDown size={20} />Contract Receipts</span></div>
+          <div className="trust-cashflow-pair">
+            {[cashflow.holdings,cashflow.vanguard].map(node => <article key={node.title} className="trust-diagram-node trust-cashflow-card cash-llc-card"><span className="trust-role-icon"><Building2 size={23} aria-hidden="true" /></span><span className="trust-card-tag">{node.label}</span><h3>{node.title}</h3><p>{node.description}</p></article>)}
+          </div>
+          <div className="trust-cash-license"><span aria-hidden="true" className="cash-license-arrow">←</span><div><h3>{cashflow.licenseTitle}</h3><p>{cashflow.license}</p></div></div>
+          <div className="trust-cashflow-pair cash-receipt-connectors" aria-hidden="true"><span><ArrowDown size={20} />Expenses, Taxes &amp; Reserves</span><span><ArrowDown size={20} />Expenses, Taxes &amp; Reserves</span></div>
+          <div className="trust-cashflow-pair">
+            {[cashflow.holdingsCosts,cashflow.vanguardCosts].map(node => <article key={node.title} className="trust-diagram-node trust-cashflow-card cash-profit-card"><span className="trust-card-tag">{node.label}</span><h3>{node.title}</h3><p>{node.description}</p></article>)}
+          </div>
+          <div className="trust-cash-edges" aria-hidden="true">
+            <svg viewBox="0 0 1000 100" preserveAspectRatio="none" focusable="false">
+              <defs><marker id="trust-cash-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6z" fill="currentColor" /></marker></defs>
+              <path d="M250 0V96" /><path d="M750 0V14Q750 27 733 27H310Q284 27 284 50V96" /><path d="M750 0V96" />
+            </svg>
+            <span className="trust-edge-label trust-edge-holdings">{cashflow.holdingsDistribution}</span>
+            <span className="trust-edge-label trust-edge-minority">{cashflow.minorityDistribution}</span>
+            <span className="trust-edge-label trust-edge-veteran">{cashflow.veteranDistribution}</span>
+          </div>
+          <div className="trust-cashflow-pair cash-owner-recipients">
+            <article className="trust-diagram-node trust-cashflow-card">
+              <span className="trust-role-icon"><Landmark size={23} aria-hidden="true" /></span><span className="trust-card-tag">{cashflow.trust.label}</span><h3>{cashflow.trust.title}</h3>
+              <div className="trust-equity-split"><div><strong>100%</strong><span>Holdings Distributable Profits</span></div><div><strong>49%</strong><span>Vanguard Distributable Profits</span></div></div><p>{cashflow.trust.description}</p>
+            </article>
+            <article className="trust-diagram-node trust-cashflow-card">
+              <span className="trust-role-icon"><Users size={23} aria-hidden="true" /></span><span className="trust-card-tag">{cashflow.veteran.label}</span><h3>{cashflow.veteran.title}</h3>
+              <div className="trust-equity-summary"><strong>51%</strong><span>Vanguard Distributable Profits</span></div><p>{cashflow.veteran.description}</p>
+            </article>
+          </div>
+          <div className="trust-cash-trust-admin">
+            <div className="trust-diagram-connector"><ArrowDown size={19} aria-hidden="true" /><span>Trust Receipts Only</span></div>
+            <article className="trust-diagram-node trust-cashflow-card"><span className="trust-card-tag">{cashflow.administration.label}</span><h3>{cashflow.administration.title}</h3><p>{cashflow.administration.description}</p></article>
+            <div className="trust-diagram-connector"><GitBranch size={22} aria-hidden="true" /><span>Lawful Beneficiary Allocations</span></div>
+            <div className="trust-chart-role-grid">{cashflow.allocations.map(node=><article className="trust-diagram-node" key={node.title}><h3>{node.title}</h3><p>{node.description}</p></article>)}</div>
+          </div>
+          <p className="trust-small-note">{cashflow.disclaimer}</p>
         </div>
       </section>
 
