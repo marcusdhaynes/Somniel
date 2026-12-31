@@ -16,7 +16,7 @@ const LegacyTree: React.FC = () => (
         <stop stopColor="#fbe2aa" /><stop offset=".55" stopColor="#e8c48c" /><stop offset="1" stopColor="#95734a" />
       </linearGradient>
       <radialGradient id="trust-tree-glow">
-        <stop stopColor="#b6bc91" stopOpacity=".2" /><stop offset="1" stopColor="#b6bc91" stopOpacity="0" />
+        <stop stopColor="#e8c48c" stopOpacity=".2" /><stop offset="1" stopColor="#e8c48c" stopOpacity="0" />
       </radialGradient>
     </defs>
     <circle cx="160" cy="160" r="142" fill="url(#trust-tree-glow)" />
