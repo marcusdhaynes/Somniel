@@ -13,6 +13,7 @@ const APPS=new Map([
  ['pheme_oauth',{name:'Pheme',destinations:new Map([['https://marcusdhaynes.github.io','/Pheme/']])}],
  ['minternet_oauth',{name:'Minternet',destinations:new Map([['https://marcusdhaynes.github.io','/Minternet/']])}],
  ['plutrade_oauth',{name:'PluTrade',destinations:new Map([['https://plutrade.com','/']])}],
+ ['plutrade_pages_oauth',{name:'PluTrade',destinations:new Map([['https://marcusdhaynes.github.io','/PluTrade/']])}],
  ['sdggold_oauth',{name:'SDGGold',destinations:new Map([['https://marcusdhaynes.github.io','/SDGGold/']])}],
  ['deltos_oauth',{name:'Deltos',destinations:new Map([['https://marcusdhaynes.github.io','/Deltos/']])}],
  ['mnemosyne_oauth',{name:'Mnemosyne',destinations:new Map([['https://marcusdhaynes.github.io','/Mnemosyne/']])}],

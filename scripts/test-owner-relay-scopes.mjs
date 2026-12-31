@@ -79,3 +79,20 @@ test('Mnemosyne exact Pages relay supports ordinary identity, never broadens mou
   assert.equal(relayAppOAuth(win),true);assert.equal(destination,null);
  }
 });
+
+test('PluTrade Pages-only marker preserves canonical production origin and supports both identity providers',()=>{
+ for(const [marker,origin,path] of [['plutrade_pages_oauth','https://marcusdhaynes.github.io','/PluTrade/'],['plutrade_oauth','https://plutrade.com','/']]){
+  for(const provider of ['google','custom:telegram']){
+   const nonce='p'.repeat(32),challenge='a'.repeat(43),storage=new Map(),nav=[];
+   const location={href:base+'#'+new URLSearchParams({[marker]:'1',origin,nonce,provider,challenge}),replace(x){nav.push(x)}};
+   const win={location,history:{replaceState(){}},sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},document:{body:{}}};
+   assert.equal(relayAppOAuth(win),true);const request=new URL(nav.at(-1));
+   assert.equal(request.searchParams.get('provider'),provider);assert.equal(request.searchParams.get('redirect_to'),base);assert.equal(request.searchParams.get('code_challenge'),challenge);assert.equal(request.searchParams.get('code_challenge_method'),'s256');
+   location.href=base+'?code=fixture-code';assert.equal(relayAppOAuth(win),true);const returned=new URL(nav.at(-1));
+   assert.equal(returned.origin,origin);assert.equal(returned.pathname,path);assert.deepEqual([...returned.searchParams.entries()],[[marker,nonce],['code','fixture-code']]);assert.equal(storage.size,0);assert.equal(relayAppOAuth(win),false);
+  }
+ }
+ assert.equal(fixture(relayAppOAuth,'plutrade_pages_oauth','https://plutrade.com','google'),null);
+ assert.equal(fixture(relayAppOAuth,'plutrade_oauth','https://marcusdhaynes.github.io','google'),null);
+ assert.equal(fixture(relayAppOAuth,'plutrade_pages_oauth','https://evil.example.invalid','google'),null);
+});
