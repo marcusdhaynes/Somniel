@@ -30,6 +30,8 @@ for (const [route,title] of [
     for (const text of visibleCopy) assert.ok(html.includes(escape(text)), 'Trust overview missing in static page: ' + text);
     const v = trust.vanguard;
     const vanguardCopy = [trust.trustBranchTitle,v.branchTitle,v.status,v.owner.title,v.owner.label,v.owner.description,v.company.title,v.company.label,v.company.description,v.relationshipTitle,v.relationship,v.rolesTitle,v.rolesIntro,v.capabilitiesTitle,v.capabilitiesIntro,...v.capabilities,v.flowTitle,v.flowIntro,v.flowNote,v.readinessTitle,v.readinessIntro,v.safeguardsTitle,v.referencesTitle,...[v.roles,v.flow,v.readiness,v.safeguards].flat().flatMap(item=>[item.title,item.description])];
+    const cash=trust.cashflowChart;
+    for (const text of [cash.title,cash.intro,cash.licenseTitle,cash.license,cash.holdingsDistribution,cash.minorityDistribution,cash.veteranDistribution,cash.disclaimer,...[cash.holdingsSource,cash.vanguardSource,cash.holdings,cash.vanguard,cash.holdingsCosts,cash.vanguardCosts,cash.trust,cash.veteran,cash.administration,...cash.allocations].flatMap(n=>[n.title,n.description])]) assert.ok(html.includes(escape(text)), 'Missing cashflow text: '+text);
     const chart=trust.ownershipChart;
     for (const text of [chart.title,chart.trust.title,chart.trust.label,chart.trust.description,chart.holdingsEdge,chart.minorityEdge,chart.veteranEdge,chart.economicsTitle,chart.economics]) assert.ok(html.includes(escape(text)), 'Missing hierarchy text: '+text);
     assert.ok(!html.includes('Proposed 100% Direct Ownership'));
