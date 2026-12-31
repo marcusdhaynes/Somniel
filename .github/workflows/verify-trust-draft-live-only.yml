@@ -1,0 +1,39 @@
+name: Read-only live draft Trust verification
+on:
+  push:
+    branches: [verify/trust-draft-live-20261231]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Wait for direct public routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          for url in https://somniel.com/trust/ https://www.somniel.com/trust/ https://marcusdhaynes.github.io/Somniel/trust/; do
+            ok=0
+            for i in $(seq 1 35); do
+              if curl -fsSL --max-time 12 "${url}" -o /tmp/trust-response.html && grep -Fq 'Draft · Unsigned · Unfunded' /tmp/trust-response.html && grep -Fq 'What is a dynasty trust?' /tmp/trust-response.html; then
+                ok=1
+                echo "Verified public route: ${url}"
+                break
+              fi
+              sleep 8
+            done
+            test "$ok" = 1
+          done
+      - name: Independent Chrome desktop and mobile verification
+        run: node scripts/qualification/verify-trust-draft-live.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trust-live-evidence
+          path: trust-live-evidence/
+          if-no-files-found: ignore
