@@ -38,6 +38,15 @@ assert.match(ma.platform,/SUR container.*install over existing app; do not unins
 assert.equal(projectPlatformStatus('MeTABolic').find(s=>s.id==='android').status,'verified-container');
 assert.match(projectPlatformStatus('MeTABolic').find(s=>s.id==='android').text,/one-time native upgrade.*without uninstalling/);
 assert.equal(verifiedNativeApks.find(e=>e.slug==='metabolic').url,'https://github.com/marcusdhaynes/MeTABolic/releases/download/v0.1.360/MeTABolic-Android.apk');
+const minternetAndroid=projectDownloads('Minternet').find(e=>e.platformId==='android');
+assert.equal(minternetAndroid.channel,'native');
+assert.equal(minternetAndroid.signed,true);
+assert.equal(minternetAndroid.installationVerified,true);
+assert.equal(minternetAndroid.url,'https://github.com/marcusdhaynes/Minternet/releases/download/android-100000592/Minternet-Android.apk');
+assert.equal(minternetAndroid.sha256,'ba403dbc2c7607f303b5e06bdc688a97db86729104643ced86fe8059b73b9cfa');
+assert.equal(minternetAndroid.sizeBytes,6573111);
+assert.equal(verifiedNativeApks.find(e=>e.slug==='minternet').signerSha256,'042708c6777ab8bb470df42c01e8f261bb3acea64365908cab6e3c7b3efff9f4');
+assert.equal(projectPlatformStatus('Minternet').find(s=>s.id==='android').status,'verified-native');
 const minternetWin=projectDownloads('Minternet').find(e=>e.platformId==='windows-x64');
 assert.equal(minternetWin.channel,'desktop-native');
 assert.equal(minternetWin.signed,false);
@@ -208,6 +217,7 @@ for (const archive of legacyArchives) {
 }
 assert.ok(primaryMarkup.includes('href="'+ma.url+'"'),'exact signed corrected MeTABolic primary APK');
 assert.ok(primaryMarkup.includes('href="'+minternetWin.url+'"'),'exact Minternet portable EXE unchanged');
+assert.ok(primaryMarkup.includes('href="'+minternetAndroid.url+'"'),'exact Minternet signed Android592 APK');
 assert.ok(primaryMarkup.includes('href="'+mw.url+'"'),'exact new MeTABolic signed-content runtime direct EXE');
 assert.ok(primaryMarkup.includes('href="'+axiomWin.url+'"'),'qualified direct Axiom native EXE');
 assert.ok(primaryMarkup.includes('href="'+axiomLinux.url+'"'),'qualified direct Axiom native AppImage');
