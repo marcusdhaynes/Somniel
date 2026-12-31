@@ -1,0 +1,65 @@
+name: Verify Minternet 1585 on live Somniel Projects
+on:
+  create:
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event.ref_type == 'branch' && startsWith(github.event.ref, 'verify/minternet-1585-live-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Confirm new exact Windows link is genuinely visible in normal TLS Chrome
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/catalog-browser" --no-save --no-package-lock --no-audit playwright@1.56.1
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const {chromium}=require(process.env.RUNNER_TEMP+'/catalog-browser/node_modules/playwright');
+          const win="https://github.com/marcusdhaynes/Minternet/releases/download/v0.3.1-build.1585-g630444f9/Minternet-Windows-Portable-v0.3.1-build.1585-g630444f9.exe";
+          const android='https://github.com/marcusdhaynes/Minternet/releases/download/android-100000592/Minternet-Android.apk';
+          const version="v0.3.1-build.1585-g630444f9";
+          const routes=[
+            'https://somniel.com/projects/',
+            'https://www.somniel.com/projects/',
+            'https://marcusdhaynes.github.io/Somniel/projects/'
+          ];
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+            try{
+              for(const route of routes){
+                for(const [label,width,height] of [['desktop',1440,900],['mobile',390,844]]){
+                  const context=await browser.newContext({viewport:{width,height},isMobile:label==='mobile',hasTouch:label==='mobile',deviceScaleFactor:1});
+                  try{
+                    await context.route('**/*',r=>r.request().resourceType()==='media'?r.abort():r.continue());
+                    const page=await context.newPage();
+                    const windows=page.locator('a[href="'+win+'"]:visible');
+                    let response=null, lastError=null;
+                    for(let i=0;i<6;i++){
+                      try{
+                        response=await page.goto(route+'?verify=1585&attempt='+i,{waitUntil:'domcontentloaded',timeout:30000});
+                        assert.equal(response.status(),200);
+                        await windows.first().waitFor({state:'visible',timeout:12000});
+                        lastError=null;break;
+                      }catch(error){lastError=error;await new Promise(resolve=>setTimeout(resolve,2500));}
+                    }
+                    if(lastError)throw lastError;
+                    assert.ok(await windows.count()>0,'Verified Windows link not visible');
+                    assert.ok(await page.locator('a[href="'+android+'"]').count()>0,'Unchanged Android link missing');
+                    assert.equal(await page.locator('a[href*="v0.3.1-build.1584-g4a4d4ef7"]').count(),0,'Stale Windows link remains');
+                    await windows.first().scrollIntoViewIfNeeded();
+                    assert.ok(await windows.first().isVisible());
+                    const rect=await windows.first().boundingBox();
+                    assert.ok(rect&&rect.width>8&&rect.height>8&&rect.x>=-1&&rect.x+rect.width<=width+1);
+                    const title=await windows.first().getAttribute('title'),aria=await windows.first().getAttribute('aria-label');
+                    assert.ok(title?.includes(version)&&aria?.includes(version)&&title.includes('unsigned'));
+                    console.log('PASS live '+route+' '+label+' '+JSON.stringify({actualUrl:page.url(),http:response.status(),windowsVisible:await windows.count(),androidLinks:await page.locator('a[href="'+android+'"]').count(),rect,title,aria}));
+                  }finally{await context.close()}
+                }
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
