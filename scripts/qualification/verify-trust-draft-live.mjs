@@ -71,7 +71,7 @@ try {
   await mkdir('trust-live-evidence',{recursive:true});
   await send('Network.enable');await send('Network.setCacheDisabled',{cacheDisabled:true});
   for(const {name,base} of hosts) {
-    for(const width of [1200,390,320]) {
+    for(const width of [1200,1024,900,871,820,390,320]) {
       await send('Emulation.setDeviceMetricsOverride',{width,height:900,screenWidth:width,screenHeight:900,deviceScaleFactor:1,mobile:false});
       const direct=new URL('trust/',base);
       await send('Page.navigate',{url:direct.href});
@@ -106,7 +106,18 @@ try {
       assert.ok(vanguard.independent.includes('Proposed 100% Direct Ownership')&&vanguard.independent.includes('not proposed as a subsidiary')&&vanguard.independent.includes('Proposed · Not Certified'));
       assert.ok(vanguard.bridgeText.includes('Commercial IP Licensing · Not Ownership')&&vanguard.bridgeStyle==='dashed');
       assert.ok(vanguard.compliance.includes('SBA affiliation')&&vanguard.compliance.includes('FAR 52.219-14'));
-      assert.ok(width>=1200?vanguard.right>vanguard.left&&Math.abs(vanguard.topLeft-vanguard.topRight)<2:vanguard.topRight>vanguard.topLeft);
+      assert.ok(width>=871?vanguard.right>vanguard.left&&Math.abs(vanguard.topLeft-vanguard.topRight)<2:vanguard.topRight>vanguard.topLeft);
+      const rowGeometry=await evaluate(`(()=>{
+        const branches=[...document.querySelectorAll('.trust-ownership-branches > .trust-branch')];
+        const box=n=>{const r=n.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,left:r.left,right:r.right};};
+        return {branches:branches.map(box),rows:[0,1,2,3].map(i=>branches.map(b=>box(b.children[i]))),arrows:branches.map(b=>box(b.children[2].querySelector('svg'))),labels:branches.map(b=>box(b.children[2].querySelector('span')))};
+      })()`);
+      const rowErrors=rowGeometry.rows.map(([a,b])=>Math.max(Math.abs(a.top-b.top),Math.abs(a.bottom-b.bottom),Math.abs(a.height-b.height)));
+      if(width>=871) {
+        assert.ok(rowErrors.every(error=>error<=.75),name+' '+width+' mismatched rows: '+JSON.stringify(rowGeometry));
+        assert.ok(Math.abs(rowGeometry.arrows[0].top-rowGeometry.arrows[1].top)<=.75&&Math.abs(rowGeometry.labels[0].top-rowGeometry.labels[1].top)<=.75);
+      } else assert.ok(rowGeometry.branches[1].top>=rowGeometry.branches[0].bottom&&Math.abs(rowGeometry.branches[0].left-rowGeometry.branches[1].left)<=.75);
+      console.log('ROW GEOMETRY',name,width,width>=871?JSON.stringify(rowErrors):'stacked');
       assert.equal(details.title,'The Trust | Somniel');
       assert.equal(details.heading,'The Trust');
       assert.equal(details.pillars,3);
@@ -134,6 +145,8 @@ try {
         assert.equal(await evaluate("document.querySelector('.trust-pillar-grid').getBoundingClientRect().width>0"),true);
         if(theme==='dark') assert.equal(await evaluate("getComputedStyle(document.querySelector('.trust-ownership-card')).backgroundColor"),'rgb(25, 28, 36)');
         if(name==='canonical'&&[1200,390].includes(width)) {
+          await evaluate("document.querySelector('.trust-ownership-branches').scrollIntoView({block:'start'}); true");
+          await wait(150);
           const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
           await writeFile(join('trust-live-evidence',name+'-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'));
         }
@@ -143,7 +156,7 @@ try {
       assert.equal(await evaluate("document.querySelector('#root footer a[href$=\\\"/trust\\\"]')!==null"),true);
       await evaluate("document.querySelector('#root footer a[href$=\\\"/trust\\\"]').click()");
       await until("document.querySelector('#root [data-testid=trust-page]')!==null",name+' '+width+' footer return');
-      console.log('PASS',name,width,'actual Chrome; independent direct-ownership Vanguard branch, dashed license link, readiness and safeguards, Title Case labels, unchanged sentence-case question, charcoal hero, gold emblem, neutral dark ownership card, draft and conditional ownership, diagram, flow, four accordions, legal refs, nav/footer, light/dark, no clipping',JSON.stringify({heroWidth:details.heroWidth,heroHeight:details.heroHeight}));
+      console.log('PASS',name,width,'actual Chrome; paired ownership row geometry, independent direct-ownership Vanguard branch, dashed license link, readiness and safeguards, Title Case labels, unchanged sentence-case question, charcoal hero, gold emblem, neutral dark ownership card, draft and conditional ownership, diagram, flow, four accordions, legal refs, nav/footer, light/dark, no clipping',JSON.stringify({heroWidth:details.heroWidth,heroHeight:details.heroHeight}));
     }
   }
 } finally {
