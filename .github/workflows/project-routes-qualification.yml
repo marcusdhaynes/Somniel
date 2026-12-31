@@ -24,4 +24,5 @@ jobs:
       - run: node --experimental-websocket scripts/verify-rendered-banner-heights.mjs
       - run: GITHUB_PAGES=true npm run build
       - run: node scripts/prerender-public.mjs pages
+      - run: node scripts/verify-public-prerender.mjs pages
       - run: SOMNIEL_REQUIRE_AXIOM=1 node scripts/verify-project-routes.mjs pages

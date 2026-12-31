@@ -205,6 +205,53 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       iframe.remove();
     }
     }
+    // Trust is an editorial page (not a compact catalog). Verify in-place
+    // navigation, direct deep-link loading, responsive content and active nav.
+    for (const viewport of viewportWidths) {
+      const iframe = document.createElement('iframe');
+      iframe.src = '/trust/';
+      iframe.style.cssText = 'position:absolute;top:10000px;left:0;width:' + viewport + 'px;height:1600px;opacity:0;pointer-events:none;border:0';
+      document.body.append(iframe);
+      const start = Date.now();
+      let doc, trust;
+      while (Date.now() - start < timeout) {
+        doc = iframe.contentDocument;
+        trust = doc?.querySelector('[data-testid="trust-page"]');
+        if (trust) break;
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      if (!trust) throw Error('Trust deep link did not render at ' + viewport + 'px');
+      await doc.fonts.ready;
+      if (doc.title !== 'The Trust | Somniel' || trust.querySelector('h1')?.textContent !== 'The Trust' ||
+          trust.querySelectorAll('.trust-pillar').length !== 3 ||
+          !trust.textContent.includes('What is a dynasty trust?') ||
+          !trust.querySelector('.trust-notice')?.textContent.includes('applicable law'))
+        throw Error('Incomplete public trust overview at ' + viewport + 'px');
+      const bounds = trust.getBoundingClientRect();
+      for (const node of trust.querySelectorAll('h1,h2,h3,p,.trust-emblem,aside')) {
+        const rect = node.getBoundingClientRect();
+        if (!rect.width || !rect.height || rect.left < bounds.left - 1 || rect.right > bounds.right + 1 ||
+            node.scrollWidth > node.clientWidth + 1 && node.tagName.toLowerCase() !== 'svg')
+          throw Error('Trust content clipped at ' + viewport + 'px: ' + node.textContent.slice(0, 40));
+      }
+      if (doc.documentElement.scrollWidth > viewport + 1) throw Error('Trust page horizontal overflow at ' + viewport + 'px');
+      const mobile = viewport < 768;
+      if (mobile) doc.querySelector('button[aria-label="Open navigation menu"]')?.click();
+      const nav = Array.from(doc.querySelectorAll('nav a[href="/trust"]')).find(a => a.getBoundingClientRect().width > 0);
+      if (nav?.getAttribute('aria-current') !== 'page') throw Error('Trust navigation not visible/current at ' + viewport + 'px');
+      if (!doc.querySelector('footer a[href="/trust"]')) throw Error('Trust footer link missing');
+      if (mobile) doc.querySelector('button[aria-label="Close navigation menu"]')?.click();
+      trust.querySelector('a[href="/founders"]').click();
+      const linkedUntil = Date.now() + timeout;
+      while (!doc.querySelector('.public-section-hero h1') && Date.now() < linkedUntil) await new Promise(resolve => setTimeout(resolve, 80));
+      if (!doc.querySelector('.public-section-hero h1')?.textContent.includes('Meet the Founders')) throw Error('Trust leadership link failed at ' + viewport + 'px');
+      doc.querySelector('footer a[href="/trust"]').click();
+      const returnUntil = Date.now() + timeout;
+      while (!doc.querySelector('[data-testid="trust-page"]') && Date.now() < returnUntil) await new Promise(resolve => setTimeout(resolve, 80));
+      if (!doc.querySelector('[data-testid="trust-page"]')) throw Error('Footer Trust navigation failed at ' + viewport + 'px');
+      results.push({ trust: 'direct route, visible navigation, three values, overflow-free, leadership and footer links', viewport });
+      iframe.remove();
+    }
     const app = document.createElement('iframe');
     app.src = '/axiom/';
     document.body.append(app);

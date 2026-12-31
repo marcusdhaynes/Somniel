@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { TRUST_OVERVIEW as trust } from '../src/data/trustOverview.mjs';
 import { PUBLIC_DEFAULTS, withPublishedLeadership } from '../src/data/publicFallback.mjs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -8,6 +9,7 @@ const prefix = mode === 'pages' ? '/Somniel/assets/' : '/assets/';
 for (const [route,title] of [
   ['','The Architecture of Tomorrow'], ['projects','Future Initiatives'],
   ['founders','Meet the Founders'], ['subsidiaries','Subsidiary Businesses'],
+  ['trust',trust.title],
   ['crypto','Crypto'], ['games','Games']
 ]) {
   const file = join('dist',route,'index.html');
@@ -15,6 +17,15 @@ for (const [route,title] of [
   if (!html.includes('<div id="somniel-static-shell">') || !html.includes(title) ||
     !html.includes(prefix) || !html.includes('id="root"')) {
     throw new Error('Broken pre-rendered page '+file);
+  }
+  const trustHref = (mode === 'pages' ? '/Somniel/' : '/') + 'trust/';
+  assert.ok(html.includes('href="' + trustHref + '">Trust</a>'), 'Trust link missing in no-JS navigation');
+  if (route === 'trust') {
+    for (const text of [trust.headline, trust.introduction, trust.conceptTitle, trust.concept, trust.valuesTitle, trust.closing, trust.notice, ...trust.values.flatMap(v => [v.title,v.description])]) {
+      assert.ok(html.includes(text), 'Trust overview missing in static page: ' + text);
+    }
+    assert.ok(html.includes('<title>The Trust | Somniel</title>'));
+    assert.ok(html.includes('href="' + (mode === 'pages' ? '/Somniel/' : '/') + 'founders/">Explore Somniel leadership</a>'));
   }
   if (route === 'founders') {
     assert.ok(html.includes('Somniel Synchreaua — Founder'));
@@ -25,7 +36,7 @@ for (const [route,title] of [
     assert.ok(!html.includes('C.E.O. [U.C.]'));
   }
 }
-console.log('PASS '+mode+': six public routes have initial HTML, JS assets and a React mount.');
+console.log('PASS '+mode+': seven public routes have initial HTML, JS assets and a React mount.');
 
 const namesAndRoles = roster => roster.map(({name, role}) => [name, role]);
 const expected = [['Somniel Synchreaua', 'Founder'], ['Amal Esmail', 'CEO']];

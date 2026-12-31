@@ -50,6 +50,7 @@ const PublicLayout: React.FC = () => {
                 <ul className="space-y-2 text-[10px] font-medium tracking-widest text-muted/60 uppercase">
                   <li><Link to="/subsidiaries" className="hover:text-accent transition-colors">Subsidiaries</Link></li>
                   <li><Link to="/founders" className="hover:text-accent transition-colors">Founders</Link></li>
+                  <li><Link to="/trust" className="hover:text-accent transition-colors">Trust</Link></li>
                   <li><Link to="/projects" className="hover:text-accent transition-colors">Projects</Link></li>
                 </ul>
               </div>

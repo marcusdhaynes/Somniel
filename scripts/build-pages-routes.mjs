@@ -2,7 +2,7 @@ import { mkdir, copyFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const routes = [
-  'login', 'projects', 'founders', 'subsidiaries', 'auth-bridge', 'crypto', 'games',
+  'login', 'projects', 'founders', 'trust', 'subsidiaries', 'auth-bridge', 'crypto', 'games',
   'dashboard', 'dashboard/files', 'dashboard/settings',
   'admin', 'admin/employees', 'admin/payroll', 'admin/payscale',
   'admin/cms', 'admin/roadmap', 'admin/settings',
