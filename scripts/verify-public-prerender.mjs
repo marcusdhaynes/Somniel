@@ -28,7 +28,10 @@ for (const [route,title] of [
       assert.ok(html.includes(escape(text)), 'Trust capitalization missing in static page: ' + text);
     assert.ok(html.includes('.trust-static .trust-static-hero .eyebrow{text-transform:none}'), 'Trust static eyebrow must preserve authored Title Case');
     for (const text of visibleCopy) assert.ok(html.includes(escape(text)), 'Trust overview missing in static page: ' + text);
-    for (const ref of trust.references) assert.ok(html.includes('href="' + ref.href + '"'), 'Missing official legal source: ' + ref.title);
+    const v = trust.vanguard;
+    const vanguardCopy = [trust.trustBranchTitle,v.branchTitle,v.status,v.owner.title,v.owner.label,v.owner.description,v.company.title,v.company.label,v.company.description,v.relationshipTitle,v.relationship,v.rolesTitle,v.rolesIntro,v.capabilitiesTitle,v.capabilitiesIntro,...v.capabilities,v.flowTitle,v.flowIntro,v.flowNote,v.readinessTitle,v.readinessIntro,v.safeguardsTitle,v.referencesTitle,...[v.roles,v.flow,v.readiness,v.safeguards].flat().flatMap(item=>[item.title,item.description])];
+    for (const text of vanguardCopy) assert.ok(html.includes(escape(text)), 'Vanguard first paint missing: ' + text);
+    for (const ref of [...trust.references,...v.references]) assert.ok(html.includes('href="' + ref.href + '"'), 'Missing official legal source: ' + ref.title);
     assert.ok(html.includes('Draft · Unsigned · Unfunded') && html.includes('has not transferred any interest'), 'Missing prominent draft disclosure');
     assert.ok(html.includes('<title>The Trust | Somniel</title>'));
     assert.ok(html.includes('href="' + (mode === 'pages' ? '/Somniel/' : '/') + 'founders/">Explore Somniel Leadership</a>'));
