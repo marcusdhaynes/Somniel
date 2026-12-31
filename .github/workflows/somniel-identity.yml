@@ -2,10 +2,10 @@ name: Somniel Identity contract
 on:
   push:
     branches: [main,verify/native-oauth-contract-followup]
-    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','scripts/test-somniel-logout.mjs','scripts/test-somniel-refresh-rotation.mjs','test/metabolic-return.test.mjs','.github/workflows/somniel-identity.yml']
+    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','scripts/test-somniel-logout.mjs','scripts/test-somniel-refresh-rotation.mjs','scripts/test-somniel-refresh-browser.mjs','test/metabolic-return.test.mjs','.github/workflows/somniel-identity.yml']
   pull_request:
     branches: [main]
-    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','scripts/test-somniel-logout.mjs','scripts/test-somniel-refresh-rotation.mjs','test/metabolic-return.test.mjs','.github/workflows/somniel-identity.yml']
+    paths: ['public/somniel-login/**','scripts/test-somniel-identity.mjs','scripts/test-somniel-logout.mjs','scripts/test-somniel-refresh-rotation.mjs','scripts/test-somniel-refresh-browser.mjs','test/metabolic-return.test.mjs','.github/workflows/somniel-identity.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,8 +16,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --check public/somniel-login/account/portal.mjs
       - run: node --test scripts/test-somniel-identity.mjs scripts/test-somniel-logout.mjs scripts/test-somniel-refresh-rotation.mjs scripts/test-owner-relay-scopes.mjs test/metabolic-return.test.mjs
+      - name: Install headless browser driver for production race qualification
+        run: npm install --prefix "$RUNNER_TEMP/somniel-browser" --no-audit --no-fund playwright@1.62.1
+      - name: Actual Chromium two-tab refresh rotation versus historical baseline
+        run: |
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/somniel-browser/node_modules/playwright/index.mjs"
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          test -n "$CHROME_PATH"
+          node scripts/test-somniel-refresh-browser.mjs
