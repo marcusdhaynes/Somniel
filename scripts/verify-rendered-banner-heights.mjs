@@ -207,7 +207,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
     }
     // Trust is an editorial page (not a compact catalog). Verify in-place
     // navigation, direct deep-link loading, responsive content and active nav.
-    for (const viewport of viewportWidths) {
+    for (const viewport of [1200, 1024, 900, 871, 820, 390, 320]) {
       const iframe = document.createElement('iframe');
       iframe.src = '/trust/';
       iframe.style.cssText = 'position:absolute;top:10000px;left:0;width:' + viewport + 'px;height:1600px;opacity:0;pointer-events:none;border:0';
@@ -264,6 +264,26 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           !trust.querySelector('.trust-procurement').textContent.includes('SBA affiliation') ||
           !trust.querySelector('.trust-procurement').textContent.includes('FAR 52.219-14'))
         throw Error('Incomplete or ambiguous Vanguard structure at ' + viewport + 'px');
+      // Paired ownership rows use intrinsic heights based on the taller
+      // content, not guessed pixel heights. No lower-branch ownership edges.
+      const alignedRows = [];
+      if (viewport >= 871) {
+        for (let row=0; row<4; row++) {
+          const first=branches[0].children[row].getBoundingClientRect();
+          const second=branches[1].children[row].getBoundingClientRect();
+          const delta=Math.max(Math.abs(first.top-second.top),Math.abs(first.bottom-second.bottom),Math.abs(first.height-second.height));
+          alignedRows.push({row,delta,firstHeight:first.height,secondHeight:second.height});
+          if (delta > .75 || second.left <= first.left) throw Error('Trust shared row mismatch at '+viewport+'px: '+JSON.stringify(alignedRows));
+        }
+        for(const selector of ['svg','span']) {
+          const a=branches[0].children[2].querySelector(selector).getBoundingClientRect();
+          const b=branches[1].children[2].querySelector(selector).getBoundingClientRect();
+          if(Math.abs(a.top-b.top)>.75) throw Error('Trust connector '+selector+' alignment mismatch at '+viewport+'px');
+        }
+      } else {
+        const a=branches[0].getBoundingClientRect(),b=branches[1].getBoundingClientRect();
+        if(b.top<a.bottom||Math.abs(a.left-b.left)>.75) throw Error('Trust mobile branches must stack at '+viewport+'px');
+      }
       const heroStyle = iframe.contentWindow.getComputedStyle(trust.querySelector('.trust-hero'));
       if (!heroStyle.backgroundImage.includes('rgb(51, 57, 67)') ||
           !heroStyle.backgroundImage.includes('rgb(11, 14, 20)') ||
@@ -304,7 +324,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       const returnUntil = Date.now() + timeout;
       while (!doc.querySelector('[data-testid="trust-page"]') && Date.now() < returnUntil) await new Promise(resolve => setTimeout(resolve, 80));
       if (!doc.querySelector('[data-testid="trust-page"]')) throw Error('Footer Trust navigation failed at ' + viewport + 'px');
-      results.push({ trust: 'draft status, timeline, structure, distributions, four accordions, legal references, no clipping and navigation', viewport });
+      results.push({ trust: 'draft status, timeline, structure, distributions, four accordions, legal references, no clipping and navigation', viewport, alignedRows });
       iframe.remove();
     }
     const app = document.createElement('iframe');
