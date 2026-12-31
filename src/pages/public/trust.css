@@ -286,3 +286,44 @@
     .trust-branch > .trust-diagram-connector { justify-content:flex-start; }
   }
 }
+
+
+/* Equity hierarchy: aligned owner and LLC levels, explicit ownership
+   percentages, distinct non-equity commercial bridge. On narrow screens
+   readable ownership summaries replace the decorative arrows. */
+.trust-chart-title,.trust-chart-roles>h3,.trust-chart-economics>h3 { font-size:19px; line-height:1.35; font-weight:650; margin-bottom:9px !important; }
+.trust-chart-title { text-align:center; }
+.trust-chart-legend { display:flex; justify-content:center; flex-wrap:wrap; gap:6px 18px; margin-bottom:17px; color:var(--muted); font-size:11px; }
+.trust-chart-legend>span { display:flex; align-items:center; gap:6px; }
+.trust-chart-legend i { width:21px; border-top:2px solid var(--diagram-accent); }
+.trust-chart-legend i.is-dashed { border-top-style:dashed; }
+.trust-hierarchy { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; align-items:stretch; }
+.trust-hierarchy-owner,.trust-hierarchy-llc { text-align:center; min-width:0; margin-inline:7px; }
+.trust-hierarchy-owner .trust-role-icon,.trust-hierarchy-llc .trust-role-icon { margin-inline:auto; }
+.trust-hierarchy-owner { grid-row:1; border-color:#a9865280; }
+.trust-chart-trust,.trust-chart-holdings { grid-column:1; }
+.trust-chart-veteran,.trust-chart-vanguard { grid-column:2; }
+.trust-hierarchy-llc { grid-row:3; }
+.trust-equity-edges { grid-column:1/-1; grid-row:2; height:105px; position:relative; color:var(--diagram-accent); }
+.trust-equity-edges svg { width:100%; height:100%; display:block; }
+.trust-equity-edges svg>path { stroke:currentColor; stroke-width:2; vector-effect:non-scaling-stroke; fill:none; marker-end:url(#trust-equity-arrow); }
+.trust-edge-label { position:absolute; transform:translateX(-50%); max-width:31%; text-align:center; color:var(--fg); background:var(--surface); border:1px solid #bca16c80; border-radius:7px; padding:4px 7px; font-weight:650; font-size:11px; line-height:1.3; }
+.trust-edge-holdings { left:25%; bottom:9px; }
+.trust-edge-minority { left:50%; top:14px; }
+.trust-edge-veteran { left:75%; bottom:9px; }
+.trust-equity-summary,.trust-equity-split { display:grid; gap:6px; margin:13px 0; }
+.trust-equity-summary,.trust-equity-split>div { background:var(--bg); border:1px solid var(--border); border-radius:9px; padding:10px 6px; }
+.trust-equity-split { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.trust-equity-summary strong,.trust-equity-split strong { display:block; font:600 27px/1.15 var(--font-serif,Georgia),Georgia,serif; color:var(--diagram-accent); }
+.trust-equity-summary span,.trust-equity-split span { display:block; font-size:11px; line-height:1.4; font-weight:650; margin-top:5px; }
+.trust-chart-economics,.trust-chart-roles { margin-top:14px; border:1px solid var(--border); background:var(--surface); border-radius:14px; padding:clamp(14px,2vw,20px); }
+.trust-chart-economics p { color:var(--muted); font-size:13px; line-height:1.7; }
+.trust-chart-role-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.trust-chart-role-grid .trust-diagram-node { background:var(--bg); }
+@media (max-width:760px) {
+  .trust-hierarchy { grid-template-columns:1fr; gap:10px; }
+  .trust-hierarchy-owner,.trust-hierarchy-llc { grid-column:1; grid-row:auto; margin-inline:0; }
+  .trust-equity-edges { display:none; }
+  .trust-chart-role-grid { grid-template-columns:1fr; }
+  .trust-chart-legend { display:none; }
+}
