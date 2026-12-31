@@ -45,3 +45,37 @@ test('Calliopen production roots and GitHub Pages roundtrip ordinary Google/Tele
  for(const bad of ['http://calliopen.com','https://calliopen.com.evil.invalid','https://calliopen.com:8443','https://evil.calliopen.com','https://calliopen.com/other'])assert.equal(fixture(relayAppOAuth,'calliopen_oauth',bad,'google'),null);
  for(const marker of ['proseu_oauth','minternet_oauth','plutrade_oauth'])assert.equal(fixture(relayAppOAuth,marker,'https://calliopen.com','google'),null);
 });
+
+test('Deltos exact Pages PKCE relay starts either identity provider and consumes one callback',()=>{
+ const origin='https://marcusdhaynes.github.io',path='/Deltos/',nonce='n'.repeat(32),challenge='x'.repeat(43);
+ for(const provider of ['google','custom:telegram']){
+  const store=new Map(),nav=[];
+  const location={href:base+'#'+new URLSearchParams({deltos_oauth:'1',origin,nonce,provider,challenge}),replace(x){nav.push(x)}};
+  const win={location,history:{replaceState(){}},sessionStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},document:{body:{}}};
+  assert.equal(relayAppOAuth(win),true);
+  const start=new URL(nav.at(-1));assert.equal(start.searchParams.get('provider'),provider);assert.equal(start.searchParams.get('redirect_to'),base);assert.equal(start.searchParams.get('code_challenge'),challenge);assert.equal(start.searchParams.get('code_challenge_method'),'s256');
+  location.href=base+'?code=fixture-code';assert.equal(relayAppOAuth(win),true);
+  const target=new URL(nav.at(-1));assert.equal(target.origin,origin);assert.equal(target.pathname,path);assert.deepEqual([...target.searchParams.entries()],[['deltos_oauth',nonce],['code','fixture-code']]);assert.equal(store.size,0);
+  assert.equal(relayAppOAuth(win),false);
+ }
+ for(const bad of ['https://deltos.com','http://marcusdhaynes.github.io','https://marcusdhaynes.github.io.evil.invalid','https://marcusdhaynes.github.io/Other/','https://marcusdhaynes.github.io:8443'])assert.equal(fixture(relayAppOAuth,'deltos_oauth',bad,'google'),null);
+});
+
+test('Mnemosyne exact Pages relay supports ordinary identity, never broadens mounted/custom origins',()=>{
+ const origin='https://marcusdhaynes.github.io',path='/Mnemosyne/',nonce='m'.repeat(32),challenge='q'.repeat(43);
+ for(const provider of ['google','custom:telegram']){
+  const storage=new Map(),nav=[];
+  const location={href:base+'#'+new URLSearchParams({mnemosyne_oauth:'1',origin,nonce,provider,challenge}),replace(x){nav.push(x)}};
+  const win={location,history:{replaceState(){}},sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},document:{body:{}}};
+  assert.equal(relayAppOAuth(win),true);const request=new URL(nav.at(-1));
+  assert.equal(request.searchParams.get('provider'),provider);assert.equal(request.searchParams.get('redirect_to'),base);assert.equal(request.searchParams.get('code_challenge'),challenge);assert.equal(request.searchParams.get('code_challenge_method'),'s256');
+  location.href=base+'?code=fixture-code';assert.equal(relayAppOAuth(win),true);
+  const returned=new URL(nav.at(-1));assert.equal(returned.origin,origin);assert.equal(returned.pathname,path);assert.deepEqual([...returned.searchParams.entries()],[['mnemosyne_oauth',nonce],['code','fixture-code']]);assert.equal(storage.size,0);assert.equal(relayAppOAuth(win),false);
+ }
+ for(const bad of ['https://www.somniel.com','https://somniel.com','https://mnemosyne.com','https://marcusdhaynes.github.io/Other/','https://marcusdhaynes.github.io.evil.invalid'])assert.equal(fixture(relayAppOAuth,'mnemosyne_oauth',bad,'google'),null);
+ for(const marker of ['mnemosyne_oauth','deltos_oauth'])for(const invalid of [{nonce:'short'},{challenge:'short'},{provider:'unknown'}]){
+  const h=new URLSearchParams({[marker]:'1',origin,nonce,challenge,provider:'google',...invalid});
+  let destination=null;const win={location:{href:base+'#'+h,replace:x=>destination=x},history:{replaceState(){}},sessionStorage:{setItem(){throw Error('invalid transaction must not be stored')}},document:{body:{}}};
+  assert.equal(relayAppOAuth(win),true);assert.equal(destination,null);
+ }
+});
