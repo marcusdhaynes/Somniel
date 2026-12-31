@@ -327,7 +327,7 @@ test('relay logout clears, stale set is refused, fresh set is stored', async () 
 test('panel/portal/authorize wiring: listeners, sync hide, refresh, cache-bust', async () => {
   const read = path => readFile(new URL(path, import.meta.url), 'utf8');
   const panel = await read('../public/somniel-login/v1/panel.mjs');
-  assert.ok(panel.includes("export const VERSION='1.10.1'"));
+  assert.ok(panel.includes("export const VERSION='1.11.0'"));
   assert.ok(panel.includes("window.addEventListener('storage'"));
   assert.ok(panel.includes("window.addEventListener('focus'"));
   assert.ok(panel.includes('visibilitychange'));
@@ -337,44 +337,42 @@ test('panel/portal/authorize wiring: listeners, sync hide, refresh, cache-bust',
   const portal = await read('../public/somniel-login/account/portal.mjs');
   assert.ok(portal.includes('await refreshLoggedInIndicator(root)'));
   assert.ok(portal.includes('bridgeLogoutURL'));
-  assert.ok(portal.includes('panel.mjs?v=20261230-refresh2'));
+  assert.ok(portal.includes('panel.mjs?v=20261231-remember1'));
   const authorize = await read('../public/somniel-login/authorize/authorize.mjs');
   assert.ok(authorize.includes('clearStaleSharedIdentity'));
-  assert.ok(authorize.includes('panel.mjs?v=20261230-refresh2'));
+  assert.ok(authorize.includes('panel.mjs?v=20261231-remember1'));
   const render = await read('./render-project-routes.mjs');
   assert.ok(render.includes('somniel.identity.logout.ts.v1'));
   assert.ok(render.includes('somniel.identity.shared.epoch.v1'));
 });
 
-test('panel 1.10.1: Shellagram authorization checkbox restored after Stay Logged In', async () => {
+test('panel 1.11.0: one Remember Me checkbox combines Stay Logged In + Shellagram', async () => {
   const panel = await readFile(new URL('../public/somniel-login/v1/panel.mjs', import.meta.url), 'utf8');
-  const stay = '<label class=\\"sl-keep-signed-in\\"><input id=\\"keepSignedIn\\" type=\\"checkbox\\"> Stay Logged In</label>';
-  const row = '<label class=\\"sl-keep-signed-in sl-shellagram-consent\\" id=\\"shellagramOneQrRow\\"><input id=\\"connectShellagram\\" type=\\"checkbox\\"> Also connect my Telegram messages to Shellagram (requires Telegram approval).</label>';
-  assert.ok(panel.includes(stay + row), 'v1.6 authorization row immediately after Stay Logged In');
-  // Default unchecked, never persisted.
-  assert.ok(panel.includes("if(auth){auth.autocomplete='off';auth.checked=false;}"));
+  const remember = '<label class=\\"sl-keep-signed-in\\"><input id=\\"keepSignedIn\\" type=\\"checkbox\\"> Remember Me</label>';
+  assert.ok(panel.includes(remember), 'single Remember Me checkbox keeps the #keepSignedIn host contract id');
+  assert.equal(panel.split('type=\\"checkbox\\"').length - 1, 1, 'exactly one checkbox in the panel template');
+  assert.ok(!panel.includes('connectShellagram'), 'no separate Shellagram authorization checkbox/id');
+  assert.ok(!panel.includes('Also connect my Telegram messages to Shellagram'), 'no old authorization label');
+  assert.ok(!panel.includes('> Stay Logged In</label>'), 'no old Stay Logged In label');
+  // Combined box follows Stay pre-check behavior (persisted keep flag).
+  assert.ok(panel.includes("input.checked=!clearStaleSharedIdentity()&&localStorage.getItem(KEEP_SIGNED_IN_KEY)==='1'"));
   assert.ok(!panel.includes('connectShellagram.v1'), 'no persisted authorization key');
-  assert.ok(!/localStorage\.setItem\([^)]*connectShellagram/.test(panel));
+  // Legacy authInput readers see the same Remember Me box.
+  assert.ok(panel.includes('authInput:input,'));
   // takeIntent stays false for host adapters.
   assert.ok(panel.includes('takeIntent(){return false;}'));
-  // wireOneQr gates on the authorization box, not Stay Logged In.
-  assert.ok(panel.includes("const auth=root.querySelector('#connectShellagram');\n   if(!auth?.checked||auth.disabled||oneQrBusy)return;"));
-  assert.ok(!panel.includes('if(!box?.checked||box.disabled||oneQrBusy)return;'));
-  // Authorized Telegram forces Stay checked (historical v1.6).
-  assert.ok(panel.includes("const keep=root.querySelector('#keepSignedIn');\n   if(keep)keep.checked=true;"));
-  // Google clears the authorization.
-  assert.ok(panel.includes("if(anyButton.id==='oauth-google'||anyButton.dataset.provider==='google')clearShellagramAuth(root);"));
-  // Failure: no auto-OIDC, message says uncheck the Shellagram box, box cleared.
-  assert.ok(panel.includes('Uncheck the Shellagram box for standard Telegram sign-in'));
+  // wireOneQr gates on Remember Me: checked + Telegram = one-QR + persist.
+  assert.ok(panel.includes("const keep=root.querySelector('#keepSignedIn');\n   if(!keep?.checked||keep.disabled||oneQrBusy)return;"));
+  // Google/other never clears Remember Me (checked + other = persist).
+  assert.ok(!panel.includes('clearShellagramAuth'));
+  // Failure: no auto-OIDC, message says uncheck Remember Me, box left as set.
+  assert.ok(panel.includes('Uncheck Remember Me for standard Telegram sign-in'));
   assert.ok(!panel.includes('button.click()'), 'failure never re-dispatches Telegram OIDC');
-  assert.ok(panel.includes('clearShellagramAuth(root);\n       oneQrStatus(root,ONE_QR_FAILED);'));
-  // hideLoggedInIndicator unchecks both boxes.
-  assert.ok(panel.includes("for(const sel of ['#keepSignedIn','#connectShellagram'])"));
-  // Long authorization label wraps.
-  assert.ok(panel.includes('.sl-shellagram-consent{white-space:normal'));
+  // hideLoggedInIndicator unchecks the one box.
+  assert.ok(panel.includes("const box=root.querySelector('#keepSignedIn');if(box)box.checked=false;"));
   // Cache-busts on portal/authorize entries.
   const portalHtml = await readFile(new URL('../public/somniel-login/account/index.html', import.meta.url), 'utf8');
   const authorizeHtml = await readFile(new URL('../public/somniel-login/authorize/index.html', import.meta.url), 'utf8');
-  assert.ok(portalHtml.includes('portal.mjs?v=20261230-refresh2'));
-  assert.ok(authorizeHtml.includes('authorize.mjs?v=20261230-refresh2'));
+  assert.ok(portalHtml.includes('portal.mjs?v=20261231-remember1'));
+  assert.ok(authorizeHtml.includes('authorize.mjs?v=20261231-remember1'));
 });
