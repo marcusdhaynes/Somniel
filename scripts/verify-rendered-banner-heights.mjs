@@ -229,7 +229,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           !trust.querySelector('.trust-status-card')?.textContent.includes('has not transferred any interest') ||
           !trust.querySelector('.trust-ownership-card')?.textContent.includes('Only after valid execution') ||
           trust.querySelectorAll('.trust-timeline-step').length !== 6 ||
-          trust.querySelectorAll('.trust-diagram-node').length !== 8 ||
+          trust.querySelectorAll('.trust-diagram-node').length !== 19 ||
           trust.querySelectorAll('.trust-flow-step').length !== 6 ||
           trust.querySelectorAll('.trust-recipient').length !== 2 ||
           trust.querySelectorAll('.trust-review-grid li').length !== 8 ||
@@ -252,7 +252,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         !nodes[2].textContent.includes('Proposed 100% Trust Ownership') || !nodes[3].textContent.includes('49%') || !nodes[3].textContent.includes('Proposed · Not Certified') ||
         !nodes[3].textContent.includes('passive minority owner') || trust.textContent.includes('Proposed 100% Direct Ownership') ||
         chart.querySelectorAll('.trust-equity-edges svg>path').length!==3 || !bridge.textContent.includes('Commercial IP Licensing · Not Ownership') ||
-        iframe.contentWindow.getComputedStyle(bridge).borderTopStyle!=='dashed' || trust.querySelectorAll('.trust-chart-role-grid .trust-diagram-node').length!==4 ||
+        iframe.contentWindow.getComputedStyle(bridge).borderTopStyle!=='dashed' || trust.querySelectorAll('.trust-chart-roles .trust-diagram-node').length!==4 ||
         !trust.querySelector('.trust-chart-economics').textContent.includes('liquidation rights') ||
         trust.querySelectorAll('.trust-business-card').length!==2 || trust.querySelectorAll('.trust-capabilities li').length!==4 ||
         trust.querySelectorAll('.trust-readiness .trust-timeline-step').length!==3 || trust.querySelectorAll('.trust-compliance li').length!==4 ||
@@ -274,6 +274,28 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       }else{
         if(boxes.some((box,i)=>i>0&&box.top<boxes[i-1].bottom)||chart.querySelector('.trust-equity-edges').getBoundingClientRect().height!==0)throw Error('Mobile hierarchy not stacked');
       }
+      const cash=trust.querySelector('.trust-cashflow-section'),cashPairs=[...cash.querySelectorAll('.trust-cashflow-pair:not(.cash-receipt-connectors)')];
+      if(cash.previousElementSibling!==trust.querySelector('.trust-structure') || cashPairs.length!==4 ||
+        cash.querySelectorAll('.trust-diagram-node').length!==11 ||
+        cash.querySelectorAll('.trust-cash-edges svg>path').length!==3 ||
+        !cash.textContent.includes('not gross receipts or guaranteed payments') ||
+        !cash.textContent.includes('Vanguard → Holdings') ||
+        !cash.textContent.includes('fair-market software license fees') ||
+        !cash.textContent.includes('100% · Holdings to Trust') ||
+        !cash.textContent.includes('49% · Vanguard to Trust') ||
+        !cash.textContent.includes('51% · Vanguard to Veteran') ||
+        !cash.textContent.includes('Trustee Administration') ||
+        !cash.textContent.includes('Proposed Lifetime Income Beneficiary') ||
+        !cash.textContent.includes('Other Eligible Distributions') ||
+        iframe.contentWindow.getComputedStyle(cash.querySelector('.trust-cash-license')).borderTopStyle!=='dashed')
+        throw Error('Incomplete cashflow hierarchy');
+      const cashBoxes=cashPairs.map(p=>[...p.children].map(n=>n.getBoundingClientRect()));
+      if(viewport>760){
+        for(const [a,b] of cashBoxes)if(Math.abs(a.top-b.top)>.75||Math.abs(a.bottom-b.bottom)>.75)throw Error('Cashflow pair misaligned');
+        const labels=[...cash.querySelectorAll('.trust-cash-edges .trust-edge-label')].map(n=>n.getBoundingClientRect());
+        if(labels.length!==3||labels.some(b=>b.width<=0))throw Error('Cashflow edge labels missing');
+        for(let j=0;j<labels.length;j++)for(let k=j+1;k<labels.length;k++)if(labels[j].left<labels[k].right&&labels[j].right>labels[k].left&&labels[j].top<labels[k].bottom&&labels[j].bottom>labels[k].top)throw Error('Cashflow edge labels overlap');
+      }else if(cashBoxes.some(([a,b])=>b.top<a.bottom)||cash.querySelector('.trust-cash-edges').getBoundingClientRect().height!==0)throw Error('Cashflow mobile levels not stacked');
       const heroStyle = iframe.contentWindow.getComputedStyle(trust.querySelector('.trust-hero'));
       if (!heroStyle.backgroundImage.includes('rgb(51, 57, 67)') ||
           !heroStyle.backgroundImage.includes('rgb(11, 14, 20)') ||
