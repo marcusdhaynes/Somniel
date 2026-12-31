@@ -137,54 +137,46 @@ const Trust: React.FC = () => {
           <p>{trust.structureIntro}</p>
         </header>
         <div className="trust-diagram">
-          <div className="trust-ownership-branches">
-            <section className="trust-branch" aria-label={trust.trustBranchTitle}>
-              <h3 className="trust-branch-heading">{trust.trustBranchTitle}</h3>
-          <article className="trust-diagram-node trust-diagram-central">
-            <div className="trust-role-icon"><Users size={23} aria-hidden="true" /></div>
-            <span className="trust-card-tag">{trust.structure.grantor.label}</span>
-            <h3>{trust.structure.grantor.title}</h3><p>{trust.structure.grantor.description}</p>
-          </article>
-          <div className="trust-diagram-connector"><ArrowDown aria-hidden="true" size={18} /><span>{trust.transferLabel}</span></div>
-          <article className="trust-diagram-node trust-diagram-central is-trustee">
-            <div className="trust-role-icon"><Landmark size={23} aria-hidden="true" /></div>
-            <span className="trust-card-tag">{trust.structure.trustee.label}</span>
-            <h3>{trust.structure.trustee.title}</h3><p>{trust.structure.trustee.description}</p>
-          </article>
-          <div className="trust-diagram-connector"><GitBranch aria-hidden="true" size={22} /><span>Conditional Ownership and Beneficial Rights</span></div>
-          <div className="trust-diagram-grid">
-            <article className="trust-diagram-node">
-              <div className="trust-role-icon"><Building2 size={21} aria-hidden="true" /></div>
-              <span className="trust-card-tag">{trust.structure.company.label}</span>
-              <h3>{trust.structure.company.title}</h3><p>{trust.structure.company.description}</p>
+          <h3 className="trust-chart-title">{trust.ownershipChart.title}</h3>
+          <div className="trust-chart-legend" aria-hidden="true"><span><i />{trust.ownershipChart.ownershipLegend}</span><span><i className="is-dashed" />{trust.ownershipChart.licensingLegend}</span></div>
+          <div className="trust-hierarchy" aria-label="Proposed equity ownership">
+            <article className="trust-diagram-node trust-hierarchy-owner trust-chart-trust">
+              <span className="trust-role-icon"><Landmark size={23} aria-hidden="true" /></span>
+              <span className="trust-card-tag">{trust.ownershipChart.trust.label}</span>
+              <h3>{trust.ownershipChart.trust.title}</h3><p>{trust.ownershipChart.trust.description}</p>
             </article>
-            <article className="trust-diagram-node">
-              <div className="trust-role-icon"><Users size={21} aria-hidden="true" /></div>
-              <span className="trust-card-tag">{trust.structure.beneficiaries.label}</span>
-              <h3>{trust.structure.beneficiaries.title}</h3><p>{trust.structure.beneficiaries.description}</p>
+            <article className="trust-diagram-node trust-hierarchy-owner trust-chart-veteran">
+              <span className="trust-role-icon"><Users size={23} aria-hidden="true" /></span>
+              <span className="trust-card-tag">{vanguard.owner.label}</span>
+              <h3>{vanguard.owner.title}</h3><p>{vanguard.owner.description}</p>
+            </article>
+            <div className="trust-equity-edges" aria-hidden="true">
+              <svg viewBox="0 0 1000 100" preserveAspectRatio="none" focusable="false">
+                <defs><marker id="trust-equity-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6z" fill="currentColor" /></marker></defs>
+                <path d="M250 0V96" /><path d="M250 0V14Q250 27 267 27H690Q716 27 716 50V96" /><path d="M750 0V96" />
+              </svg>
+              <span className="trust-edge-label trust-edge-holdings">{trust.ownershipChart.holdingsEdge}</span>
+              <span className="trust-edge-label trust-edge-minority">{trust.ownershipChart.minorityEdge}</span>
+              <span className="trust-edge-label trust-edge-veteran">{trust.ownershipChart.veteranEdge}</span>
+            </div>
+            <article className="trust-diagram-node trust-hierarchy-llc trust-chart-holdings">
+              <span className="trust-role-icon"><Building2 size={23} aria-hidden="true" /></span>
+              <span className="trust-card-tag">{trust.structure.company.label}</span>
+              <h3>{trust.structure.company.title}</h3>
+              <div className="trust-equity-summary"><strong>100%</strong><span>Trust Ownership</span></div>
+              <p>{trust.structure.company.description}</p>
+            </article>
+            <article className="trust-diagram-node trust-hierarchy-llc trust-chart-vanguard">
+              <span className="trust-role-icon"><Building2 size={23} aria-hidden="true" /></span>
+              <span className="trust-card-tag">{vanguard.company.label}</span>
+              <h3>{vanguard.company.title}</h3>
+              <div className="trust-equity-split"><div><strong>51%</strong><span>Direct Veteran Ownership</span></div><div><strong>49%</strong><span>Passive Trust Interest</span></div></div>
+              <p>{vanguard.company.description}</p><span className="trust-vanguard-status">{vanguard.status}</span>
             </article>
           </div>
-          <article className="trust-diagram-node trust-operations">
-            <div className="trust-role-icon"><GitBranch size={21} aria-hidden="true" /></div>
-            <div><span className="trust-card-tag">{trust.structure.manager.label} · Separate from Trust Authority</span>
-              <h3>{trust.structure.manager.title}</h3><p>{trust.structure.manager.description}</p></div>
-          </article>
-            </section>
-            <section className="trust-branch trust-branch-independent" aria-label={vanguard.branchTitle}>
-              <h3 className="trust-branch-heading">{vanguard.branchTitle}</h3>
-              <article className="trust-diagram-node trust-diagram-central">
-                <div className="trust-role-icon"><Users size={23} aria-hidden="true" /></div>
-                <span className="trust-card-tag">{vanguard.owner.label}</span>
-                <h3>{vanguard.owner.title}</h3><p>{vanguard.owner.description}</p>
-              </article>
-              <div className="trust-diagram-connector"><ArrowDown aria-hidden="true" size={18} /><span>Direct Ownership & Management</span></div>
-              <article className="trust-diagram-node trust-diagram-central trust-vanguard-node">
-                <div className="trust-role-icon"><Building2 size={23} aria-hidden="true" /></div>
-                <span className="trust-card-tag">{vanguard.company.label}</span>
-                <h3>{vanguard.company.title}</h3><p>{vanguard.company.description}</p>
-                <span className="trust-vanguard-status">{vanguard.status}</span>
-              </article>
-            </section>
+          <div className="trust-chart-economics"><h3>{trust.ownershipChart.economicsTitle}</h3><p>{trust.ownershipChart.economics}</p></div>
+          <div className="trust-chart-roles"><h3>{trust.ownershipChart.trustRolesTitle}</h3>
+            <div className="trust-chart-role-grid">{[trust.structure.grantor,trust.structure.trustee,trust.structure.beneficiaries,trust.structure.manager].map(role => <article className="trust-diagram-node" key={role.title}><span className="trust-card-tag">{role.label}</span><h3>{role.title}</h3><p>{role.description}</p></article>)}</div>
           </div>
           <div className="trust-commercial-bridge">
             <div className="trust-commercial-names"><span>Somniel Holdings LLC</span><span aria-hidden="true" className="trust-commercial-dash" /><GitBranch size={23} aria-hidden="true" /><span aria-hidden="true" className="trust-commercial-dash" /><span>Somniel Vanguard LLC</span></div>

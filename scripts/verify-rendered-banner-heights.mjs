@@ -229,7 +229,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           !trust.querySelector('.trust-status-card')?.textContent.includes('has not transferred any interest') ||
           !trust.querySelector('.trust-ownership-card')?.textContent.includes('Only after valid execution') ||
           trust.querySelectorAll('.trust-timeline-step').length !== 6 ||
-          trust.querySelectorAll('.trust-diagram-node').length !== 7 ||
+          trust.querySelectorAll('.trust-diagram-node').length !== 8 ||
           trust.querySelectorAll('.trust-flow-step').length !== 6 ||
           trust.querySelectorAll('.trust-recipient').length !== 2 ||
           trust.querySelectorAll('.trust-review-grid li').length !== 8 ||
@@ -238,7 +238,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         throw Error('Incomplete public draft trust overview at ' + viewport + 'px');
       // These strings are written in Title Case, not uppercased by CSS. Full
       // questions and prose stay in sentence case.
-      const titleCaseLabels = ["Stewardship across Generations","Built for Generations.","Intended LLC Membership Interest","Three Defining Features","Legal Form","Time Horizon","Tax Classification","From Proposal to Operation","Draft Prepared","Current Stage","Review & Execute","Not Completed","Fund & Transfer","Proposed Ownership & Governance","Grantor / Settlor","Establishes and Proposes Funding","Fiduciary Administration","Proposed Membership Interest","Company Management","LLC Operations","Beneficial Interests","Conditional Execution and Funding","How Distributions Are Intended to Flow","LLC Distributable Income","Lawful LLC Distribution","Trust Administration","Proposed Beneficiary Provisions","Additional Beneficiaries","Governance, Continuity & Accountability","Trustee Oversight","Protector Powers","Management Succession","Conflicts & Records","Professional Review before Implementation","Wyoming Law and Administration","Retained Rights and Tax","Transfer and Creditor Obligations","Separate Work Authorization","Official Legal References","Property · W.S. 34-1-139 (Conditional Duration)","Grantor and Irrevocable Trust Classifications","Current Status","Proposed, Not Current","The Long View","The Proposed Trust Type","Conditional Ownership and Beneficial Rights","Separate from Trust Authority","07 / Before Implementation","Explore Somniel Leadership","Draft · Unsigned · Unfunded","What is a dynasty trust?"];
+      const titleCaseLabels = ["Stewardship across Generations","Built for Generations.","Intended Holdings LLC Membership Interest","Three Defining Features","Legal Form","Time Horizon","Tax Classification","From Proposal to Operation","Draft Prepared","Current Stage","Review & Execute","Not Completed","Fund & Transfer","Proposed Ownership & Governance","Grantor / Settlor","Establishes and Proposes Funding","Fiduciary Administration","Proposed 100% Trust Ownership","Company Management","LLC Operations","Proposed Ownership Hierarchy","Wyoming Dynasty Trust","Proposed 51% Direct Ownership","Passive Trust Interest","Direct Veteran Ownership","Beneficial Interests","How Distributions Are Intended to Flow","LLC Distributable Income","Lawful LLC Distribution","Trust Administration","Proposed Beneficiary Provisions","Additional Beneficiaries","Governance, Continuity & Accountability","Trustee Oversight","Protector Powers","Management Succession","Conflicts & Records","Professional Review before Implementation","Wyoming Law and Administration","Retained Rights and Tax","Transfer and Creditor Obligations","Separate Work Authorization","Official Legal References","Property · W.S. 34-1-139 (Conditional Duration)","Grantor and Irrevocable Trust Classifications","Current Status","Proposed, Not Current","The Long View","The Proposed Trust Type","07 / Before Implementation","Explore Somniel Leadership","Draft · Unsigned · Unfunded","What is a dynasty trust?"];
       for (const label of titleCaseLabels) {
         if (!trust.innerText.includes(label)) throw Error('Trust capitalization missing: ' + label + ' at ' + viewport + 'px');
       }
@@ -246,43 +246,33 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         if (iframe.contentWindow.getComputedStyle(el).textTransform !== 'none')
           throw Error('Trust label has forced capitalization: ' + el.innerText);
       }
-      const branches = trust.querySelectorAll('.trust-ownership-branches > .trust-branch');
-      const bridge = trust.querySelector('.trust-commercial-bridge');
-      if (branches.length !== 2 || branches[0].querySelectorAll('.trust-diagram-node').length !== 5 ||
-          branches[1].querySelectorAll('.trust-diagram-node').length !== 2 ||
-          !branches[1].textContent.includes('Proposed 100% Direct Ownership') ||
-          !branches[1].textContent.includes('not proposed as a subsidiary') ||
-          !branches[1].textContent.includes('Proposed · Not Certified') ||
-          !bridge?.textContent.includes('Commercial IP Licensing · Not Ownership') ||
-          iframe.contentWindow.getComputedStyle(bridge).borderTopStyle !== 'dashed' ||
-          trust.querySelectorAll('.trust-business-card').length !== 2 ||
-          trust.querySelectorAll('.trust-capabilities li').length !== 4 ||
-          trust.querySelectorAll('.trust-contract-flow .trust-flow-step').length !== 3 ||
-          trust.querySelectorAll('.trust-readiness .trust-timeline-step').length !== 3 ||
-          trust.querySelectorAll('.trust-compliance li').length !== 4 ||
-          trust.querySelectorAll('.trust-procurement-references a[href^="https://"]').length !== 7 ||
-          !trust.querySelector('.trust-procurement').textContent.includes('SBA affiliation') ||
-          !trust.querySelector('.trust-procurement').textContent.includes('FAR 52.219-14'))
-        throw Error('Incomplete or ambiguous Vanguard structure at ' + viewport + 'px');
-      // Paired ownership rows use intrinsic heights based on the taller
-      // content, not guessed pixel heights. No lower-branch ownership edges.
-      const alignedRows = [];
-      if (viewport >= 871) {
-        for (let row=0; row<4; row++) {
-          const first=branches[0].children[row].getBoundingClientRect();
-          const second=branches[1].children[row].getBoundingClientRect();
-          const delta=Math.max(Math.abs(first.top-second.top),Math.abs(first.bottom-second.bottom),Math.abs(first.height-second.height));
-          alignedRows.push({row,delta,firstHeight:first.height,secondHeight:second.height});
-          if (delta > .75 || second.left <= first.left) throw Error('Trust shared row mismatch at '+viewport+'px: '+JSON.stringify(alignedRows));
+      const chart=trust.querySelector('.trust-hierarchy'), bridge=trust.querySelector('.trust-commercial-bridge');
+      const nodes=[...chart.querySelectorAll('.trust-diagram-node')];
+      if(nodes.length!==4 || !nodes[0].textContent.includes('Wyoming Dynasty Trust') || !nodes[1].textContent.includes('Proposed 51% Direct Ownership') ||
+        !nodes[2].textContent.includes('Proposed 100% Trust Ownership') || !nodes[3].textContent.includes('49%') || !nodes[3].textContent.includes('Proposed · Not Certified') ||
+        !nodes[3].textContent.includes('passive minority owner') || trust.textContent.includes('Proposed 100% Direct Ownership') ||
+        chart.querySelectorAll('.trust-equity-edges svg>path').length!==3 || !bridge.textContent.includes('Commercial IP Licensing · Not Ownership') ||
+        iframe.contentWindow.getComputedStyle(bridge).borderTopStyle!=='dashed' || trust.querySelectorAll('.trust-chart-role-grid .trust-diagram-node').length!==4 ||
+        !trust.querySelector('.trust-chart-economics').textContent.includes('liquidation rights') ||
+        trust.querySelectorAll('.trust-business-card').length!==2 || trust.querySelectorAll('.trust-capabilities li').length!==4 ||
+        trust.querySelectorAll('.trust-readiness .trust-timeline-step').length!==3 || trust.querySelectorAll('.trust-compliance li').length!==4 ||
+        trust.querySelectorAll('.trust-procurement-references a[href^="https://"]').length!==7 ||
+        !trust.querySelector('.trust-procurement').textContent.includes('§ 128.203(j)') ||
+        !trust.querySelector('.trust-procurement').textContent.includes('SBA affiliation') ||
+        !trust.querySelector('.trust-procurement').textContent.includes('FAR 52.219-14'))
+        throw Error('Incomplete revised hierarchy at '+viewport+'px');
+      const boxes=nodes.map(n=>n.getBoundingClientRect()),alignedRows=[];
+      if(viewport>760){
+        for(const [a,b] of [[0,1],[2,3]]){
+          const delta=Math.max(Math.abs(boxes[a].top-boxes[b].top),Math.abs(boxes[a].bottom-boxes[b].bottom));
+          alignedRows.push({row:a,delta});
+          if(delta>.75)throw Error('Ownership level misaligned at '+viewport+'px');
         }
-        for(const selector of ['svg','span']) {
-          const a=branches[0].children[2].querySelector(selector).getBoundingClientRect();
-          const b=branches[1].children[2].querySelector(selector).getBoundingClientRect();
-          if(Math.abs(a.top-b.top)>.75) throw Error('Trust connector '+selector+' alignment mismatch at '+viewport+'px');
-        }
-      } else {
-        const a=branches[0].getBoundingClientRect(),b=branches[1].getBoundingClientRect();
-        if(b.top<a.bottom||Math.abs(a.left-b.left)>.75) throw Error('Trust mobile branches must stack at '+viewport+'px');
+        const labels=[...chart.querySelectorAll('.trust-edge-label')].map(n=>n.getBoundingClientRect());
+        if(labels.length!==3||labels.some(b=>b.width<=0))throw Error('Ownership edge label missing');
+        for(let j=0;j<labels.length;j++)for(let k=j+1;k<labels.length;k++)if(labels[j].left<labels[k].right&&labels[j].right>labels[k].left&&labels[j].top<labels[k].bottom&&labels[j].bottom>labels[k].top)throw Error('Ownership labels overlap');
+      }else{
+        if(boxes.some((box,i)=>i>0&&box.top<boxes[i-1].bottom)||chart.querySelector('.trust-equity-edges').getBoundingClientRect().height!==0)throw Error('Mobile hierarchy not stacked');
       }
       const heroStyle = iframe.contentWindow.getComputedStyle(trust.querySelector('.trust-hero'));
       if (!heroStyle.backgroundImage.includes('rgb(51, 57, 67)') ||
