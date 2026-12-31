@@ -37,7 +37,7 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: .19em;
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--muted);
 }
 .trust-hero .trust-eyebrow { color: #e8c48c; }
@@ -67,7 +67,7 @@
 .trust-rule i { width: 6px; height: 6px; transform: rotate(45deg); border: 1px solid #e8c48c; margin: 0 5px; }
 .trust-art { display: grid; justify-items: center; gap: 8px; }
 .trust-emblem { display: block; width: min(100%, 294px); aspect-ratio: 1; }
-.trust-art > span { color: #e1c99e; font-size: 9px; letter-spacing: .18em; text-transform: uppercase; }
+.trust-art > span { color: #e1c99e; font-size: 9px; letter-spacing: .18em; text-transform: none; }
 .trust-concept {
   display: grid;
   grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
@@ -123,7 +123,7 @@
   display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
   margin-top: 19px; max-width: 100%; padding: 8px 12px;
   background: #f3d7a512; border: 1px solid #e8c48c77; border-radius: 8px;
-  color: #f8dfb4; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em;
+  color: #f8dfb4; font-size: 10px; font-weight: 700; text-transform: none; letter-spacing: .09em;
 }
 .trust-status-dot { display: inline-block; width: 8px; height: 8px; flex: none; border: 2px solid #efd4a4; transform: rotate(45deg); }
 .trust-status-board {
@@ -134,7 +134,7 @@
   border: 1px solid var(--border); background: var(--surface); border-radius: 17px; padding: clamp(18px, 3vw, 26px); min-width: 0;
 }
 .trust-status-card { border-left: 3px solid #97713d; }
-.trust-status-meta { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; color: var(--muted); }
+.trust-status-meta { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; font-size: 10px; text-transform: none; letter-spacing: .12em; font-weight: 700; color: var(--muted); }
 .trust-status-card h2 { font-size: clamp(23px, 2.7vw, 30px); line-height: 1.23; }
 .trust-draft-date { font-size: 12px; color: #856130; font-weight: 650; margin: 5px 0 10px; }
 .dark .trust-draft-date { color: var(--accent); }
@@ -144,7 +144,7 @@
 .trust-ownership-number { font: 600 clamp(37px, 4.8vw, 54px)/1 var(--font-serif, Georgia), Georgia, serif; color: #765623; letter-spacing: -.045em; }
 .dark .trust-ownership-number { color: #e8c48c; }
 .trust-ownership-card h2 { font: 650 14px/1.4 var(--font-sans, system-ui), system-ui, sans-serif; margin: 6px 0; }
-.trust-card-tag { display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; color: #79592b; line-height: 1.4; }
+.trust-card-tag { display: inline-block; font-size: 10px; font-weight: 700; text-transform: none; letter-spacing: .09em; color: #79592b; line-height: 1.4; }
 .dark .trust-card-tag { color: #e8c48c; }
 .trust-pillar .trust-card-tag { margin: 0 0 9px; }
 .trust-section { padding-top: clamp(37px, 5vw, 60px); }
@@ -173,7 +173,7 @@
 .trust-role-icon { width: 40px; height: 40px; border-radius: 10px; background: #c29f6520; color: var(--diagram-accent); display: grid; place-items: center; margin-bottom: 8px; }
 .trust-diagram-central .trust-role-icon { margin-inline: auto; }
 .trust-diagram-connector { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0; text-align: center; color: var(--diagram-accent); }
-.trust-diagram-connector > span { font-size: 10px; font-weight: 650; line-height: 1.5; text-transform: uppercase; letter-spacing: .08em; }
+.trust-diagram-connector > span { font-size: 10px; font-weight: 650; line-height: 1.5; text-transform: none; letter-spacing: .08em; }
 .trust-diagram-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .trust-operations { display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; border-style: dashed; }
 .trust-operations .trust-role-icon { flex: none; }
