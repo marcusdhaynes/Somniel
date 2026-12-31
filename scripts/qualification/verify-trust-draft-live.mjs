@@ -13,9 +13,17 @@ const hosts = [
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const expected = 'Built for generations.';
 for (const {name,base} of hosts) {
-  const response = await fetch(new URL('trust/',base), {cache:'no-store',signal:AbortSignal.timeout(25000)});
-  assert.equal(response.status,200, name + ' HTTP status');
-  const html=await response.text();
+  let html='',status=0;
+  for(let i=0;i<30;i++){
+    try {
+      const response=await fetch(new URL('trust/',base),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+      status=response.status;html=await response.text();
+      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a'))break;
+    }catch{}
+    await wait(4000);
+  }
+  assert.equal(status,200,name+' HTTP status');
+  assert.ok(html.includes('background:#161b26;border:1px solid #8e7e5a')&&!html.includes('background:#18302a'),name+' static charcoal hero');
   assert.ok(html.includes('<title>The Trust | Somniel</title>') && html.includes(expected) && html.includes('What is a dynasty trust?') && html.includes('Draft · Unsigned · Unfunded') && html.includes('has not transferred any interest') && html.includes('id="somniel-static-shell"'),name+' first paint content');
   console.log('PASS', name, 'direct HTTP 200 + exact no-JavaScript overview');
 }
@@ -80,6 +88,9 @@ try {
         return {title:document.title,heading:page.querySelector('h1')?.textContent,text:page.textContent,pillars:page.querySelectorAll('.trust-pillar').length,
           status:page.querySelector('.trust-hero-status')?.textContent,ownership:page.querySelector('.trust-ownership-card')?.textContent,confirmedDraft:page.querySelector('.trust-status-card')?.textContent.includes('has not transferred any interest'),timeline:page.querySelectorAll('.trust-timeline-step').length,roles:page.querySelectorAll('.trust-diagram-node').length,flow:page.querySelectorAll('.trust-flow-step').length,recipients:page.querySelectorAll('.trust-recipient').length,reviews:page.querySelectorAll('.trust-review-grid li').length,refs:page.querySelectorAll('.trust-references a[href^=https]').length,viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,clipped,heroWidth:hero.width,heroHeight:hero.height};
       })()`);
+      const heroPalette = await evaluate("getComputedStyle(document.querySelector('.trust-hero')).backgroundImage");
+      assert.ok(heroPalette.includes('rgb(51, 57, 67)')&&heroPalette.includes('rgb(11, 14, 20)')&&!heroPalette.includes('rgb(52, 71, 60)'),heroPalette);
+      assert.equal(await evaluate("document.querySelector('.trust-emblem [stop-color=\"#b6bc91\"]')===null"),true);
       assert.equal(details.title,'The Trust | Somniel');
       assert.equal(details.heading,'The Trust');
       assert.equal(details.pillars,3);
@@ -105,6 +116,7 @@ try {
           await until(`document.documentElement.classList.contains(${JSON.stringify(theme)})`,name+' '+width+' '+theme);
         }
         assert.equal(await evaluate("document.querySelector('.trust-pillar-grid').getBoundingClientRect().width>0"),true);
+        if(theme==='dark') assert.equal(await evaluate("getComputedStyle(document.querySelector('.trust-ownership-card')).backgroundColor"),'rgb(25, 28, 36)');
         if(name==='canonical'&&[1200,390].includes(width)) {
           const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
           await writeFile(join('trust-live-evidence',name+'-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'));
@@ -115,7 +127,7 @@ try {
       assert.equal(await evaluate("document.querySelector('#root footer a[href$=\\\"/trust\\\"]')!==null"),true);
       await evaluate("document.querySelector('#root footer a[href$=\\\"/trust\\\"]').click()");
       await until("document.querySelector('#root [data-testid=trust-page]')!==null",name+' '+width+' footer return');
-      console.log('PASS',name,width,'actual Chrome; draft and conditional ownership, diagram, flow, four accordions, legal refs, nav/footer, light/dark, no clipping',JSON.stringify({heroWidth:details.heroWidth,heroHeight:details.heroHeight}));
+      console.log('PASS',name,width,'actual Chrome; charcoal hero, gold emblem, neutral dark ownership card, draft and conditional ownership, diagram, flow, four accordions, legal refs, nav/footer, light/dark, no clipping',JSON.stringify({heroWidth:details.heroWidth,heroHeight:details.heroHeight}));
     }
   }
 } finally {
