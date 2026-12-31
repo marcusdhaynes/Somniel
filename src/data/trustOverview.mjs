@@ -58,7 +58,7 @@ export const TRUST_OVERVIEW = Object.freeze({
     flow: [
       { title: 'Customer or Prime Contractor', description: 'Contracts with Vanguard for genuine work under applicable procurement and performance requirements.' },
       { title: 'Vanguard Performance & Receipts', description: 'Vanguard delivers the agreed work, accounts for its own receipts, meets its obligations and pays only legitimate, documented business expenses.' },
-      { title: 'Fair IP Licensing to Holdings', description: 'Any license fee is payable under a valid written agreement for rights actually licensed, on commercially reasonable terms. Holdings accounts for its own receipts.' },
+      { title: 'IP License Fees to Holdings', description: 'Any license fee is payable under a valid written agreement for rights actually licensed, on commercially reasonable terms. Holdings accounts for its own receipts.' },
     ],
     flowNote: 'Only lawful distributable income of Holdings, after its obligations and reserves, could reach a trustee once the trust and transfer are validly completed. No automatic pass-through of contract proceeds is proposed.',
     readinessTitle: 'Registration & Eligibility',
