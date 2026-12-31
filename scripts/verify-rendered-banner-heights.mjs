@@ -225,16 +225,32 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       if (doc.title !== 'The Trust | Somniel' || trust.querySelector('h1')?.textContent !== 'The Trust' ||
           trust.querySelectorAll('.trust-pillar').length !== 3 ||
           !trust.textContent.includes('What is a dynasty trust?') ||
+          !trust.querySelector('.trust-hero-status')?.textContent.includes('Draft · Unsigned · Unfunded') ||
+          !trust.querySelector('.trust-status-card')?.textContent.includes('has not transferred any interest') ||
+          !trust.querySelector('.trust-ownership-card')?.textContent.includes('Only after valid execution') ||
+          trust.querySelectorAll('.trust-timeline-step').length !== 3 ||
+          trust.querySelectorAll('.trust-diagram-node').length !== 5 ||
+          trust.querySelectorAll('.trust-flow-step').length !== 3 ||
+          trust.querySelectorAll('.trust-recipient').length !== 2 ||
+          trust.querySelectorAll('.trust-review-grid li').length !== 4 ||
+          trust.querySelectorAll('.trust-references a[href^="https://"]').length !== 3 ||
           !trust.querySelector('.trust-notice')?.textContent.includes('applicable law'))
-        throw Error('Incomplete public trust overview at ' + viewport + 'px');
+        throw Error('Incomplete public draft trust overview at ' + viewport + 'px');
+      const details = [...trust.querySelectorAll('.trust-details')];
+      if (details.length !== 4 || details.some(d=>d.open)) throw Error('Trust oversight accordions not closed by default');
+      for (const item of details) {
+        item.querySelector('summary').click();
+        if (!item.open || !item.querySelector('p').getBoundingClientRect().height) throw Error('Could not expand trust oversight accordion');
+      }
       const bounds = trust.getBoundingClientRect();
-      for (const node of trust.querySelectorAll('h1,h2,h3,p,.trust-emblem,aside')) {
+      for (const node of trust.querySelectorAll('h1,h2,h3,p,.trust-emblem,aside,summary')) {
         const rect = node.getBoundingClientRect();
         if (!rect.width || !rect.height || rect.left < bounds.left - 1 || rect.right > bounds.right + 1 ||
             node.scrollWidth > node.clientWidth + 1 && node.tagName.toLowerCase() !== 'svg')
           throw Error('Trust content clipped at ' + viewport + 'px: ' + node.textContent.slice(0, 40));
       }
       if (doc.documentElement.scrollWidth > viewport + 1) throw Error('Trust page horizontal overflow at ' + viewport + 'px');
+      for (const item of details) { item.querySelector('summary').click(); if (item.open) throw Error('Could not collapse trust oversight accordion'); }
       const mobile = viewport < 768;
       if (mobile) doc.querySelector('button[aria-label="Open navigation menu"]')?.click();
       let nav;
@@ -254,7 +270,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       const returnUntil = Date.now() + timeout;
       while (!doc.querySelector('[data-testid="trust-page"]') && Date.now() < returnUntil) await new Promise(resolve => setTimeout(resolve, 80));
       if (!doc.querySelector('[data-testid="trust-page"]')) throw Error('Footer Trust navigation failed at ' + viewport + 'px');
-      results.push({ trust: 'direct route, visible navigation, three values, overflow-free, leadership and footer links', viewport });
+      results.push({ trust: 'draft status, timeline, structure, distributions, four accordions, legal references, no clipping and navigation', viewport });
       iframe.remove();
     }
     const app = document.createElement('iframe');

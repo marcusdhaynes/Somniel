@@ -46,6 +46,7 @@ const style = '<style id="somniel-first-paint">' +
   '#somniel-static-shell .trust-static{max-width:1050px}#somniel-static-shell .trust-static .trust-static-hero{padding:34px 14px;background:#18302a;border:1px solid #8e7e5a;border-radius:24px;color:#faf5e9}' +
   '#somniel-static-shell .trust-static .trust-static-hero .eyebrow,#somniel-static-shell .trust-static .trust-static-hero h2{color:#e8c48c}#somniel-static-shell .trust-static .trust-static-hero p{color:#e4e7db;margin:0 auto 8px;padding:0 8px}' +
   '#somniel-static-shell .trust-static h2{font:600 clamp(22px,3vw,32px)/1.25 Georgia,serif;margin:26px auto 12px}#somniel-static-shell .trust-static .tile{height:auto;min-height:112px;padding:18px}#somniel-static-shell .trust-static .tile h2{margin:0 0 10px;font-size:20px}#somniel-static-shell .trust-static .notice{font-size:11px;border-top:1px solid var(--border,#ddd);padding-top:12px;margin-top:24px}' +
+  '#somniel-static-shell .trust-static-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;text-align:left;margin-top:15px}#somniel-static-shell .trust-static-board article,#somniel-static-shell .trust-static-details details{border:1px solid var(--border,#ddd);border-radius:14px;padding:15px;background:var(--surface,#fff)}#somniel-static-shell .trust-static-board h2{margin:0 0 10px}#somniel-static-shell .trust-static-board p{margin:0 0 8px}#somniel-static-shell .trust-static-details{max-width:760px;margin:auto;text-align:left}#somniel-static-shell .trust-static-details details{margin-bottom:8px}#somniel-static-shell .trust-static-details summary{font-size:15px;font-weight:700;cursor:pointer}#somniel-static-shell .trust-static-details p{margin:10px 0 0;font-size:13px}#somniel-static-shell .trust-static-references a{font-size:13px;font-weight:650;color:inherit}' +
   '</style>';
 
 const navigation = '<nav><a href="' + base + '">SOMNIEL</a><span>' +
@@ -127,8 +128,16 @@ const pages = {
   },
   trust: {
     title: 'The Trust | Somniel',
-    content: '<main class="trust-static"><header class="trust-static-hero"><div class="eyebrow">' + escape(trust.eyebrow) + '</div><h1>' + escape(trust.title) + '</h1><h2>' + escape(trust.headline) + '</h2><p>' + escape(trust.introduction) + '</p></header>' +
-      '<h2>' + escape(trust.conceptTitle) + '</h2><p>' + escape(trust.concept) + '</p><h2>' + escape(trust.valuesTitle) + '</h2><section class="grid">' + trust.values.map(v => card(v.title, v.description)).join('') + '</section>' +
+    // Keep every material disclosure readable with JavaScript disabled.
+    content: '<main class="trust-static"><header class="trust-static-hero"><div class="eyebrow">' + escape(trust.eyebrow) + '</div><h1>' + escape(trust.title) + '</h1><h2>' + escape(trust.headline) + '</h2><p>' + escape(trust.introduction) + '</p><p><strong>' + escape(trust.status) + '</strong></p></header>' +
+      '<section class="trust-static-board"><article><h2>' + escape(trust.status) + '</h2><p>Drafted ' + escape(trust.draftDate) + '</p><p>' + escape(trust.statusDescription) + '</p></article><article><h2>' + escape(trust.proposedInterest) + ' — ' + escape(trust.ownershipLabel) + '</h2><p>' + escape(trust.ownershipNote) + '</p></article></section>' +
+      '<h2>' + escape(trust.conceptTitle) + '</h2><p>' + escape(trust.concept) + '</p><h2>' + escape(trust.valuesTitle) + '</h2><section class="grid">' + trust.values.map(v => card(v.title, v.tag + ': ' + v.description)).join('') + '</section>' +
+      '<h2>' + escape(trust.timelineTitle) + '</h2><section class="grid">' + trust.timeline.map(v => card(v.title, v.label + ': ' + v.description)).join('') + '</section>' +
+      '<h2>' + escape(trust.structureTitle) + '</h2><p>' + escape(trust.structureIntro) + '</p><p>' + escape(trust.transferLabel) + '</p><section class="grid">' + Object.values(trust.structure).map(v => card(v.title, v.label + ': ' + v.description)).join('') + '</section><p>' + escape(trust.roleNote) + '</p>' +
+      '<h2>' + escape(trust.distributionTitle) + '</h2><p>' + escape(trust.distributionIntro) + '</p><section class="grid">' + trust.distribution.map(v => card(v.title, v.description)).join('') + '</section><h2>' + escape(trust.recipientTitle) + '</h2><section class="grid">' + trust.recipients.map(v => card(v.title, v.description)).join('') + '</section>' +
+      '<h2>' + escape(trust.governanceTitle) + '</h2><section class="trust-static-details">' + trust.governance.map(v => '<details open><summary>' + escape(v.title) + '</summary><p>' + escape(v.description) + '</p></details>').join('') + '</section>' +
+      '<h2>' + escape(trust.reviewTitle) + '</h2><p>' + escape(trust.reviewIntro) + '</p><section class="grid">' + trust.review.map(v => card(v.title, v.description)).join('') + '</section>' +
+      '<h2>' + escape(trust.referencesTitle) + '</h2><section class="trust-static-references">' + trust.references.map(ref => '<p><a href="' + safeUrl(ref.href) + '" rel="noopener noreferrer">' + escape(ref.title) + '</a><br>' + escape(ref.subtitle) + '</p>').join('') + '</section>' +
       '<h2>' + escape(trust.closing) + '</h2><a href="' + base + 'founders/">Explore Somniel leadership</a><p class="notice">' + escape(trust.notice) + '</p></main>'
   },
   projects: {
