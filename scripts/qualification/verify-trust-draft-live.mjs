@@ -18,7 +18,7 @@ for (const {name,base} of hosts) {
     try {
       const response=await fetch(new URL('trust/',base),{cache:'no-store',signal:AbortSignal.timeout(15000)});
       status=response.status;html=await response.text();
-      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended Holdings LLC Membership Interest')&&html.includes('Somniel Vanguard LLC')&&html.includes('Veteran-Controlled Contracting Branch')&&html.includes('Cashflow Hierarchy')&&html.includes('Proposed Portfolio Structure')&&html.includes('CERN COIN'))break;
+      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended Holdings LLC Membership Interest')&&html.includes('Somniel Vanguard LLC')&&html.includes('Veteran-Controlled Contracting Branch')&&html.includes('Cashflow Hierarchy')&&html.includes('Proposed Portfolio Structure')&&html.includes('CERN COIN')&&html.includes('Proposed Software License Framework'))break;
     }catch{}
     await wait(4000);
   }
@@ -28,6 +28,7 @@ for (const {name,base} of hosts) {
   assert.ok(html.includes('Somniel Vanguard LLC')&&html.includes('Proposed 51% Direct Ownership')&&html.includes('Commercial IP Licensing · Not Ownership')&&html.includes('Official Procurement References'),name+' static Vanguard structure');
   assert.ok(html.includes('Cashflow Hierarchy')&&html.includes('100% · Holdings to Trust')&&html.includes('49% · Vanguard to Trust')&&html.includes('51% · Vanguard to Veteran'),'Static cashflow hierarchy');
   assert.ok(html.includes('Proposed Portfolio Structure')&&html.includes('Somniel Humanitarian')&&html.includes('AMAL COIN')&&html.includes('CERN COIN'),'Static portfolio structure');
+  assert.ok(html.includes('Proposed Software License Framework')&&html.includes('Nonbinding Proposal · Not Executed')&&html.includes('Pre-Filing Readiness Checklist'),'Static license framework');
   console.log('PASS', name, 'direct HTTP 200 + exact no-JavaScript overview and Vanguard structure');
 }
 
@@ -82,6 +83,18 @@ try {
       assert.equal(await evaluate("Array.from(document.querySelectorAll('.trust-details')).filter(d=>!d.open).length"),4);
       await evaluate("Array.from(document.querySelectorAll('.trust-details summary')).forEach(s=>s.click());true");
       assert.equal(await evaluate("Array.from(document.querySelectorAll('.trust-details')).filter(d=>d.open&&d.querySelector('p').getBoundingClientRect().height>0).length"),4);
+      assert.equal(await evaluate("document.querySelectorAll('.trust-license-clause:not([open])').length"),6);
+      await evaluate("[...document.querySelectorAll('.trust-license-clause summary')].forEach(s=>s.click());true");
+      assert.equal(await evaluate("[...document.querySelectorAll('.trust-license-clause')].filter(d=>d.open&&d.querySelector('p').getBoundingClientRect().height>0).length"),6);
+      const license=await evaluate(`(()=>{
+        const sec=document.querySelector('.trust-license-section'),b=sec.getBoundingClientRect();
+        return {text:sec.textContent,clauses:sec.querySelectorAll('.trust-license-clause').length,schedule:sec.querySelectorAll('.trust-license-schedule article').length,checklist:[...sec.querySelectorAll('.trust-license-checklist .trust-license-pill')].map(n=>n.textContent),refs:sec.querySelectorAll('.trust-license-sources a[href^=https]').length,clipped:[...sec.querySelectorAll('h2,h3,h4,p,summary,a')].filter(n=>{const r=n.getBoundingClientRect();return !r.width||!r.height||r.left<b.left-1||r.right>b.right+1||n.scrollWidth>n.clientWidth+1}).map(n=>n.textContent.slice(0,40))};
+      })()`);
+      assert.deepEqual([license.clauses,license.schedule,license.refs],[6,4,4]);
+      assert.deepEqual(license.checklist,['Open','Open','Open','Open','Open']);
+      for(const marker of ['Nonbinding Proposal · Not Executed','material influence or unreasonable economic leverage','§ 128.203(h)(2) and (4)','FAR 12.212','commensurate profit distribution and liquidation rights','no product is automatically included','nonarbitrary termination grounds'])assert.ok(license.text.toLowerCase().includes(marker.toLowerCase()),marker);
+      assert.deepEqual(license.clipped,[]);
+      console.log('LICENSE FRAMEWORK',name,width,'six expanded clauses, four schedule fields, five open review gates, four official links, no clipping');
       const details=await evaluate(`(()=>{
         const page=document.querySelector('[data-testid=trust-page]');
         const box=page.getBoundingClientRect(),hero=page.querySelector('.trust-hero').getBoundingClientRect();
@@ -153,6 +166,8 @@ try {
       assert.deepEqual(details.clipped,[]);
       await evaluate("Array.from(document.querySelectorAll('.trust-details summary')).forEach(s=>s.click());true");
       assert.equal(await evaluate("Array.from(document.querySelectorAll('.trust-details')).filter(d=>!d.open).length"),4);
+      await evaluate("[...document.querySelectorAll('.trust-license-clause summary')].forEach(s=>s.click());true");
+      assert.equal(await evaluate("document.querySelectorAll('.trust-license-clause:not([open])').length"),6);
       const trustPath=new URL('trust',base).pathname;
       if(width<768)await evaluate("document.querySelector('button[aria-label=\\\"Open navigation menu\\\"]').click()");
       const active=await until(`[...document.querySelectorAll('#root nav a')].some(a=>a.getAttribute('aria-current')==='page'&&new URL(a.href).pathname===${JSON.stringify(trustPath)}&&a.getBoundingClientRect().width>0)`,name+' '+width+' active trust nav');
@@ -169,7 +184,7 @@ try {
         assert.equal(await evaluate("document.querySelector('.trust-pillar-grid').getBoundingClientRect().width>0"),true);
         if(theme==='dark') assert.equal(await evaluate("getComputedStyle(document.querySelector('.trust-ownership-card')).backgroundColor"),'rgb(25, 28, 36)');
         if(name==='canonical'&&[1200,390].includes(width)) {
-          await evaluate("document.querySelector('.trust-portfolio').scrollIntoView({block:'start'}); true");
+          await evaluate("document.querySelector('.trust-license-section').scrollIntoView({block:'start'}); true");
           await wait(150);
           const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
           await writeFile(join('trust-live-evidence',name+'-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'));
