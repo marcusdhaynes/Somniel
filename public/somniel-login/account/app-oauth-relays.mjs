@@ -6,7 +6,7 @@
 import {oauthURL} from '../v1/identity.mjs?v=20261228-owner-consent-release1';
 const CALLBACK='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
 const APPS=new Map([
- ['calliopen_oauth',{name:'Calliopen',destinations:new Map([['https://marcusdhaynes.github.io','/Calliopen/']])}],
+ ['calliopen_oauth',{name:'Calliopen',destinations:new Map([['https://marcusdhaynes.github.io','/Calliopen/'],['https://calliopen.com','/'],['https://www.calliopen.com','/']])}],
  ['starborn_oauth',{name:'Starborn',destinations:new Map([['https://marcusdhaynes.github.io','/Starborn/']])}],
  ['proseu_oauth',{name:'ProSeU',destinations:new Map([['https://marcusdhaynes.github.io','/ProSeU/']])}],
  ['subversion_oauth',{name:'Subversion',destinations:new Map([['https://marcusdhaynes.github.io','/Subversion/']])}],

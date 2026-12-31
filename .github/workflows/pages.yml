@@ -49,6 +49,7 @@ jobs:
       - run: node scripts/verify-contract-separation.mjs
       - run: node --import tsx scripts/verify-workforce-drafts.mjs
       - run: node scripts/verify-payscale-components.mjs
+      - run: node --test scripts/test-somniel-identity.mjs scripts/test-somniel-logout.mjs scripts/test-somniel-refresh-rotation.mjs scripts/test-owner-relay-scopes.mjs
       - run: node scripts/verify-project-gallery.mjs
       - run: npm run build:web
       - run: node scripts/verify-site-build.mjs portable
@@ -67,6 +68,7 @@ jobs:
           node-version: '24'
       - run: npm install --no-audit --no-fund
       - run: node scripts/verify-payscale-components.mjs
+      - run: node --test scripts/test-somniel-identity.mjs scripts/test-somniel-logout.mjs scripts/test-somniel-refresh-rotation.mjs scripts/test-owner-relay-scopes.mjs
       - run: node scripts/verify-project-gallery.mjs
       - run: npm run build:web
         env:

@@ -1,12 +1,12 @@
-import {mountSomnielLogin,applyProviderAvailability,refreshLoggedInIndicator,hideLoggedInIndicator} from '../v1/panel.mjs?v=20261230-auth1';
-import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY,SHARED_SESSION_TS_KEY,SHARED_EPOCH_KEY,LOGOUT_TOMBSTONE_KEY,KEEP_SIGNED_IN_KEY,writeSharedSessionCookies,clearSharedIdentity,clearStaleSharedIdentity,sharedEpochTs,logoutTombstoneTs,writeUsernameCache,bridgeLogoutURL} from '../v1/identity.mjs?v=20261230-logout1';
+import {mountSomnielLogin,applyProviderAvailability,refreshLoggedInIndicator,hideLoggedInIndicator} from '../v1/panel.mjs?v=20261230-refresh1';
+import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY,SHARED_SESSION_TS_KEY,SHARED_EPOCH_KEY,LOGOUT_TOMBSTONE_KEY,KEEP_SIGNED_IN_KEY,writeSharedSessionCookies,clearSharedIdentity,clearStaleSharedIdentity,sharedEpochTs,logoutTombstoneTs,writeUsernameCache,bridgeLogoutURL} from '../v1/identity.mjs?v=20261230-refresh1';
 import {mountAccountManager,readUsername,providerLabel} from '../v1/account-manager.mjs?v=20261212-connect5';
 import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
 import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=4-owner-profile';
 import {relaySeneternalOAuth} from './seneternal-oauth-relay.mjs?v=2-owner-profile';
 import {relayMetabolicOAuth} from './metabolic-oauth-relay.mjs?v=1';
-import {relayMetabolicNativeOAuth} from './metabolic-native-oauth-relay.mjs?v=2';
-import {relayAppOAuth} from './app-oauth-relays.mjs?v=5-owner-profile';
+import {relayMetabolicNativeOAuth} from './metabolic-native-oauth-relay.mjs?v=3-refresh';
+import {relayAppOAuth} from './app-oauth-relays.mjs?v=6-calliopen-live';
 import {createDirectOwnerConsentAdapter} from '../v1/direct-owner-consent-client.mjs';
 import {qualifiedShellagramOwnerConsent} from '../v1/shellagram-owner-consent-config.mjs';
 if(!(await relayMetabolicNativeOAuth())&&!window.__metabolicReturning&&!relayMetabolicOAuth()&&!relaySeneternalOAuth()&&!relayMarmaladeOAuth()&&!relayIrisOAuth()&&!relayAppOAuth()){

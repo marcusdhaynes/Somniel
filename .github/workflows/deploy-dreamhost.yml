@@ -63,6 +63,9 @@ jobs:
       - name: Verify automatically updated Projects gallery
         run: node scripts/verify-project-gallery.mjs
 
+      - name: Verify Somniel identity rotation and logout
+        run: node --test scripts/test-somniel-identity.mjs scripts/test-somniel-logout.mjs scripts/test-somniel-refresh-rotation.mjs scripts/test-owner-relay-scopes.mjs
+
       - name: Build production bundle
         run: npm run build
         env:
