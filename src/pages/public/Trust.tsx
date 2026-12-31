@@ -48,6 +48,7 @@ const Trust: React.FC = () => {
     document.title = 'The Trust | Somniel';
     return () => { document.title = previous; };
   }, []);
+  const vanguard = trust.vanguard;
   return (
     <div className="trust-page" data-testid="trust-page">
       <header className="trust-hero">
@@ -136,6 +137,9 @@ const Trust: React.FC = () => {
           <p>{trust.structureIntro}</p>
         </header>
         <div className="trust-diagram">
+          <div className="trust-ownership-branches">
+            <section className="trust-branch" aria-label={trust.trustBranchTitle}>
+              <h3 className="trust-branch-heading">{trust.trustBranchTitle}</h3>
           <article className="trust-diagram-node trust-diagram-central">
             <div className="trust-role-icon"><Users size={23} aria-hidden="true" /></div>
             <span className="trust-card-tag">{trust.structure.grantor.label}</span>
@@ -165,13 +169,60 @@ const Trust: React.FC = () => {
             <div><span className="trust-card-tag">{trust.structure.manager.label} · Separate from Trust Authority</span>
               <h3>{trust.structure.manager.title}</h3><p>{trust.structure.manager.description}</p></div>
           </article>
+            </section>
+            <section className="trust-branch trust-branch-independent" aria-label={vanguard.branchTitle}>
+              <h3 className="trust-branch-heading">{vanguard.branchTitle}</h3>
+              <article className="trust-diagram-node trust-diagram-central">
+                <div className="trust-role-icon"><Users size={23} aria-hidden="true" /></div>
+                <span className="trust-card-tag">{vanguard.owner.label}</span>
+                <h3>{vanguard.owner.title}</h3><p>{vanguard.owner.description}</p>
+              </article>
+              <div className="trust-diagram-connector"><ArrowDown aria-hidden="true" size={18} /><span>Direct Ownership & Management</span></div>
+              <article className="trust-diagram-node trust-diagram-central trust-vanguard-node">
+                <div className="trust-role-icon"><Building2 size={23} aria-hidden="true" /></div>
+                <span className="trust-card-tag">{vanguard.company.label}</span>
+                <h3>{vanguard.company.title}</h3><p>{vanguard.company.description}</p>
+                <span className="trust-vanguard-status">{vanguard.status}</span>
+              </article>
+            </section>
+          </div>
+          <div className="trust-commercial-bridge">
+            <div className="trust-commercial-names"><span>Somniel Holdings LLC</span><span aria-hidden="true" className="trust-commercial-dash" /><GitBranch size={23} aria-hidden="true" /><span aria-hidden="true" className="trust-commercial-dash" /><span>Somniel Vanguard LLC</span></div>
+            <h3>{vanguard.relationshipTitle}</h3><p>{vanguard.relationship}</p>
+          </div>
           <p className="trust-small-note">{trust.roleNote}</p>
+        </div>
+      </section>
+
+      <section className="trust-section" aria-labelledby="trust-vanguard-title">
+        <header className="trust-section-heading">
+          <p className="trust-section-label">03 / Contracting</p>
+          <h2 id="trust-vanguard-title">{vanguard.rolesTitle}</h2>
+          <p>{vanguard.rolesIntro}</p>
+        </header>
+        <div className="trust-business-grid">
+          {vanguard.roles.map((role, index) => <article className="trust-business-card" key={role.title}>
+            <div className="trust-business-heading"><span className="trust-icon">{index === 0 ? <Landmark size={22} aria-hidden="true" /> : <Building2 size={22} aria-hidden="true" />}</span><div><span className="trust-card-tag">{role.label}</span><h3>{role.title}</h3></div></div>
+            <p>{role.description}</p>
+          </article>)}
+        </div>
+        <div className="trust-capabilities">
+          <h3>{vanguard.capabilitiesTitle}</h3><p>{vanguard.capabilitiesIntro}</p>
+          <ul>{vanguard.capabilities.map(item => <li key={item}>{item}</li>)}</ul>
+        </div>
+        <div className="trust-contract-flow">
+          <h3>{vanguard.flowTitle}</h3><p>{vanguard.flowIntro}</p>
+          <ol className="trust-flow">{vanguard.flow.map((step, index) => <li className="trust-flow-step" key={step.title}>
+            <span className="trust-flow-number" aria-hidden="true">0{index + 1}</span>
+            <div><h3>{step.title}</h3><p>{step.description}</p></div>
+          </li>)}</ol>
+          <p className="trust-contract-note">{vanguard.flowNote}</p>
         </div>
       </section>
 
       <section className="trust-section" aria-labelledby="trust-distribution-title">
         <header className="trust-section-heading">
-          <p className="trust-section-label">03 / Distributions</p>
+          <p className="trust-section-label">04 / Distributions</p>
           <h2 id="trust-distribution-title">{trust.distributionTitle}</h2>
           <p>{trust.distributionIntro}</p>
         </header>
@@ -191,7 +242,7 @@ const Trust: React.FC = () => {
 
       <section className="trust-section" aria-labelledby="trust-governance-title">
         <header className="trust-section-heading">
-          <p className="trust-section-label">04 / Oversight</p>
+          <p className="trust-section-label">05 / Oversight</p>
           <h2 id="trust-governance-title">{trust.governanceTitle}</h2>
           <p>Explore the proposed safeguards and responsibilities. Select a topic to expand it.</p>
         </header>
@@ -203,10 +254,32 @@ const Trust: React.FC = () => {
         </div>
       </section>
 
+      <section className="trust-section trust-procurement" aria-labelledby="trust-procurement-title">
+        <header className="trust-section-heading">
+          <p className="trust-section-label">06 / Procurement Readiness</p>
+          <h2 id="trust-procurement-title">{vanguard.readinessTitle}</h2><p>{vanguard.readinessIntro}</p>
+        </header>
+        <ol className="trust-timeline trust-readiness">
+          {vanguard.readiness.map((item, index) => <li className="trust-timeline-step" key={item.title}>
+            <span className="trust-flow-number" aria-hidden="true">0{index + 1}</span><h3>{item.title}</h3><p>{item.description}</p>
+          </li>)}
+        </ol>
+        <div className="trust-compliance">
+          <h3>{vanguard.safeguardsTitle}</h3>
+          <ul className="trust-review-grid">
+            {vanguard.safeguards.map(item => <li key={item.title}><h3>{item.title}</h3><p>{item.description}</p></li>)}
+          </ul>
+        </div>
+        <div className="trust-references trust-procurement-references">
+          <h3>{vanguard.referencesTitle}</h3>
+          <div>{vanguard.references.map(ref => <a key={ref.href} href={ref.href} target="_blank" rel="noopener noreferrer"><span><strong>{ref.title}</strong><small>{ref.subtitle}</small></span><ArrowUpRight size={16} aria-hidden="true" /></a>)}</div>
+        </div>
+      </section>
+
       <section className="trust-review" aria-labelledby="trust-review-title">
         <header className="trust-section-heading">
           <span className="trust-review-icon"><ShieldCheck size={22} aria-hidden="true" /></span>
-          <p className="trust-section-label">05 / Before Implementation</p>
+          <p className="trust-section-label">07 / Before Implementation</p>
           <h2 id="trust-review-title">{trust.reviewTitle}</h2><p>{trust.reviewIntro}</p>
         </header>
         <ul className="trust-review-grid">
