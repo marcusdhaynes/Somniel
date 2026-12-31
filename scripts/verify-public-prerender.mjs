@@ -24,12 +24,15 @@ for (const [route,title] of [
     const visibleCopy = [trust.headline, trust.introduction, trust.status, trust.draftDate, trust.statusDescription, trust.proposedInterest, trust.ownershipLabel, trust.ownershipNote, trust.conceptTitle, trust.concept, trust.valuesTitle, trust.timelineTitle, trust.structureTitle, trust.structureIntro, trust.transferLabel, trust.roleNote, trust.distributionTitle, trust.distributionIntro, trust.recipientTitle, trust.governanceTitle, trust.reviewTitle, trust.reviewIntro, trust.referencesTitle, trust.closing, trust.notice,
       ...[trust.values, trust.timeline, Object.values(trust.structure), trust.distribution, trust.recipients, trust.governance, trust.review].flat().flatMap(v => [v.title,v.description])];
     const escape = text => text.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-    for (const text of ['Stewardship across Generations','Built for Generations.','Intended LLC Membership Interest','Three Defining Features','Legal Form','Current Stage','LLC Operations','Governance, Continuity & Accountability','Grantor and Irrevocable Trust Classifications','Explore Somniel Leadership','What is a dynasty trust?'])
+    for (const text of ['Stewardship across Generations','Built for Generations.','Intended Holdings LLC Membership Interest','Three Defining Features','Legal Form','Current Stage','LLC Operations','Governance, Continuity & Accountability','Grantor and Irrevocable Trust Classifications','Explore Somniel Leadership','What is a dynasty trust?'])
       assert.ok(html.includes(escape(text)), 'Trust capitalization missing in static page: ' + text);
     assert.ok(html.includes('.trust-static .trust-static-hero .eyebrow{text-transform:none}'), 'Trust static eyebrow must preserve authored Title Case');
     for (const text of visibleCopy) assert.ok(html.includes(escape(text)), 'Trust overview missing in static page: ' + text);
     const v = trust.vanguard;
     const vanguardCopy = [trust.trustBranchTitle,v.branchTitle,v.status,v.owner.title,v.owner.label,v.owner.description,v.company.title,v.company.label,v.company.description,v.relationshipTitle,v.relationship,v.rolesTitle,v.rolesIntro,v.capabilitiesTitle,v.capabilitiesIntro,...v.capabilities,v.flowTitle,v.flowIntro,v.flowNote,v.readinessTitle,v.readinessIntro,v.safeguardsTitle,v.referencesTitle,...[v.roles,v.flow,v.readiness,v.safeguards].flat().flatMap(item=>[item.title,item.description])];
+    const chart=trust.ownershipChart;
+    for (const text of [chart.title,chart.trust.title,chart.trust.label,chart.trust.description,chart.holdingsEdge,chart.minorityEdge,chart.veteranEdge,chart.economicsTitle,chart.economics]) assert.ok(html.includes(escape(text)), 'Missing hierarchy text: '+text);
+    assert.ok(!html.includes('Proposed 100% Direct Ownership'));
     for (const text of vanguardCopy) assert.ok(html.includes(escape(text)), 'Vanguard first paint missing: ' + text);
     for (const ref of [...trust.references,...v.references]) assert.ok(html.includes('href="' + ref.href + '"'), 'Missing official legal source: ' + ref.title);
     assert.ok(html.includes('Draft · Unsigned · Unfunded') && html.includes('has not transferred any interest'), 'Missing prominent draft disclosure');
