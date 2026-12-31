@@ -333,14 +333,14 @@ test('panel/portal/authorize wiring: listeners, sync hide, refresh, cache-bust',
   assert.ok(panel.includes('visibilitychange'));
   assert.ok(panel.includes("window.addEventListener('somniel-identity-signout'"));
   assert.ok(panel.includes('hideLoggedInIndicator(root);\n   signOutButton.disabled=true;'));
-  assert.ok(panel.includes('identity.mjs?v=20261230-refresh1'));
+  assert.ok(panel.includes('identity.mjs?v=20261230-refresh2'));
   const portal = await read('../public/somniel-login/account/portal.mjs');
   assert.ok(portal.includes('await refreshLoggedInIndicator(root)'));
   assert.ok(portal.includes('bridgeLogoutURL'));
-  assert.ok(portal.includes('panel.mjs?v=20261230-refresh1'));
+  assert.ok(portal.includes('panel.mjs?v=20261230-refresh2'));
   const authorize = await read('../public/somniel-login/authorize/authorize.mjs');
   assert.ok(authorize.includes('clearStaleSharedIdentity'));
-  assert.ok(authorize.includes('panel.mjs?v=20261230-refresh1'));
+  assert.ok(authorize.includes('panel.mjs?v=20261230-refresh2'));
   const render = await read('./render-project-routes.mjs');
   assert.ok(render.includes('somniel.identity.logout.ts.v1'));
   assert.ok(render.includes('somniel.identity.shared.epoch.v1'));
@@ -375,6 +375,6 @@ test('panel 1.10.1: Shellagram authorization checkbox restored after Stay Logged
   // Cache-busts on portal/authorize entries.
   const portalHtml = await readFile(new URL('../public/somniel-login/account/index.html', import.meta.url), 'utf8');
   const authorizeHtml = await readFile(new URL('../public/somniel-login/authorize/index.html', import.meta.url), 'utf8');
-  assert.ok(portalHtml.includes('portal.mjs?v=20261230-refresh1'));
-  assert.ok(authorizeHtml.includes('authorize.mjs?v=20261230-refresh1'));
+  assert.ok(portalHtml.includes('portal.mjs?v=20261230-refresh2'));
+  assert.ok(authorizeHtml.includes('authorize.mjs?v=20261230-refresh2'));
 });

@@ -10,6 +10,8 @@ const modulePath='public/somniel-login/v1/identity.mjs';
 const old=execFileSync('git',['show',baseline+':'+modulePath],{encoding:'utf8'});
 const fresh=readFileSync(modulePath,'utf8');
 const states={base:{n:0,calls:[]},candidate:{n:0,calls:[]}};
+let releaseBaseRace;
+const baseRaceGate=new Promise(r=>{releaseBaseRace=r;});
 const server=createServer(async(req,res)=>{
  const p=new URL(req.url,'http://localhost');
  const variant=p.pathname.split('/')[1],state=states[variant];
@@ -23,12 +25,14 @@ const server=createServer(async(req,res)=>{
   if(grant==='refresh_token'){
    const submitted=body.refresh_token;
    state.calls.push(submitted);
+   if(variant==='base'&&state.calls.length===2)releaseBaseRace();
    if(submitted!=='refresh-'+state.n){
     await new Promise(r=>setTimeout(r,150));
     return respond('application/json',JSON.stringify({error_code:'refresh_token_not_found'}),400);
    }
   }
   const n=++state.n;
+  if(variant==='base'&&grant==='refresh_token'&&state.calls.length===1)await Promise.race([baseRaceGate,new Promise(r=>setTimeout(r,1000))]);
   await new Promise(r=>setTimeout(r,35));
   return respond('application/json',JSON.stringify({access_token:'access-'+n,refresh_token:'refresh-'+n,expires_in:3600}));
  }
@@ -41,7 +45,8 @@ const endpoint='http://127.0.0.1:'+server.address().port+'/';
 let browser;
 try{
  browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}),headless:true,args:['--no-sandbox']});
- for(const variant of ['base','candidate']){
+ for(const variant of ['base',...Array(10).fill('candidate')]){
+  states[variant]={n:0,calls:[]};
   const ctx=await browser.newContext();
   // Block accidental requests beyond the fixture.
   await ctx.route('**/*',route=>route.request().url().startsWith(endpoint)?route.continue():route.abort());

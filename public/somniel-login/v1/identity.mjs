@@ -225,7 +225,9 @@ function tokenSnapshot(storage,key){
  const localAge=local.epoch||local.ts,cookieAge=cookie.epoch||cookie.ts;
  return cookieAge>localAge||(cookieAge===localAge&&cookie.ts>local.ts)?cookie:local;
 }
-const sameSnapshot=(a,b)=>a.token===b.token&&a.epoch===b.epoch&&a.ts===b.ts;
+// Cookie and localStorage timestamps can propagate independently across
+// Chromium processes. A timestamp-only change is not credential rotation.
+const sameSnapshot=(a,b)=>a.token===b.token&&a.epoch===b.epoch;
 const sameEpoch=(a,b)=>a.epoch>0&&a.epoch===b.epoch;
 export class SomnielIdentity {
   #token=null; #refresh=null; #expires=0; #generation=0; #refreshing=null; #epoch=null; #epochStored=false;
