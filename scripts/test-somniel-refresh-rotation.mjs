@@ -84,3 +84,30 @@ test('explicit restoration keeps intended token rather than switching onto unrel
  const a=new SomnielIdentity(async(url,options)=>{assert.equal(JSON.parse(options.body).refresh_token,'explicit-account');return resp(token(99));},()=>++now,local,{sessionKey:KEY});
  assert.equal(await a.restoreWith('explicit-account'),true);assert.equal(local.getItem(KEY),'refresh-99');
 });
+
+test('same-token timestamp propagation never retries a consumed refresh credential',async()=>{
+ setup();local.setItem(KEY,'old-token');local.setItem(EPOCH,'100');local.setItem(TS,'150');
+ let calls=0;
+ const a=new SomnielIdentity(async(url,options)=>{
+  assert.equal(JSON.parse(options.body).refresh_token,'old-token');calls++;
+  // Real Chromium can propagate the preceding tab's storage metadata
+  // after the next tab acquired the Web Lock, but the actual token is unchanged.
+  local.setItem(TS,'200');
+  return resp(token(99));
+ },()=>++now,local,{sessionKey:KEY});
+ assert.equal(await a.restore(),true);assert.equal(calls,1);assert.equal(local.getItem(KEY),'refresh-99');
+});
+
+test('invalid stale refresh waits for delayed renderer token propagation and retries once',async()=>{
+ setup();local.setItem(KEY,'old');local.setItem(EPOCH,'100');local.setItem(TS,'150');
+ const calls=[];
+ const a=new SomnielIdentity(async(url,options)=>{
+  const submitted=JSON.parse(options.body).refresh_token;calls.push(submitted);
+  if(submitted==='old'){
+   setTimeout(()=>{local.setItem(KEY,'newer');local.setItem(TS,'250');},20);
+   return resp({error_code:'refresh_token_not_found'},false,400);
+  }
+  assert.equal(submitted,'newer');return resp(token(99));
+ },()=>++now,local,{sessionKey:KEY});
+ assert.equal(await a.restore(),true);assert.deepEqual(calls,['old','newer']);assert.equal(local.getItem(KEY),'refresh-99');
+});

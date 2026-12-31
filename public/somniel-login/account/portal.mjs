@@ -1,5 +1,5 @@
-import {mountSomnielLogin,applyProviderAvailability,refreshLoggedInIndicator,hideLoggedInIndicator} from '../v1/panel.mjs?v=20261230-refresh1';
-import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY,SHARED_SESSION_TS_KEY,SHARED_EPOCH_KEY,LOGOUT_TOMBSTONE_KEY,KEEP_SIGNED_IN_KEY,writeSharedSessionCookies,clearSharedIdentity,clearStaleSharedIdentity,sharedEpochTs,logoutTombstoneTs,writeUsernameCache,bridgeLogoutURL} from '../v1/identity.mjs?v=20261230-refresh1';
+import {mountSomnielLogin,applyProviderAvailability,refreshLoggedInIndicator,hideLoggedInIndicator} from '../v1/panel.mjs?v=20261230-refresh2';
+import {SomnielIdentity,oauthURL,PROJECT,PUBLIC_KEY,SHARED_SESSION_KEY,SHARED_SESSION_TS_KEY,SHARED_EPOCH_KEY,LOGOUT_TOMBSTONE_KEY,KEEP_SIGNED_IN_KEY,writeSharedSessionCookies,clearSharedIdentity,clearStaleSharedIdentity,sharedEpochTs,logoutTombstoneTs,writeUsernameCache,bridgeLogoutURL} from '../v1/identity.mjs?v=20261230-refresh2';
 import {mountAccountManager,readUsername,providerLabel} from '../v1/account-manager.mjs?v=20261212-connect5';
 import {relayIrisOAuth} from './iris-oauth-relay.mjs?v=28';
 import {relayMarmaladeOAuth} from './marmalade-oauth-relay.mjs?v=4-owner-profile';

@@ -225,7 +225,9 @@ function tokenSnapshot(storage,key){
  const localAge=local.epoch||local.ts,cookieAge=cookie.epoch||cookie.ts;
  return cookieAge>localAge||(cookieAge===localAge&&cookie.ts>local.ts)?cookie:local;
 }
-const sameSnapshot=(a,b)=>a.token===b.token&&a.epoch===b.epoch&&a.ts===b.ts;
+// Cookie and localStorage timestamps can propagate independently across
+// Chromium processes. A timestamp-only change is not credential rotation.
+const sameSnapshot=(a,b)=>a.token===b.token&&a.epoch===b.epoch;
 const sameEpoch=(a,b)=>a.epoch>0&&a.epoch===b.epoch;
 export class SomnielIdentity {
   #token=null; #refresh=null; #expires=0; #generation=0; #refreshing=null; #epoch=null; #epochStored=false;
@@ -296,6 +298,18 @@ export class SomnielIdentity {
      if(gen!==this.#generation)return false;
      if(logoutTombstoneTs()>startedTombstone){this.#clearInstance(false);throw Error('Signed out.');}
      current=tokenSnapshot(this.storage,this.sessionKey);
+     // Chromium may grant the next Web Lock before a renderer receives
+     // another tab's localStorage update. A definite stale-token error
+     // deserves a short bounded re-read window before clearing anything.
+     if(error?.refreshTokenInvalid===true&&attempt===0&&sameSnapshot(before,current)){
+      for(const delay of [15,35,75]){
+       await new Promise(resolve=>setTimeout(resolve,delay));
+       if(gen!==this.#generation)return false;
+       if(logoutTombstoneTs()>startedTombstone){this.#clearInstance(false);throw Error('Signed out.');}
+       current=tokenSnapshot(this.storage,this.sessionKey);
+       if(!sameSnapshot(before,current))break;
+      }
+     }
      if(!sameSnapshot(before,current)){
       if(shared&&followCurrent&&current.token&&sameEpoch(before,current)&&attempt===0){refresh=current.token;continue;}
       this.#clearInstance(false);throw Error('Session ended.');

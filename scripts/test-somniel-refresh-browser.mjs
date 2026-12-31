@@ -10,6 +10,8 @@ const modulePath='public/somniel-login/v1/identity.mjs';
 const old=execFileSync('git',['show',baseline+':'+modulePath],{encoding:'utf8'});
 const fresh=readFileSync(modulePath,'utf8');
 const states={base:{n:0,calls:[]},candidate:{n:0,calls:[]}};
+let releaseBaseRace;
+const baseRaceGate=new Promise(r=>{releaseBaseRace=r;});
 const server=createServer(async(req,res)=>{
  const p=new URL(req.url,'http://localhost');
  const variant=p.pathname.split('/')[1],state=states[variant];
@@ -23,12 +25,14 @@ const server=createServer(async(req,res)=>{
   if(grant==='refresh_token'){
    const submitted=body.refresh_token;
    state.calls.push(submitted);
+   if(variant==='base'&&state.calls.length===2)releaseBaseRace();
    if(submitted!=='refresh-'+state.n){
     await new Promise(r=>setTimeout(r,150));
     return respond('application/json',JSON.stringify({error_code:'refresh_token_not_found'}),400);
    }
   }
   const n=++state.n;
+  if(variant==='base'&&grant==='refresh_token'&&state.calls.length===1)await Promise.race([baseRaceGate,new Promise(r=>setTimeout(r,1000))]);
   await new Promise(r=>setTimeout(r,35));
   return respond('application/json',JSON.stringify({access_token:'access-'+n,refresh_token:'refresh-'+n,expires_in:3600}));
  }
@@ -41,7 +45,8 @@ const endpoint='http://127.0.0.1:'+server.address().port+'/';
 let browser;
 try{
  browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}),headless:true,args:['--no-sandbox']});
- for(const variant of ['base','candidate']){
+ for(const variant of ['base',...Array(20).fill('candidate')]){
+  states[variant]={n:0,calls:[]};
   const ctx=await browser.newContext();
   // Block accidental requests beyond the fixture.
   await ctx.route('**/*',route=>route.request().url().startsWith(endpoint)?route.continue():route.abort());
@@ -52,16 +57,28 @@ try{
   await a.evaluate(()=>window.identity.signIn('fixture@example.invalid','fake-password-never-used'));
   const act=async page=>page.evaluate(async()=>{try{return await identity.restore()}catch(e){return e.message}});
   const result=await Promise.all([act(a),act(b)]);
-  const finalStored=await a.evaluate(()=>localStorage.getItem('somniel.identity.shared.v1'));
-  console.log(JSON.stringify({variant,result,finalStored,calls:states[variant].calls}));
+  const key='somniel.identity.shared.v1';
   if(variant==='candidate'){
    assert.deepEqual(result,[true,true]);
-   assert.equal(finalStored,'refresh-3');
-   assert.deepEqual(states[variant].calls,['refresh-1','refresh-2']);
+   // Chromium propagates DOM storage across renderer processes asynchronously.
+   // Check both independent tabs converge, not a stale immediate observation.
+   await Promise.all([a,b].map(p=>p.waitForFunction(({key})=>localStorage.getItem(key)==='refresh-3',{key},{timeout:1500})));
+   assert.ok([['refresh-1','refresh-2'],['refresh-1','refresh-1','refresh-2']].some(x=>JSON.stringify(x)===JSON.stringify(states[variant].calls)));
+   // Re-open another page; using the latest strictly valid persisted token
+   // proves this isn't merely an in-memory false-positive success.
+   await Promise.all([a.close(),b.close()]);
+   const reopened=await ctx.newPage();await reopened.goto(endpoint+variant+'/');await reopened.waitForFunction(()=>window.ready);
+   assert.equal(await act(reopened),true);
+   const finalStored=await reopened.evaluate(key=>localStorage.getItem(key),key);
+   assert.equal(finalStored,'refresh-4');assert.equal(states[variant].calls.at(-1),'refresh-3');
+   console.log(JSON.stringify({variant,result,finalStored,calls:states[variant].calls,reopened:true}));
   }else{
    assert.ok(result.some(x=>typeof x==='string'),'historical race reproduced');
+   await Promise.all([a,b].map(p=>p.waitForFunction(key=>localStorage.getItem(key)===null,key,{timeout:1500})));
+   const finalStored=await a.evaluate(key=>localStorage.getItem(key),key);
    assert.equal(finalStored,null,'historical stale failure erased new token');
    assert.deepEqual(states[variant].calls,['refresh-1','refresh-1']);
+   console.log(JSON.stringify({variant,result,finalStored,calls:states[variant].calls}));
   }
   await ctx.close();
  }
