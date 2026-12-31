@@ -57,19 +57,28 @@ try{
   await a.evaluate(()=>window.identity.signIn('fixture@example.invalid','fake-password-never-used'));
   const act=async page=>page.evaluate(async()=>{try{return await identity.restore()}catch(e){return e.message}});
   const result=await Promise.all([act(a),act(b)]);
-  const finalStored=await a.evaluate(()=>localStorage.getItem('somniel.identity.shared.v1'));
-  console.log(JSON.stringify({variant,result,finalStored,calls:states[variant].calls}));
+  const key='somniel.identity.shared.v1';
   if(variant==='candidate'){
    assert.deepEqual(result,[true,true]);
-   assert.equal(finalStored,'refresh-3');
-   // The renderer may momentarily read stale storage even under Web Locks.
-   // One bounded recovery is valid only if both restores succeeded and
-   // the final rotated credential is retained. No repeated retries.
+   // Chromium propagates DOM storage across renderer processes asynchronously.
+   // Check both independent tabs converge, not a stale immediate observation.
+   await Promise.all([a,b].map(p=>p.waitForFunction(({key})=>localStorage.getItem(key)==='refresh-3',{key},{timeout:1500})));
    assert.ok([['refresh-1','refresh-2'],['refresh-1','refresh-1','refresh-2']].some(x=>JSON.stringify(x)===JSON.stringify(states[variant].calls)));
+   // Re-open another page; using the latest strictly valid persisted token
+   // proves this isn't merely an in-memory false-positive success.
+   await Promise.all([a.close(),b.close()]);
+   const reopened=await ctx.newPage();await reopened.goto(endpoint+variant+'/');await reopened.waitForFunction(()=>window.ready);
+   assert.equal(await act(reopened),true);
+   const finalStored=await reopened.evaluate(key=>localStorage.getItem(key),key);
+   assert.equal(finalStored,'refresh-4');assert.equal(states[variant].calls.at(-1),'refresh-3');
+   console.log(JSON.stringify({variant,result,finalStored,calls:states[variant].calls,reopened:true}));
   }else{
    assert.ok(result.some(x=>typeof x==='string'),'historical race reproduced');
+   await Promise.all([a,b].map(p=>p.waitForFunction(key=>localStorage.getItem(key)===null,key,{timeout:1500})));
+   const finalStored=await a.evaluate(key=>localStorage.getItem(key),key);
    assert.equal(finalStored,null,'historical stale failure erased new token');
    assert.deepEqual(states[variant].calls,['refresh-1','refresh-1']);
+   console.log(JSON.stringify({variant,result,finalStored,calls:states[variant].calls}));
   }
   await ctx.close();
  }
