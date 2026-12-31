@@ -236,6 +236,16 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           trust.querySelectorAll('.trust-references a[href^="https://"]').length !== 3 ||
           !trust.querySelector('.trust-notice')?.textContent.includes('applicable law'))
         throw Error('Incomplete public draft trust overview at ' + viewport + 'px');
+      // These strings are written in Title Case, not uppercased by CSS. Full
+      // questions and prose stay in sentence case.
+      const titleCaseLabels = ["Stewardship across Generations","Built for Generations.","Intended LLC Membership Interest","Three Defining Features","Legal Form","Time Horizon","Tax Classification","From Proposal to Operation","Draft Prepared","Current Stage","Review & Execute","Not Completed","Fund & Transfer","Proposed Ownership & Governance","Grantor / Settlor","Establishes and Proposes Funding","Fiduciary Administration","Proposed Membership Interest","Company Management","LLC Operations","Beneficial Interests","Conditional Execution and Funding","How Distributions Are Intended to Flow","LLC Distributable Income","Lawful LLC Distribution","Trust Administration","Proposed Beneficiary Provisions","Additional Beneficiaries","Governance, Continuity & Accountability","Trustee Oversight","Protector Powers","Management Succession","Conflicts & Records","Professional Review before Implementation","Wyoming Law and Administration","Retained Rights and Tax","Transfer and Creditor Obligations","Separate Work Authorization","Official Legal References","Property · W.S. 34-1-139 (Conditional Duration)","Grantor and Irrevocable Trust Classifications","Current Status","Proposed, Not Current","The Long View","The Proposed Trust Type","Conditional Ownership and Beneficial Rights","Separate from Trust Authority","05 / Before Implementation","Explore Somniel Leadership","Draft · Unsigned · Unfunded","What is a dynasty trust?"];
+      for (const label of titleCaseLabels) {
+        if (!trust.innerText.includes(label)) throw Error('Trust capitalization missing: ' + label + ' at ' + viewport + 'px');
+      }
+      for (const el of trust.querySelectorAll('.trust-eyebrow,.trust-section-label,.trust-hero-status,.trust-card-tag,.trust-status-meta,.trust-diagram-connector>span,.trust-art>span')) {
+        if (iframe.contentWindow.getComputedStyle(el).textTransform !== 'none')
+          throw Error('Trust label has forced capitalization: ' + el.innerText);
+      }
       const heroStyle = iframe.contentWindow.getComputedStyle(trust.querySelector('.trust-hero'));
       if (!heroStyle.backgroundImage.includes('rgb(51, 57, 67)') ||
           !heroStyle.backgroundImage.includes('rgb(11, 14, 20)') ||
