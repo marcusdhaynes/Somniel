@@ -389,3 +389,56 @@
 @media (max-width:440px) {
   .trust-portfolio-grid { grid-template-columns:1fr; }
 }
+
+
+/* Public nonbinding software license framework and open readiness checklist. */
+.trust-license-section { border:1px solid #bca16c80; border-radius:20px; background:var(--surface); padding:clamp(15px,3vw,29px); margin-top:clamp(32px,5vw,54px); }
+.trust-license-heading { margin-bottom:18px; }
+.trust-license-status { display:inline-flex; align-items:center; gap:6px; border:1px solid #bca16c80; background:#bca16c15; color:#79592b; border-radius:8px; font-size:11px; font-weight:650; padding:6px 10px; margin-bottom:11px; }
+.dark .trust-license-status { color:var(--accent); }
+.trust-license-parties { display:grid; grid-template-columns:minmax(0,1fr) minmax(108px,.5fr) minmax(0,1fr); gap:9px; align-items:stretch; margin-bottom:16px; }
+.trust-license-parties article { min-width:0; padding:15px; border:1px solid var(--border); background:var(--bg); border-radius:12px; text-align:center; }
+.trust-license-parties h3 { font-size:18px; font-weight:650; margin:6px 0; line-height:1.25; }
+.trust-license-parties article p { font-size:11px; color:var(--muted); font-weight:600; }
+.trust-license-parties-link { display:flex; gap:5px; flex-direction:column; align-items:center; justify-content:center; color:#79592b; text-align:center; font-size:10px; font-weight:650; }
+.dark .trust-license-parties-link { color:var(--accent); }
+.trust-license-parties-link>span:last-child { font-size:27px; line-height:1; }
+.trust-license-clauses { display:grid; gap:8px; }
+.trust-license-clause { border:1px solid var(--border); border-radius:11px; background:var(--bg); }
+.trust-license-clause summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:minmax(0,1fr) 20px; align-items:center; gap:8px; padding:12px 14px; min-height:54px; color:var(--fg); }
+.trust-license-clause summary::-webkit-details-marker { display:none; }
+.trust-license-clause summary::marker { content:''; }
+.trust-license-clause summary:focus-visible,.trust-license-sources a:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.trust-license-clause summary:hover { background:#bca16c0e; border-radius:10px; }
+.trust-license-clause summary span { display:block; font-size:14px; font-weight:650; line-height:1.35; }
+.trust-license-clause summary small { display:block; font-size:11px; font-weight:550; color:var(--muted); margin-top:4px; line-height:1.4; }
+.trust-license-clause[open] summary { border-bottom:1px solid var(--border); }
+.trust-license-clause[open] summary svg { transform:rotate(180deg); }
+.trust-license-clause>p { font-size:13px; line-height:1.75; color:var(--muted); padding:14px; }
+.trust-license-schedule,.trust-license-checklist,.trust-license-sources { margin-top:20px; padding:16px; border:1px solid var(--border); border-radius:13px; background:var(--bg); }
+.trust-license-schedule header { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+.trust-license-schedule h3,.trust-license-checklist h3,.trust-license-sources h3 { font-size:17px; line-height:1.35; font-weight:650; }
+.trust-license-pill { display:inline-block; white-space:nowrap; color:#79592b; background:#bca16c12; border:1px solid #bca16c80; border-radius:6px; padding:4px 8px; font-size:10px; line-height:1.3; font-weight:650; }
+.dark .trust-license-pill { color:var(--accent); }
+.trust-license-schedule>div,.trust-license-sources>div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.trust-license-schedule article { padding:12px; border:1px solid var(--border); border-radius:9px; min-width:0; background:var(--surface); }
+.trust-license-schedule h4 { font-size:13px; font-weight:650; line-height:1.35; margin:0 0 5px; }
+.trust-license-schedule p,.trust-license-checklist p { color:var(--muted); font-size:13px; line-height:1.65; }
+.trust-license-checklist>p { margin-top:7px; }
+.trust-license-checklist ol { list-style:none; padding:0; margin:14px 0 0; display:grid; gap:8px; }
+.trust-license-checklist li { display:grid; grid-template-columns:26px minmax(0,1fr) auto; gap:9px; align-items:start; padding:11px; border:1px solid var(--border); border-radius:9px; background:var(--surface); }
+.trust-license-check-number { color:var(--muted); font-size:11px; font-weight:650; padding-top:3px; }
+.trust-license-sources>div { margin-top:9px; }
+.trust-license-sources a { display:flex; align-items:flex-start; justify-content:space-between; min-width:0; gap:7px; padding:10px; border:1px solid var(--border); border-radius:8px; color:var(--fg); background:var(--surface); text-decoration:none; }
+.trust-license-sources a:hover { border-color:#bca16c; }
+.trust-license-sources a strong { display:block; font-size:12px; font-weight:650; }
+.trust-license-sources a small { display:block; color:var(--muted); font-size:11px; line-height:1.4; padding-top:3px; }
+.trust-license-sources a svg { flex:none; margin-top:2px; }
+.trust-license-notice { color:var(--muted); font-size:11px; line-height:1.65; border-top:1px solid var(--border); margin-top:18px !important; padding-top:12px; }
+@media (max-width:680px) {
+  .trust-license-parties,.trust-license-schedule>div,.trust-license-sources>div { grid-template-columns:1fr; }
+  .trust-license-parties-link>span:last-child { transform:rotate(90deg); }
+  .trust-license-checklist li { grid-template-columns:23px minmax(0,1fr); gap:6px; }
+  .trust-license-checklist li .trust-license-pill { grid-column:2; justify-self:start; }
+  .trust-license-schedule,.trust-license-checklist,.trust-license-sources { padding:12px; }
+}
