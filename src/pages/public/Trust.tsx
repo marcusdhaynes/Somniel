@@ -191,6 +191,21 @@ const Trust: React.FC = () => {
         <header className="trust-section-heading"><h2 id="trust-cashflow-title">{cashflow.title}</h2><p>{cashflow.intro}</p></header>
         <div className="trust-diagram trust-cashflow">
           <div className="trust-chart-legend trust-cashflow-legend"><span><i className="cash-receipt-line" />{cashflow.receiptsLegend}</span><span><i className="is-dashed" />{cashflow.licenseLegend}</span><span><i />{cashflow.distributionsLegend}</span></div>
+          <section className="trust-portfolio" aria-labelledby="trust-portfolio-title">
+            <header className="trust-portfolio-heading"><h3 id="trust-portfolio-title">{cashflow.portfolio.title}</h3><p>{cashflow.portfolio.intro}</p></header>
+            <div className="trust-portfolio-grid">
+              {cashflow.portfolio.groups.map((group,index)=><article className="trust-portfolio-card" key={group.name}>
+                <div className="trust-portfolio-card-heading"><span className="trust-portfolio-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span><h4>{group.name}</h4></div>
+                <ul aria-label={group.name + ' Apps'}>{group.apps.map(app=><li key={app}>{app}</li>)}</ul>
+              </article>)}
+            </div>
+            <p className="trust-portfolio-note">{cashflow.portfolio.note}</p>
+          </section>
+          <div className="trust-portfolio-collection">
+            <div className="trust-portfolio-connector" aria-hidden="true"><ArrowDown size={20} /></div>
+            <article><span className="trust-card-tag">Portfolio to Holdings</span><h3>{cashflow.portfolio.collectionTitle}</h3><p>{cashflow.portfolio.collection}</p></article>
+            <div className="trust-portfolio-connector"><ArrowDown size={20} aria-hidden="true" /><span>{cashflow.portfolio.connector}</span></div>
+          </div>
           <div className="trust-cashflow-pair">
             {[cashflow.holdingsSource,cashflow.vanguardSource].map(node => <article key={node.title} className="trust-diagram-node trust-cashflow-card"><span className="trust-card-tag">{node.label}</span><h3>{node.title}</h3><p>{node.description}</p></article>)}
           </div>
