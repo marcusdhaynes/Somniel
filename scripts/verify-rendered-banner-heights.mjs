@@ -236,6 +236,12 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           trust.querySelectorAll('.trust-references a[href^="https://"]').length !== 3 ||
           !trust.querySelector('.trust-notice')?.textContent.includes('applicable law'))
         throw Error('Incomplete public draft trust overview at ' + viewport + 'px');
+      const heroStyle = iframe.contentWindow.getComputedStyle(trust.querySelector('.trust-hero'));
+      if (!heroStyle.backgroundImage.includes('rgb(51, 57, 67)') ||
+          !heroStyle.backgroundImage.includes('rgb(11, 14, 20)') ||
+          heroStyle.backgroundImage.includes('rgb(52, 71, 60)') ||
+          trust.querySelector('.trust-emblem [stop-color="#b6bc91"]'))
+        throw Error('Trust palette is not neutral charcoal and gold at ' + viewport + 'px');
       const details = [...trust.querySelectorAll('.trust-details')];
       if (details.length !== 4 || details.some(d=>d.open)) throw Error('Trust oversight accordions not closed by default');
       for (const item of details) {
