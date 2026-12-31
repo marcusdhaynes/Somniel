@@ -15,7 +15,7 @@ try{
   const page=await ctx.newPage();
   await page.goto(origin+'/',{waitUntil:'domcontentloaded',timeout:30000});
   assert.equal(new URL(page.url()).origin,origin);
-  const entry=page.locator('button').filter({hasText:/Somniel Login/i}).or(page.locator('button[title*="Somniel" i],button[aria-label*="Somniel" i]')).first();
+  const entry=page.locator('header button.w-5.h-5.rounded-full.overflow-hidden');
   await entry.waitFor({state:'visible',timeout:15000});
   await entry.click();
   await page.getByRole('dialog',{name:'Somniel Login'}).waitFor({state:'visible'});
