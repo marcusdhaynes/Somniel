@@ -237,7 +237,12 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       if (doc.documentElement.scrollWidth > viewport + 1) throw Error('Trust page horizontal overflow at ' + viewport + 'px');
       const mobile = viewport < 768;
       if (mobile) doc.querySelector('button[aria-label="Open navigation menu"]')?.click();
-      const nav = Array.from(doc.querySelectorAll('nav a[href="/trust"]')).find(a => a.getBoundingClientRect().width > 0);
+      let nav;
+      const navUntil = Date.now() + 3000;
+      while (!nav && Date.now() < navUntil) {
+        nav = Array.from(doc.querySelectorAll('nav a[href="/trust"]')).find(a => a.getBoundingClientRect().width > 0);
+        if (!nav) await new Promise(resolve => setTimeout(resolve, 50));
+      }
       if (nav?.getAttribute('aria-current') !== 'page') throw Error('Trust navigation not visible/current at ' + viewport + 'px');
       if (!doc.querySelector('footer a[href="/trust"]')) throw Error('Trust footer link missing');
       if (mobile) doc.querySelector('button[aria-label="Close navigation menu"]')?.click();
