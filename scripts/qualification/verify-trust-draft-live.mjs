@@ -11,14 +11,14 @@ const hosts = [
   { name: 'pages', base: 'https://marcusdhaynes.github.io/Somniel/' },
 ];
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-const expected = 'Built for generations.';
+const expected = 'Built for Generations.';
 for (const {name,base} of hosts) {
   let html='',status=0;
   for(let i=0;i<30;i++){
     try {
       const response=await fetch(new URL('trust/',base),{cache:'no-store',signal:AbortSignal.timeout(15000)});
       status=response.status;html=await response.text();
-      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a'))break;
+      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended LLC Membership Interest'))break;
     }catch{}
     await wait(4000);
   }
@@ -91,6 +91,10 @@ try {
       const heroPalette = await evaluate("getComputedStyle(document.querySelector('.trust-hero')).backgroundImage");
       assert.ok(heroPalette.includes('rgb(51, 57, 67)')&&heroPalette.includes('rgb(11, 14, 20)')&&!heroPalette.includes('rgb(52, 71, 60)'),heroPalette);
       assert.equal(await evaluate("document.querySelector('.trust-emblem [stop-color=\"#b6bc91\"]')===null"),true);
+      const labels=["Stewardship across Generations","Built for Generations.","Intended LLC Membership Interest","Three Defining Features","Legal Form","Time Horizon","Tax Classification","From Proposal to Operation","Draft Prepared","Current Stage","Review & Execute","Not Completed","Fund & Transfer","Proposed Ownership & Governance","Grantor / Settlor","Establishes and Proposes Funding","Fiduciary Administration","Proposed Membership Interest","Company Management","LLC Operations","Beneficial Interests","Conditional Execution and Funding","How Distributions Are Intended to Flow","LLC Distributable Income","Lawful LLC Distribution","Trust Administration","Proposed Beneficiary Provisions","Additional Beneficiaries","Governance, Continuity & Accountability","Trustee Oversight","Protector Powers","Management Succession","Conflicts & Records","Professional Review before Implementation","Wyoming Law and Administration","Retained Rights and Tax","Transfer and Creditor Obligations","Separate Work Authorization","Official Legal References","Property · W.S. 34-1-139 (Conditional Duration)","Grantor and Irrevocable Trust Classifications","Current Status","Proposed, Not Current","The Long View","The Proposed Trust Type","Conditional Ownership and Beneficial Rights","Separate from Trust Authority","05 / Before Implementation","Explore Somniel Leadership","Draft · Unsigned · Unfunded","What is a dynasty trust?"];
+      const visible=await evaluate("document.querySelector('[data-testid=trust-page]').innerText");
+      for(const label of labels) assert.ok(visible.includes(label),name+' '+width+' missing Title Case label: '+label);
+      assert.equal(await evaluate("[...document.querySelectorAll('.trust-eyebrow,.trust-section-label,.trust-hero-status,.trust-card-tag,.trust-status-meta,.trust-diagram-connector>span,.trust-art>span')].every(el=>getComputedStyle(el).textTransform==='none')"),true);
       assert.equal(details.title,'The Trust | Somniel');
       assert.equal(details.heading,'The Trust');
       assert.equal(details.pillars,3);
@@ -127,7 +131,7 @@ try {
       assert.equal(await evaluate("document.querySelector('#root footer a[href$=\\\"/trust\\\"]')!==null"),true);
       await evaluate("document.querySelector('#root footer a[href$=\\\"/trust\\\"]').click()");
       await until("document.querySelector('#root [data-testid=trust-page]')!==null",name+' '+width+' footer return');
-      console.log('PASS',name,width,'actual Chrome; charcoal hero, gold emblem, neutral dark ownership card, draft and conditional ownership, diagram, flow, four accordions, legal refs, nav/footer, light/dark, no clipping',JSON.stringify({heroWidth:details.heroWidth,heroHeight:details.heroHeight}));
+      console.log('PASS',name,width,'actual Chrome; Title Case labels, unchanged sentence-case question, charcoal hero, gold emblem, neutral dark ownership card, draft and conditional ownership, diagram, flow, four accordions, legal refs, nav/footer, light/dark, no clipping',JSON.stringify({heroWidth:details.heroWidth,heroHeight:details.heroHeight}));
     }
   }
 } finally {
