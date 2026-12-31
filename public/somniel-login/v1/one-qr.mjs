@@ -128,7 +128,33 @@ export async function exchangeAssertion(assertion,{state,fetcher=(...args)=>glob
     });
   }catch{throw Error('One-QR sign-in could not be verified.');}
   let data=null;try{data=await response.json();}catch{}
-  if(!response.ok||!data?.access_token||!data?.refresh_token||!Number.isFinite(data.expires_in)||data.expires_in<=0){
+  if(!response.ok)throw Error('One-QR sign-in could not be verified.');
+  // The edge function returns a single-use token_hash; verify it HERE,
+  // from the user's own browser/IP. Verifying inside the edge function
+  // shares one egress IP across every user and hits Supabase Auth's
+  // per-IP /verify rate limit (429, seen live 2026-12-31). A 429 does
+  // not consume the token, so back off and retry the same hash.
+  if(typeof data?.token_hash==='string'&&data.token_hash){
+    let session=null;
+    for(const delay of [0,2000,5000,10000]){
+      if(delay)await new Promise(r=>setTimeout(r,delay));
+      let vr;try{
+        vr=await fetcher(PROJECT+'/auth/v1/verify',{
+          method:'POST',
+          headers:{apikey:PUBLIC_KEY,'Content-Type':'application/json'},
+          body:JSON.stringify({type:'email',token_hash:data.token_hash}),
+          cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+          signal:AbortSignal.timeout(15000),
+        });
+      }catch{continue;}
+      let vd=null;try{vd=await vr.json();}catch{}
+      if(vr.ok&&vd?.access_token&&vd?.refresh_token){session=vd;break;}
+      if(vr.status!==429)break;
+    }
+    if(!session)throw Error('One-QR sign-in could not be verified.');
+    data={...data,access_token:session.access_token,refresh_token:session.refresh_token,expires_in:session.expires_in};
+  }
+  if(!data?.access_token||!data?.refresh_token||!Number.isFinite(data.expires_in)||data.expires_in<=0){
     throw Error('One-QR sign-in could not be verified.');
   }
   // username (@indicator) and connected (Shellagram half done) ride
