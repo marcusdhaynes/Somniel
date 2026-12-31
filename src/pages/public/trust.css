@@ -224,3 +224,51 @@
   .trust-operations { display: block; }
   .trust-details summary { grid-template-columns: 24px minmax(0,1fr) 18px; gap: 6px; padding-inline: 12px; }
 }
+
+
+/* Distinct ownership branches; dashed commercial connection is not an
+   equity or control arrow. No shared styles outside the Trust page. */
+.trust-ownership-branches { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:14px; align-items:stretch; }
+.trust-branch { min-width:0; background:var(--bg); border:1px solid var(--border); border-radius:16px; padding:clamp(12px,2.1vw,20px); }
+.trust-branch-independent { border-style:dashed; border-color:#a9865280; }
+.trust-page .trust-branch-heading { font-size:14px; font-weight:650; line-height:1.4; color:var(--diagram-accent); text-align:center; padding:0 3px 13px; margin-bottom:13px; border-bottom:1px solid var(--border); }
+.trust-branch .trust-diagram-node { padding:13px; }
+.trust-branch .trust-diagram-grid { gap:8px; }
+.trust-branch .trust-diagram-node h3 { font-size:17px; }
+.trust-branch .trust-diagram-node p { font-size:12px; }
+.trust-vanguard-node { border-color:#a98652; box-shadow:0 4px 12px #a9865215; }
+.trust-vanguard-status { display:inline-block; color:#79592b; margin-top:12px; padding:5px 8px; border:1px solid #bca16c80; border-radius:7px; font-size:10px; font-weight:650; }
+.dark .trust-vanguard-status { color:var(--accent); }
+.trust-commercial-bridge { margin-top:15px; border:1px dashed #a98652; border-radius:14px; padding:clamp(13px,2.6vw,23px); background:var(--surface); text-align:center; }
+.trust-commercial-names { display:flex; gap:8px; align-items:center; justify-content:center; color:var(--diagram-accent); font-weight:650; font-size:11px; line-height:1.35; margin-bottom:12px; }
+.trust-commercial-names>span:not(.trust-commercial-dash) { min-width:0; flex:0 1 160px; overflow-wrap:break-word; }
+.trust-commercial-names>svg { flex:none; }
+.trust-commercial-dash { min-width:8px; max-width:80px; flex:1 1 50px; border-top:1px dashed currentColor; }
+.trust-commercial-bridge h3 { font-weight:650; font-size:17px; line-height:1.35; margin-bottom:6px; }
+.trust-commercial-bridge p { max-width:67ch; color:var(--muted); font-size:13px; line-height:1.7; margin-inline:auto; }
+.trust-business-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.trust-business-card { min-width:0; padding:clamp(17px,2.7vw,24px); border:1px solid var(--border); background:var(--surface); border-radius:16px; }
+.trust-business-heading { display:flex; align-items:center; gap:11px; margin-bottom:11px; }
+.trust-business-heading .trust-icon { flex:none; }
+.trust-business-heading div { min-width:0; }
+.trust-business-heading h3 { font-size:21px; line-height:1.25; font-weight:650; }
+.trust-business-card p,.trust-capabilities p,.trust-contract-flow>p,.trust-compliance p { font-size:13px; line-height:1.7; color:var(--muted); }
+.trust-capabilities,.trust-contract-flow,.trust-compliance { border:1px solid var(--border); background:var(--surface); border-radius:15px; padding:clamp(16px,2.6vw,23px); margin-top:13px; }
+.trust-capabilities>h3,.trust-contract-flow>h3,.trust-compliance>h3 { font-size:19px; line-height:1.35; font-weight:650; margin-bottom:7px; }
+.trust-capabilities ul { display:flex; gap:7px; flex-wrap:wrap; margin:14px 0 0; padding:0; list-style:none; }
+.trust-capabilities li { padding:6px 11px; border:1px solid #bca16c80; background:#bca16c10; color:var(--fg); border-radius:9px; font-size:11px; font-weight:600; }
+.trust-contract-flow .trust-flow { margin-top:14px; }
+.trust-contract-flow .trust-flow-step { background:var(--bg); }
+.trust-contract-flow .trust-contract-note { margin-top:14px; padding:11px 12px; border-left:3px solid #a98652; background:#bca16c0c; }
+.trust-readiness .trust-flow-number { margin-bottom:11px; }
+.trust-compliance>.trust-review-grid { margin-top:12px; }
+.trust-procurement-references { padding:18px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
+@media (max-width:870px) {
+  .trust-ownership-branches { grid-template-columns:1fr; }
+  .trust-branch .trust-diagram-node p { font-size:13px; }
+}
+@media (max-width:760px) {
+  .trust-business-grid { grid-template-columns:1fr; }
+  .trust-commercial-names { gap:4px; }
+  .trust-commercial-names>svg { width:18px; }
+}
