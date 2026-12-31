@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Compass, ShieldCheck, Sprout } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Building2, ChevronDown, CircleDashed, FileCheck2, FileText, GitBranch, Landmark, LockKeyhole, Scale, ShieldCheck, Sprout, Users } from 'lucide-react';
 import { TRUST_OVERVIEW as trust } from '../../data/trustOverview.mjs';
 import './trust.css';
 
-const pillarIcons = [Compass, ShieldCheck, Sprout];
+const pillarIcons = [LockKeyhole, Sprout, Scale];
+const timelineIcons = [FileText, FileCheck2, CircleDashed];
 
 // An original, abstract tree with three growth rings: an editorial motif,
 // not a registered mark, official seal or asserted family crest.
@@ -55,6 +56,10 @@ const Trust: React.FC = () => {
           <h1>{trust.title}</h1>
           <p className="trust-headline">{trust.headline}</p>
           <p className="trust-intro">{trust.introduction}</p>
+          <div className="trust-hero-status" aria-label="Current legal status">
+            <span className="trust-status-dot" aria-hidden="true" />
+            <strong>{trust.status}</strong>
+          </div>
           <span className="trust-rule" aria-hidden="true"><i /></span>
         </div>
         <div className="trust-art">
@@ -62,6 +67,21 @@ const Trust: React.FC = () => {
           <span aria-hidden="true">Continuity &nbsp; · &nbsp; Legacy</span>
         </div>
       </header>
+
+      <section className="trust-status-board" aria-label="Draft status and intended ownership">
+        <article className="trust-status-card">
+          <div className="trust-status-meta"><FileText size={17} aria-hidden="true" /><span>Current status</span></div>
+          <h2>{trust.status}</h2>
+          <div className="trust-draft-date">Drafted {trust.draftDate}</div>
+          <p>{trust.statusDescription}</p>
+        </article>
+        <article className="trust-ownership-card">
+          <div className="trust-status-meta"><Building2 size={17} aria-hidden="true" /><span>Proposed, not current</span></div>
+          <div className="trust-ownership-number">{trust.proposedInterest}</div>
+          <h2>{trust.ownershipLabel}</h2>
+          <p>{trust.ownershipNote}</p>
+        </article>
+      </section>
 
       <section className="trust-concept" aria-labelledby="trust-concept-title">
         <div>
@@ -72,7 +92,7 @@ const Trust: React.FC = () => {
       </section>
 
       <section className="trust-pillars" aria-labelledby="trust-values-title">
-        <p className="trust-section-label">A guiding philosophy</p>
+        <p className="trust-section-label">The proposed trust type</p>
         <h2 id="trust-values-title">{trust.valuesTitle}</h2>
         <div className="trust-pillar-grid">
           {trust.values.map((value, index) => {
@@ -84,10 +104,119 @@ const Trust: React.FC = () => {
                   <span className="trust-pillar-index" aria-hidden="true">0{index + 1}</span>
                 </div>
                 <h3>{value.title}</h3>
+                <span className="trust-card-tag">{value.tag}</span>
                 <p>{value.description}</p>
               </article>
             );
           })}
+        </div>
+      </section>
+
+      <section className="trust-section" aria-labelledby="trust-timeline-title">
+        <header className="trust-section-heading">
+          <p className="trust-section-label">01 / Formation</p>
+          <h2 id="trust-timeline-title">{trust.timelineTitle}</h2>
+        </header>
+        <ol className="trust-timeline">
+          {trust.timeline.map((step, index) => {
+            const Icon = timelineIcons[index];
+            return <li className={index === 0 ? 'trust-timeline-step is-current' : 'trust-timeline-step'} key={step.title}>
+              <div className="trust-timeline-node"><Icon size={19} aria-hidden="true" /><span>0{index + 1}</span></div>
+              <span className="trust-card-tag">{step.label}</span>
+              <h3>{step.title}</h3><p>{step.description}</p>
+            </li>;
+          })}
+        </ol>
+      </section>
+
+      <section className="trust-section trust-structure" aria-labelledby="trust-structure-title">
+        <header className="trust-section-heading">
+          <p className="trust-section-label">02 / Structure</p>
+          <h2 id="trust-structure-title">{trust.structureTitle}</h2>
+          <p>{trust.structureIntro}</p>
+        </header>
+        <div className="trust-diagram">
+          <article className="trust-diagram-node trust-diagram-central">
+            <div className="trust-role-icon"><Users size={23} aria-hidden="true" /></div>
+            <span className="trust-card-tag">{trust.structure.grantor.label}</span>
+            <h3>{trust.structure.grantor.title}</h3><p>{trust.structure.grantor.description}</p>
+          </article>
+          <div className="trust-diagram-connector"><ArrowDown aria-hidden="true" size={18} /><span>{trust.transferLabel}</span></div>
+          <article className="trust-diagram-node trust-diagram-central is-trustee">
+            <div className="trust-role-icon"><Landmark size={23} aria-hidden="true" /></div>
+            <span className="trust-card-tag">{trust.structure.trustee.label}</span>
+            <h3>{trust.structure.trustee.title}</h3><p>{trust.structure.trustee.description}</p>
+          </article>
+          <div className="trust-diagram-connector"><GitBranch aria-hidden="true" size={22} /><span>Conditional ownership and beneficial rights</span></div>
+          <div className="trust-diagram-grid">
+            <article className="trust-diagram-node">
+              <div className="trust-role-icon"><Building2 size={21} aria-hidden="true" /></div>
+              <span className="trust-card-tag">{trust.structure.company.label}</span>
+              <h3>{trust.structure.company.title}</h3><p>{trust.structure.company.description}</p>
+            </article>
+            <article className="trust-diagram-node">
+              <div className="trust-role-icon"><Users size={21} aria-hidden="true" /></div>
+              <span className="trust-card-tag">{trust.structure.beneficiaries.label}</span>
+              <h3>{trust.structure.beneficiaries.title}</h3><p>{trust.structure.beneficiaries.description}</p>
+            </article>
+          </div>
+          <article className="trust-diagram-node trust-operations">
+            <div className="trust-role-icon"><GitBranch size={21} aria-hidden="true" /></div>
+            <div><span className="trust-card-tag">{trust.structure.manager.label} · Separate from trust authority</span>
+              <h3>{trust.structure.manager.title}</h3><p>{trust.structure.manager.description}</p></div>
+          </article>
+          <p className="trust-small-note">{trust.roleNote}</p>
+        </div>
+      </section>
+
+      <section className="trust-section" aria-labelledby="trust-distribution-title">
+        <header className="trust-section-heading">
+          <p className="trust-section-label">03 / Distributions</p>
+          <h2 id="trust-distribution-title">{trust.distributionTitle}</h2>
+          <p>{trust.distributionIntro}</p>
+        </header>
+        <ol className="trust-flow">
+          {trust.distribution.map((step, index) => <li className="trust-flow-step" key={step.title}>
+            <span className="trust-flow-number" aria-hidden="true">0{index + 1}</span>
+            <div><h3>{step.title}</h3><p>{step.description}</p></div>
+          </li>)}
+        </ol>
+        <div className="trust-recipient-panel">
+          <span className="trust-card-tag">{trust.recipientTitle}</span>
+          <div className="trust-recipient-grid">
+            {trust.recipients.map(item => <article className="trust-recipient" key={item.title}><h3>{item.title}</h3><p>{item.description}</p></article>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="trust-section" aria-labelledby="trust-governance-title">
+        <header className="trust-section-heading">
+          <p className="trust-section-label">04 / Oversight</p>
+          <h2 id="trust-governance-title">{trust.governanceTitle}</h2>
+          <p>Explore the proposed safeguards and responsibilities. Select a topic to expand it.</p>
+        </header>
+        <div className="trust-accordions">
+          {trust.governance.map((item, index) => <details key={item.title} className="trust-details">
+            <summary><span className="trust-accordion-number">0{index + 1}</span><span>{item.title}</span><ChevronDown size={20} aria-hidden="true" /></summary>
+            <p>{item.description}</p>
+          </details>)}
+        </div>
+      </section>
+
+      <section className="trust-review" aria-labelledby="trust-review-title">
+        <header className="trust-section-heading">
+          <span className="trust-review-icon"><ShieldCheck size={22} aria-hidden="true" /></span>
+          <p className="trust-section-label">05 / Before implementation</p>
+          <h2 id="trust-review-title">{trust.reviewTitle}</h2><p>{trust.reviewIntro}</p>
+        </header>
+        <ul className="trust-review-grid">
+          {trust.review.map(item => <li key={item.title}><h3>{item.title}</h3><p>{item.description}</p></li>)}
+        </ul>
+        <div className="trust-references">
+          <h3>{trust.referencesTitle}</h3>
+          <div>
+            {trust.references.map(ref => <a key={ref.href} href={ref.href} target="_blank" rel="noopener noreferrer"><span><strong>{ref.title}</strong><small>{ref.subtitle}</small></span><ArrowUpRight size={16} aria-hidden="true" /></a>)}
+          </div>
         </div>
       </section>
 

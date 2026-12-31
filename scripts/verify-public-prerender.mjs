@@ -21,9 +21,12 @@ for (const [route,title] of [
   const trustHref = (mode === 'pages' ? '/Somniel/' : '/') + 'trust/';
   assert.ok(html.includes('href="' + trustHref + '">Trust</a>'), 'Trust link missing in no-JS navigation');
   if (route === 'trust') {
-    for (const text of [trust.headline, trust.introduction, trust.conceptTitle, trust.concept, trust.valuesTitle, trust.closing, trust.notice, ...trust.values.flatMap(v => [v.title,v.description])]) {
-      assert.ok(html.includes(text), 'Trust overview missing in static page: ' + text);
-    }
+    const visibleCopy = [trust.headline, trust.introduction, trust.status, trust.draftDate, trust.statusDescription, trust.proposedInterest, trust.ownershipLabel, trust.ownershipNote, trust.conceptTitle, trust.concept, trust.valuesTitle, trust.timelineTitle, trust.structureTitle, trust.structureIntro, trust.transferLabel, trust.roleNote, trust.distributionTitle, trust.distributionIntro, trust.recipientTitle, trust.governanceTitle, trust.reviewTitle, trust.reviewIntro, trust.referencesTitle, trust.closing, trust.notice,
+      ...[trust.values, trust.timeline, Object.values(trust.structure), trust.distribution, trust.recipients, trust.governance, trust.review].flat().flatMap(v => [v.title,v.description])];
+    const escape = text => text.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    for (const text of visibleCopy) assert.ok(html.includes(escape(text)), 'Trust overview missing in static page: ' + text);
+    for (const ref of trust.references) assert.ok(html.includes('href="' + ref.href + '"'), 'Missing official legal source: ' + ref.title);
+    assert.ok(html.includes('Draft · Unsigned · Unfunded') && html.includes('has not transferred any interest'), 'Missing prominent draft disclosure');
     assert.ok(html.includes('<title>The Trust | Somniel</title>'));
     assert.ok(html.includes('href="' + (mode === 'pages' ? '/Somniel/' : '/') + 'founders/">Explore Somniel leadership</a>'));
   }
