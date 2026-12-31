@@ -11,7 +11,7 @@ const FOUNDER = {
 const CHIEF_EXECUTIVE = {
   id: 'leadership-ceo-amal',
   name: 'Amal Esmail',
-  role: 'Chief Executive Officer (Independent Contractor)',
+  role: 'CEO',
   bio: '',
   photo: ''
 };

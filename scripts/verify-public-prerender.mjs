@@ -18,7 +18,8 @@ for (const [route,title] of [
   }
   if (route === 'founders') {
     assert.ok(html.includes('Somniel Synchreaua — Founder'));
-    assert.ok(html.includes('Amal Esmail — Chief Executive Officer (Independent Contractor)'));
+    assert.ok(html.includes('Amal Esmail — CEO'));
+    assert.ok(!html.includes('Amal Esmail — Chief Executive Officer (Independent Contractor)'));
     assert.ok(!html.includes('Marcus Oniel'));
     assert.ok(!html.includes('Amal N. M. Esmail'));
     assert.ok(!html.includes('C.E.O. [U.C.]'));
@@ -27,7 +28,7 @@ for (const [route,title] of [
 console.log('PASS '+mode+': six public routes have initial HTML, JS assets and a React mount.');
 
 const namesAndRoles = roster => roster.map(({name, role}) => [name, role]);
-const expected = [['Somniel Synchreaua', 'Founder'], ['Amal Esmail', 'Chief Executive Officer (Independent Contractor)']];
+const expected = [['Somniel Synchreaua', 'Founder'], ['Amal Esmail', 'CEO']];
 assert.deepEqual(namesAndRoles(PUBLIC_DEFAULTS.founders), expected);
 assert.equal(PUBLIC_DEFAULTS.founders[1].photo, '');
 assert.equal(PUBLIC_DEFAULTS.founders[1].bio, '');
@@ -51,9 +52,10 @@ assert.equal(existing[1].photo,'custom CEO photo');
 assert.deepEqual(namesAndRoles(withPublishedLeadership([...PUBLIC_DEFAULTS.founders,savedCEO])),expected);
 assert.equal(savedCEO.name,'Amal N. M. Esmail');
 assert.equal(savedCEO.role,'C.E.O. [U.C.]');
-const currentCustomCEO={...savedCEO,name:'Amal Esmail'};
+const currentCustomCEO={...savedCEO,name:'Amal Esmail',role:'Chief Executive Officer (Independent Contractor)'};
 const normalizedCurrent=withPublishedLeadership([{...PUBLIC_DEFAULTS.founders[0]},currentCustomCEO]);
 assert.deepEqual(namesAndRoles(normalizedCurrent),expected);
 assert.equal(normalizedCurrent[1].photo,'custom CEO photo');
 assert.equal(normalizedCurrent[1].bio,'custom CEO bio');
+assert.equal(currentCustomCEO.role,'Chief Executive Officer (Independent Contractor)');
 console.log('PASS leadership: exact role/name, saved legacy hydration, no duplicates, custom entries retained, no input mutation.');
