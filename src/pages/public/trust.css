@@ -358,3 +358,34 @@
   .trust-cash-license { align-items:flex-start; }
   .cash-license-arrow { font-size:21px; }
 }
+
+
+/* Portfolio grouping feeds the left commercial lane only. The empty space
+   over the independent prime-contract lane is intentional. */
+.trust-portfolio { border:1px solid var(--border); background:var(--bg); border-radius:16px; padding:clamp(12px,2.4vw,23px); }
+.trust-portfolio-heading { margin-bottom:14px; }
+.trust-portfolio-heading h3 { font-size:19px; line-height:1.35; font-weight:650; margin-bottom:5px; }
+.trust-portfolio-heading p,.trust-portfolio-note { color:var(--muted); font-size:12px; line-height:1.65; }
+.trust-portfolio-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+.trust-portfolio-card { min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:11px; padding:13px; }
+.trust-portfolio-card-heading { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.trust-portfolio-index { flex:none; background:#bca16c18; border:1px solid #bca16c80; color:var(--diagram-accent); display:grid; place-items:center; font-size:10px; font-weight:650; width:25px; height:25px; border-radius:7px; }
+.trust-portfolio-card h4 { min-width:0; font-size:13px; line-height:1.3; margin:0; font-weight:650; overflow-wrap:break-word; }
+.trust-portfolio-card ul { display:flex; gap:5px; flex-wrap:wrap; margin:0; padding:0; list-style:none; }
+.trust-portfolio-card li { min-width:0; max-width:100%; font-size:11px; line-height:1.4; font-weight:600; border:1px solid var(--border); background:var(--bg); border-radius:6px; padding:4px 7px; overflow-wrap:break-word; }
+.trust-portfolio-note { padding-top:12px; margin-top:12px !important; border-top:1px solid var(--border); }
+.trust-portfolio-collection { width:calc(50% - 7px); min-width:0; text-align:center; }
+.trust-portfolio-collection article { border:1px solid #a9865280; background:var(--surface); border-radius:12px; padding:14px; }
+.trust-portfolio-collection h3 { font-size:17px; line-height:1.35; font-weight:650; margin-bottom:6px; }
+.trust-portfolio-collection p { color:var(--muted); font-size:12px; line-height:1.65; }
+.trust-portfolio-connector { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:3px; padding:7px 2px; color:var(--diagram-accent); font-weight:650; font-size:10px; }
+@media (max-width:760px) {
+  .trust-portfolio-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .trust-portfolio-card { padding:10px; }
+  .trust-portfolio-card-heading { gap:5px; }
+  .trust-portfolio-index { width:22px; height:22px; font-size:9px; }
+  .trust-portfolio-collection { width:100%; }
+}
+@media (max-width:440px) {
+  .trust-portfolio-grid { grid-template-columns:1fr; }
+}

@@ -31,6 +31,9 @@ for (const [route,title] of [
     const v = trust.vanguard;
     const vanguardCopy = [trust.trustBranchTitle,v.branchTitle,v.status,v.owner.title,v.owner.label,v.owner.description,v.company.title,v.company.label,v.company.description,v.relationshipTitle,v.relationship,v.rolesTitle,v.rolesIntro,v.capabilitiesTitle,v.capabilitiesIntro,...v.capabilities,v.flowTitle,v.flowIntro,v.flowNote,v.readinessTitle,v.readinessIntro,v.safeguardsTitle,v.referencesTitle,...[v.roles,v.flow,v.readiness,v.safeguards].flat().flatMap(item=>[item.title,item.description])];
     const cash=trust.cashflowChart;
+    const portfolio=cash.portfolio;
+    assert.equal(portfolio.groups.length,9); assert.equal(portfolio.groups.flatMap(g=>g.apps).length,25);
+    for(const text of [portfolio.title,portfolio.intro,portfolio.note,portfolio.collectionTitle,portfolio.collection,portfolio.connector,...portfolio.groups.flatMap(g=>[g.name,g.apps.join(' · ')])]) assert.ok(html.includes(escape(text)), 'Missing portfolio content: '+text);
     for (const text of [cash.title,cash.intro,cash.licenseTitle,cash.license,cash.holdingsDistribution,cash.minorityDistribution,cash.veteranDistribution,cash.disclaimer,...[cash.holdingsSource,cash.vanguardSource,cash.holdings,cash.vanguard,cash.holdingsCosts,cash.vanguardCosts,cash.trust,cash.veteran,cash.administration,...cash.allocations].flatMap(n=>[n.title,n.description])]) assert.ok(html.includes(escape(text)), 'Missing cashflow text: '+text);
     const chart=trust.ownershipChart;
     for (const text of [chart.title,chart.trust.title,chart.trust.label,chart.trust.description,chart.holdingsEdge,chart.minorityEdge,chart.veteranEdge,chart.economicsTitle,chart.economics]) assert.ok(html.includes(escape(text)), 'Missing hierarchy text: '+text);
