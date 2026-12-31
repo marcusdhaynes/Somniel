@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { canonicalAppName, canonicalAppRepo, canonicalAppUrl } from '../src/data/appOrigins.mjs';
 import { PUBLIC_DEFAULTS as data } from '../src/data/publicFallback.mjs';
+import { TRUST_OVERVIEW as trust } from '../src/data/trustOverview.mjs';
 
 // Static, meaningful HTML is available before React and Firebase execute.
 // React remains authoritative for CMS updates and all interactive controls.
@@ -42,10 +43,13 @@ const style = '<style id="somniel-first-paint">' +
   '#somniel-static-shell .wishless-art img{width:100%;height:auto;aspect-ratio:1536/1104;object-fit:contain;float:none;margin:0 0 12px}' +
   '#somniel-static-shell .cta{display:inline-flex;padding:12px 22px;border-radius:30px;background:var(--accent,#e8c48c);color:var(--bg,#111);text-decoration:none;font-size:12px;font-weight:bold}' +
   '@media(max-width:650px){#somniel-static-shell nav span{gap:9px}#somniel-static-shell nav span a{font-size:9px}#somniel-static-shell main{padding-top:28px}}' +
+  '#somniel-static-shell .trust-static{max-width:1050px}#somniel-static-shell .trust-static .trust-static-hero{padding:34px 14px;background:#18302a;border:1px solid #8e7e5a;border-radius:24px;color:#faf5e9}' +
+  '#somniel-static-shell .trust-static .trust-static-hero .eyebrow,#somniel-static-shell .trust-static .trust-static-hero h2{color:#e8c48c}#somniel-static-shell .trust-static .trust-static-hero p{color:#e4e7db;margin:0 auto 8px;padding:0 8px}' +
+  '#somniel-static-shell .trust-static h2{font:600 clamp(22px,3vw,32px)/1.25 Georgia,serif;margin:26px auto 12px}#somniel-static-shell .trust-static .tile{height:auto;min-height:112px;padding:18px}#somniel-static-shell .trust-static .tile h2{margin:0 0 10px;font-size:20px}#somniel-static-shell .trust-static .notice{font-size:11px;border-top:1px solid var(--border,#ddd);padding-top:12px;margin-top:24px}' +
   '</style>';
 
 const navigation = '<nav><a href="' + base + '">SOMNIEL</a><span>' +
-  [['Subsidiaries', 'subsidiaries/'], ['Founders', 'founders/'], ['Projects', 'projects/']]
+  [['Subsidiaries', 'subsidiaries/'], ['Founders', 'founders/'], ['Trust', 'trust/'], ['Projects', 'projects/']]
   .map(([title, url]) => '<a href="' + base + url + '">' + title + '</a>').join('') + '</span></nav>';
 const card = (title, description, img, url, downloads = '') => '<article class="tile' + (title.toLowerCase() === 'wishless' ? ' wishless-art' : '') + '">' +
   (img ? '<img src="' + safeUrl(img) + '" alt="" width="70" height="70" decoding="async" loading="lazy">' : '') +
@@ -121,6 +125,12 @@ const pages = {
     text: 'Visionary leaders committed to building the future of enterprise architecture.',
     cards: data.founders.map(x => card(x.name + ' — ' + x.role, x.bio, x.photo)).join('')
   },
+  trust: {
+    title: 'The Trust | Somniel',
+    content: '<main class="trust-static"><header class="trust-static-hero"><div class="eyebrow">' + escape(trust.eyebrow) + '</div><h1>' + escape(trust.title) + '</h1><h2>' + escape(trust.headline) + '</h2><p>' + escape(trust.introduction) + '</p></header>' +
+      '<h2>' + escape(trust.conceptTitle) + '</h2><p>' + escape(trust.concept) + '</p><h2>' + escape(trust.valuesTitle) + '</h2><section class="grid">' + trust.values.map(v => card(v.title, v.description)).join('') + '</section>' +
+      '<h2>' + escape(trust.closing) + '</h2><a href="' + base + 'founders/">Explore Somniel leadership</a><p class="notice">' + escape(trust.notice) + '</p></main>'
+  },
   projects: {
     title: 'Projects | Somniel',
     eyebrow: 'Innovation Lab',
@@ -150,9 +160,9 @@ const pages = {
 if (!source.includes('<div id="root"></div>')) throw new Error('Missing empty React mount node');
 for (const [route, page] of Object.entries(pages)) {
   const document = '<div id="somniel-static-shell">' + navigation +
-    '<main><div class="eyebrow">' + escape(page.eyebrow) + '</div>' +
+    (page.content || ('<main><div class="eyebrow">' + escape(page.eyebrow) + '</div>' +
     '<h1>' + escape(page.headline) + '</h1><p>' + escape(page.text) + '</p>' +
-    (page.action || '') + '<section class="grid">' + page.cards + '</section></main></div>';
+    (page.action || '') + '<section class="grid">' + page.cards + '</section></main>')) + '</div>';
   const output = source
     .replace(/<title>[\s\S]*?<\/title>/, '<title>' + escape(page.title) + '</title>')
     .replace('</head>', style + '</head>')
@@ -179,4 +189,4 @@ if (mode === 'dreamhost') {
     await writeFile(join(dir, 'index.html'), source);
   }
 }
-console.log('Pre-rendered six public HTML pages and kept private routes client-only for ' + mode + '.');
+console.log('Pre-rendered seven public HTML pages and kept private routes client-only for ' + mode + '.');

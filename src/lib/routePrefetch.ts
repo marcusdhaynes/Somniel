@@ -9,6 +9,7 @@ const loaders: Record<string, () => Promise<unknown>> = {
   '/': () => import('../pages/public/Home'),
   '/subsidiaries': () => import('../pages/public/Subsidiaries'),
   '/founders': () => import('../pages/public/Founders'),
+  '/trust': () => import('../pages/public/Trust'),
   '/projects': () => import('../pages/public/Projects'),
   '/login': () => import('../pages/public/Login'),
   '/dashboard': () => import('../pages/dashboard/UserDashboard'),

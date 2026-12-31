@@ -13,10 +13,12 @@ export const Navbar: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);
+  const activePath = location.pathname.replace(/\/+$/, '');
 
   const navItems = [
     { name: 'Subsidiaries', path: '/subsidiaries' },
     { name: 'Founders', path: '/founders' },
+    { name: 'Trust', path: '/trust' },
     { name: 'Projects', path: '/projects' },
   ];
 
@@ -41,16 +43,17 @@ export const Navbar: React.FC = () => {
               <Link
                 key={item.path}
                 to={item.path}
+                aria-current={activePath === item.path ? 'page' : undefined}
                 onPointerEnter={() => prefetchRoute(item.path)}
                 onFocus={() => prefetchRoute(item.path)}
                 onTouchStart={() => prefetchRoute(item.path)}
                 className={cn(
                   "text-[6px] lg:text-[10px] font-bold uppercase tracking-[0.2em] transition-all hover:text-accent relative py-0.25",
-                  location.pathname === item.path ? "text-accent" : "text-muted/60"
+                  activePath === item.path ? "text-accent" : "text-muted/60"
                 )}
               >
                 {item.name}
-                {location.pathname === item.path && (
+                {activePath === item.path && (
                   <div className="absolute -bottom-0.5 lg:-bottom-1 left-0 right-0 h-[1.5px] lg:h-[2px] bg-accent rounded-full" />
                 )}
               </Link>
@@ -86,6 +89,8 @@ export const Navbar: React.FC = () => {
 
             <button
               onClick={() => setIsOpen(!isOpen)}
+              aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={isOpen}
               className="text-muted hover:text-accent p-0.75 transition-colors"
             >
               {isOpen ? <X className="w-2.5 h-2.5" /> : <Menu className="w-2.5 h-2.5" />}
@@ -104,13 +109,14 @@ export const Navbar: React.FC = () => {
                 <Link
                   key={item.path}
                   to={item.path}
+                  aria-current={activePath === item.path ? 'page' : undefined}
                   onPointerEnter={() => prefetchRoute(item.path)}
                   onFocus={() => prefetchRoute(item.path)}
                   onTouchStart={() => prefetchRoute(item.path)}
                   onClick={() => setIsOpen(false)}
                   className={cn(
                     "block px-3 py-2 rounded-xl text-[6px] font-bold uppercase tracking-[0.3em] transition-all",
-                    location.pathname === item.path ? "bg-accent/10 text-accent border-l-2 border-accent" : "text-muted hover:bg-white/5 hover:text-fg"
+                    activePath === item.path ? "bg-accent/10 text-accent border-l-2 border-accent" : "text-muted hover:bg-white/5 hover:text-fg"
                   )}
                 >
                   {item.name}
