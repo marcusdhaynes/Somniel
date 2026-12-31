@@ -70,13 +70,13 @@ const Trust: React.FC = () => {
 
       <section className="trust-status-board" aria-label="Draft status and intended ownership">
         <article className="trust-status-card">
-          <div className="trust-status-meta"><FileText size={17} aria-hidden="true" /><span>Current status</span></div>
+          <div className="trust-status-meta"><FileText size={17} aria-hidden="true" /><span>Current Status</span></div>
           <h2>{trust.status}</h2>
           <div className="trust-draft-date">Drafted {trust.draftDate}</div>
           <p>{trust.statusDescription}</p>
         </article>
         <article className="trust-ownership-card">
-          <div className="trust-status-meta"><Building2 size={17} aria-hidden="true" /><span>Proposed, not current</span></div>
+          <div className="trust-status-meta"><Building2 size={17} aria-hidden="true" /><span>Proposed, Not Current</span></div>
           <div className="trust-ownership-number">{trust.proposedInterest}</div>
           <h2>{trust.ownershipLabel}</h2>
           <p>{trust.ownershipNote}</p>
@@ -85,14 +85,14 @@ const Trust: React.FC = () => {
 
       <section className="trust-concept" aria-labelledby="trust-concept-title">
         <div>
-          <p className="trust-section-label">The long view</p>
+          <p className="trust-section-label">The Long View</p>
           <h2 id="trust-concept-title">{trust.conceptTitle}</h2>
         </div>
         <p>{trust.concept}</p>
       </section>
 
       <section className="trust-pillars" aria-labelledby="trust-values-title">
-        <p className="trust-section-label">The proposed trust type</p>
+        <p className="trust-section-label">The Proposed Trust Type</p>
         <h2 id="trust-values-title">{trust.valuesTitle}</h2>
         <div className="trust-pillar-grid">
           {trust.values.map((value, index) => {
@@ -147,7 +147,7 @@ const Trust: React.FC = () => {
             <span className="trust-card-tag">{trust.structure.trustee.label}</span>
             <h3>{trust.structure.trustee.title}</h3><p>{trust.structure.trustee.description}</p>
           </article>
-          <div className="trust-diagram-connector"><GitBranch aria-hidden="true" size={22} /><span>Conditional ownership and beneficial rights</span></div>
+          <div className="trust-diagram-connector"><GitBranch aria-hidden="true" size={22} /><span>Conditional Ownership and Beneficial Rights</span></div>
           <div className="trust-diagram-grid">
             <article className="trust-diagram-node">
               <div className="trust-role-icon"><Building2 size={21} aria-hidden="true" /></div>
@@ -162,7 +162,7 @@ const Trust: React.FC = () => {
           </div>
           <article className="trust-diagram-node trust-operations">
             <div className="trust-role-icon"><GitBranch size={21} aria-hidden="true" /></div>
-            <div><span className="trust-card-tag">{trust.structure.manager.label} · Separate from trust authority</span>
+            <div><span className="trust-card-tag">{trust.structure.manager.label} · Separate from Trust Authority</span>
               <h3>{trust.structure.manager.title}</h3><p>{trust.structure.manager.description}</p></div>
           </article>
           <p className="trust-small-note">{trust.roleNote}</p>
@@ -206,7 +206,7 @@ const Trust: React.FC = () => {
       <section className="trust-review" aria-labelledby="trust-review-title">
         <header className="trust-section-heading">
           <span className="trust-review-icon"><ShieldCheck size={22} aria-hidden="true" /></span>
-          <p className="trust-section-label">05 / Before implementation</p>
+          <p className="trust-section-label">05 / Before Implementation</p>
           <h2 id="trust-review-title">{trust.reviewTitle}</h2><p>{trust.reviewIntro}</p>
         </header>
         <ul className="trust-review-grid">
@@ -223,7 +223,7 @@ const Trust: React.FC = () => {
       <div className="trust-closing">
         <span className="trust-closing-star" aria-hidden="true">✦</span>
         <p>{trust.closing}</p>
-        <Link className="trust-link" to="/founders">Explore Somniel leadership <ArrowUpRight size={15} aria-hidden="true" /></Link>
+        <Link className="trust-link" to="/founders">Explore Somniel Leadership <ArrowUpRight size={15} aria-hidden="true" /></Link>
       </div>
       <aside className="trust-notice" aria-label="About this overview">{trust.notice}</aside>
     </div>
