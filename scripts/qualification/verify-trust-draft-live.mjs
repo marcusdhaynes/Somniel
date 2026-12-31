@@ -18,14 +18,14 @@ for (const {name,base} of hosts) {
     try {
       const response=await fetch(new URL('trust/',base),{cache:'no-store',signal:AbortSignal.timeout(15000)});
       status=response.status;html=await response.text();
-      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended LLC Membership Interest')&&html.includes('Somniel Vanguard LLC')&&html.includes('Independent Contracting Branch'))break;
+      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended Holdings LLC Membership Interest')&&html.includes('Somniel Vanguard LLC')&&html.includes('Veteran-Controlled Contracting Branch'))break;
     }catch{}
     await wait(4000);
   }
   assert.equal(status,200,name+' HTTP status');
   assert.ok(html.includes('background:#161b26;border:1px solid #8e7e5a')&&!html.includes('background:#18302a'),name+' static charcoal hero');
   assert.ok(html.includes('<title>The Trust | Somniel</title>') && html.includes(expected) && html.includes('What is a dynasty trust?') && html.includes('Draft · Unsigned · Unfunded') && html.includes('has not transferred any interest') && html.includes('id="somniel-static-shell"'),name+' first paint content');
-  assert.ok(html.includes('Somniel Vanguard LLC')&&html.includes('Proposed 100% Direct Ownership')&&html.includes('Commercial IP Licensing · Not Ownership')&&html.includes('Official Procurement References'),name+' static Vanguard structure');
+  assert.ok(html.includes('Somniel Vanguard LLC')&&html.includes('Proposed 51% Direct Ownership')&&html.includes('Commercial IP Licensing · Not Ownership')&&html.includes('Official Procurement References'),name+' static Vanguard structure');
   console.log('PASS', name, 'direct HTTP 200 + exact no-JavaScript overview and Vanguard structure');
 }
 
@@ -92,37 +92,33 @@ try {
       const heroPalette = await evaluate("getComputedStyle(document.querySelector('.trust-hero')).backgroundImage");
       assert.ok(heroPalette.includes('rgb(51, 57, 67)')&&heroPalette.includes('rgb(11, 14, 20)')&&!heroPalette.includes('rgb(52, 71, 60)'),heroPalette);
       assert.equal(await evaluate("document.querySelector('.trust-emblem [stop-color=\"#b6bc91\"]')===null"),true);
-      const labels=["Stewardship across Generations","Built for Generations.","Intended LLC Membership Interest","Three Defining Features","Legal Form","Time Horizon","Tax Classification","From Proposal to Operation","Draft Prepared","Current Stage","Review & Execute","Not Completed","Fund & Transfer","Proposed Ownership & Governance","Grantor / Settlor","Establishes and Proposes Funding","Fiduciary Administration","Proposed Membership Interest","Company Management","LLC Operations","Beneficial Interests","Conditional Execution and Funding","How Distributions Are Intended to Flow","LLC Distributable Income","Lawful LLC Distribution","Trust Administration","Proposed Beneficiary Provisions","Additional Beneficiaries","Governance, Continuity & Accountability","Trustee Oversight","Protector Powers","Management Succession","Conflicts & Records","Professional Review before Implementation","Wyoming Law and Administration","Retained Rights and Tax","Transfer and Creditor Obligations","Separate Work Authorization","Official Legal References","Property · W.S. 34-1-139 (Conditional Duration)","Grantor and Irrevocable Trust Classifications","Current Status","Proposed, Not Current","The Long View","The Proposed Trust Type","Conditional Ownership and Beneficial Rights","Separate from Trust Authority","07 / Before Implementation","Explore Somniel Leadership","Draft · Unsigned · Unfunded","What is a dynasty trust?"];
+      const labels=["Stewardship across Generations","Built for Generations.","Intended Holdings LLC Membership Interest","Three Defining Features","Legal Form","Time Horizon","Tax Classification","From Proposal to Operation","Draft Prepared","Current Stage","Review & Execute","Not Completed","Fund & Transfer","Proposed Ownership & Governance","Grantor / Settlor","Establishes and Proposes Funding","Fiduciary Administration","Proposed 100% Trust Ownership","Company Management","LLC Operations","Beneficial Interests","How Distributions Are Intended to Flow","LLC Distributable Income","Lawful LLC Distribution","Trust Administration","Proposed Beneficiary Provisions","Additional Beneficiaries","Governance, Continuity & Accountability","Trustee Oversight","Protector Powers","Management Succession","Conflicts & Records","Professional Review before Implementation","Wyoming Law and Administration","Retained Rights and Tax","Transfer and Creditor Obligations","Separate Work Authorization","Official Legal References","Property · W.S. 34-1-139 (Conditional Duration)","Grantor and Irrevocable Trust Classifications","Current Status","Proposed, Not Current","The Long View","The Proposed Trust Type","07 / Before Implementation","Explore Somniel Leadership","Draft · Unsigned · Unfunded","What is a dynasty trust?"];
       const visible=await evaluate("document.querySelector('[data-testid=trust-page]').innerText");
       for(const label of labels) assert.ok(visible.includes(label),name+' '+width+' missing Title Case label: '+label);
       assert.equal(await evaluate("[...document.querySelectorAll('.trust-eyebrow,.trust-section-label,.trust-hero-status,.trust-card-tag,.trust-status-meta,.trust-diagram-connector>span,.trust-art>span')].every(el=>getComputedStyle(el).textTransform==='none')"),true);
-      const vanguard=await evaluate(`(()=>{
-        const branches=[...document.querySelectorAll('.trust-ownership-branches > .trust-branch')];
-        const bridge=document.querySelector('.trust-commercial-bridge');
-        return { count:branches.length, nodes:branches.map(b=>b.querySelectorAll('.trust-diagram-node').length), left:branches[0]?.getBoundingClientRect().left,right:branches[1]?.getBoundingClientRect().left,topLeft:branches[0]?.getBoundingClientRect().top,topRight:branches[1]?.getBoundingClientRect().top, independent:branches[1]?.textContent, bridgeText:bridge?.textContent, bridgeStyle:bridge&&getComputedStyle(bridge).borderTopStyle, roles:document.querySelectorAll('.trust-business-card').length,capabilities:document.querySelectorAll('.trust-capabilities li').length, flow:document.querySelectorAll('.trust-contract-flow .trust-flow-step').length, readiness:document.querySelectorAll('.trust-readiness .trust-timeline-step').length,safeguards:document.querySelectorAll('.trust-compliance li').length,refs:document.querySelectorAll('.trust-procurement-references a[href^=https]').length,compliance:document.querySelector('.trust-procurement')?.textContent};
+      const hierarchy=await evaluate(`(()=>{
+        const chart=document.querySelector('.trust-hierarchy'),nodes=[...chart.querySelectorAll('.trust-diagram-node')],bridge=document.querySelector('.trust-commercial-bridge');
+        const box=n=>{const b=n.getBoundingClientRect();return {top:b.top,bottom:b.bottom,left:b.left,right:b.right,height:b.height,width:b.width}};
+        return {nodes:nodes.map(n=>n.textContent),boxes:nodes.map(box),edges:[...chart.querySelectorAll('.trust-edge-label')].map(n=>({text:n.textContent,box:box(n)})),paths:chart.querySelectorAll('.trust-equity-edges svg>path').length,bridge:bridge.textContent,bridgeStyle:getComputedStyle(bridge).borderTopStyle,economics:document.querySelector('.trust-chart-economics').textContent,trustRoles:document.querySelectorAll('.trust-chart-role-grid .trust-diagram-node').length,compliance:document.querySelector('.trust-procurement').textContent};
       })()`);
-      assert.deepEqual([vanguard.count,vanguard.roles,vanguard.capabilities,vanguard.flow,vanguard.readiness,vanguard.safeguards,vanguard.refs],[2,2,4,3,3,4,7]);
-      assert.deepEqual(vanguard.nodes,[5,2]);
-      assert.ok(vanguard.independent.includes('Proposed 100% Direct Ownership')&&vanguard.independent.includes('not proposed as a subsidiary')&&vanguard.independent.includes('Proposed · Not Certified'));
-      assert.ok(vanguard.bridgeText.includes('Commercial IP Licensing · Not Ownership')&&vanguard.bridgeStyle==='dashed');
-      assert.ok(vanguard.compliance.includes('SBA affiliation')&&vanguard.compliance.includes('FAR 52.219-14'));
-      assert.ok(width>=871?vanguard.right>vanguard.left&&Math.abs(vanguard.topLeft-vanguard.topRight)<2:vanguard.topRight>vanguard.topLeft);
-      const rowGeometry=await evaluate(`(()=>{
-        const branches=[...document.querySelectorAll('.trust-ownership-branches > .trust-branch')];
-        const box=n=>{const r=n.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,left:r.left,right:r.right};};
-        return {branches:branches.map(box),rows:[0,1,2,3].map(i=>branches.map(b=>box(b.children[i]))),arrows:branches.map(b=>box(b.children[2].querySelector('svg'))),labels:branches.map(b=>box(b.children[2].querySelector('span')))};
-      })()`);
-      const rowErrors=rowGeometry.rows.map(([a,b])=>Math.max(Math.abs(a.top-b.top),Math.abs(a.bottom-b.bottom),Math.abs(a.height-b.height)));
-      if(width>=871) {
-        assert.ok(rowErrors.every(error=>error<=.75),name+' '+width+' mismatched rows: '+JSON.stringify(rowGeometry));
-        assert.ok(Math.abs(rowGeometry.arrows[0].top-rowGeometry.arrows[1].top)<=.75&&Math.abs(rowGeometry.labels[0].top-rowGeometry.labels[1].top)<=.75);
-      } else assert.ok(rowGeometry.branches[1].top>=rowGeometry.branches[0].bottom&&Math.abs(rowGeometry.branches[0].left-rowGeometry.branches[1].left)<=.75);
-      console.log('ROW GEOMETRY',name,width,width>=871?JSON.stringify(rowErrors):'stacked');
+      assert.equal(hierarchy.nodes.length,4);
+      assert.ok(hierarchy.nodes[0].includes('Wyoming Dynasty Trust')&&hierarchy.nodes[1].includes('Proposed 51% Direct Ownership')&&hierarchy.nodes[2].includes('Proposed 100% Trust Ownership')&&hierarchy.nodes[3].includes('49%')&&hierarchy.nodes[3].includes('passive minority owner')&&hierarchy.nodes[3].includes('Proposed · Not Certified'));
+      assert.deepEqual(hierarchy.edges.map(x=>x.text),['100% · Trust Ownership','49% · Passive Trust Interest','51% · Direct Veteran Ownership']);
+      assert.equal(hierarchy.paths,3);assert.equal(hierarchy.trustRoles,4);
+      assert.ok(hierarchy.bridge.includes('Commercial IP Licensing · Not Ownership')&&hierarchy.bridgeStyle==='dashed');
+      assert.ok(hierarchy.economics.includes('liquidation rights')&&hierarchy.compliance.includes('§ 128.203(j)')&&hierarchy.compliance.includes('SBA affiliation')&&hierarchy.compliance.includes('FAR 52.219-14'));
+      const rowErrors=[[0,1],[2,3]].map(([a,b])=>Math.max(Math.abs(hierarchy.boxes[a].top-hierarchy.boxes[b].top),Math.abs(hierarchy.boxes[a].bottom-hierarchy.boxes[b].bottom)));
+      if(width>760){
+        assert.ok(rowErrors.every(d=>d<=.75),JSON.stringify(hierarchy.boxes));
+        const labels=hierarchy.edges.map(e=>e.box);assert.ok(labels.every(b=>b.width>0));
+        for(let j=0;j<labels.length;j++)for(let k=j+1;k<labels.length;k++)assert.ok(!(labels[j].left<labels[k].right&&labels[j].right>labels[k].left&&labels[j].top<labels[k].bottom&&labels[j].bottom>labels[k].top));
+      } else assert.ok(hierarchy.boxes.every((box,i)=>i===0||box.top>=hierarchy.boxes[i-1].bottom)&&hierarchy.edges.every(e=>e.box.height===0));
+      console.log('ROW GEOMETRY',name,width,width>760?JSON.stringify(rowErrors):'stacked');
       assert.equal(details.title,'The Trust | Somniel');
       assert.equal(details.heading,'The Trust');
       assert.equal(details.pillars,3);
       assert.ok(details.status.includes('Draft · Unsigned · Unfunded') && details.confirmedDraft && details.ownership.includes('Only after valid execution'));
-      assert.deepEqual([details.timeline,details.roles,details.flow,details.recipients,details.reviews,details.refs],[6,7,6,2,8,10]);
+      assert.deepEqual([details.timeline,details.roles,details.flow,details.recipients,details.reviews,details.refs],[6,8,6,2,8,10]);
       assert.ok(details.text.includes(expected)&&details.text.includes('What is a dynasty trust?')&&details.text.includes('applicable law'));
       assert.equal(details.viewport,width);
       assert.ok(details.documentWidth<=width+1,JSON.stringify(details));
@@ -145,7 +141,7 @@ try {
         assert.equal(await evaluate("document.querySelector('.trust-pillar-grid').getBoundingClientRect().width>0"),true);
         if(theme==='dark') assert.equal(await evaluate("getComputedStyle(document.querySelector('.trust-ownership-card')).backgroundColor"),'rgb(25, 28, 36)');
         if(name==='canonical'&&[1200,390].includes(width)) {
-          await evaluate("document.querySelector('.trust-ownership-branches').scrollIntoView({block:'start'}); true");
+          await evaluate("document.querySelector('.trust-hierarchy').scrollIntoView({block:'start'}); true");
           await wait(150);
           const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
           await writeFile(join('trust-live-evidence',name+'-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'));
