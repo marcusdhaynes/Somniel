@@ -318,6 +318,19 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           heroStyle.backgroundImage.includes('rgb(52, 71, 60)') ||
           trust.querySelector('.trust-emblem [stop-color="#b6bc91"]'))
         throw Error('Trust palette is not neutral charcoal and gold at ' + viewport + 'px');
+      const documentCenter=trust.querySelector('.trust-document-center'),docGroups=[...documentCenter.querySelectorAll('.trust-document-group')],docItems=[...documentCenter.querySelectorAll('.trust-document-item')];
+      if(docGroups.length!==5||docItems.length!==32||docGroups.some(d=>d.open)||docItems.some(d=>d.open)||
+        documentCenter.querySelectorAll('.trust-document-official a[href^="https://"]').length!==21||
+        documentCenter.querySelectorAll('a[download]').length!==33||
+        !documentCenter.textContent.includes('Public Draft Packet · Not Executed')||
+        !documentCenter.textContent.includes('Do not sign or submit these public templates'))
+        throw Error('Incomplete legal document center');
+      for(const group of docGroups){group.querySelector('summary').click();if(!group.open)throw Error('Document group failed to open');}
+      for(const item of docItems){item.querySelector('summary').click();if(!item.open||!item.querySelector('p').getBoundingClientRect().height)throw Error('Document draft failed to open');}
+      for(const n of documentCenter.querySelectorAll('h2,h3,p,summary,a')){
+        const r=n.getBoundingClientRect(),b=documentCenter.getBoundingClientRect();
+        if(!r.width||!r.height||r.left<b.left-1||r.right>b.right+1||n.scrollWidth>n.clientWidth+1)throw Error('Document center clipped at '+viewport+'px: '+n.textContent.slice(0,40));
+      }
       const license=trust.querySelector('.trust-license-section'),clauses=[...license.querySelectorAll('.trust-license-clause')];
       if(!license.textContent.includes('Proposed Software License Framework')||
          !license.textContent.includes('Nonbinding Proposal · Not Executed')||
@@ -352,6 +365,8 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       if (doc.documentElement.scrollWidth > viewport + 1) throw Error('Trust page horizontal overflow at ' + viewport + 'px');
       for (const item of details) { item.querySelector('summary').click(); if (item.open) throw Error('Could not collapse trust oversight accordion'); }
       for (const clause of clauses){clause.querySelector('summary').click();if(clause.open)throw Error('License clause failed to close');}
+      for(const item of docItems){item.querySelector('summary').click();if(item.open)throw Error('Document failed to close');}
+      for(const group of docGroups){group.querySelector('summary').click();if(group.open)throw Error('Document group failed to close');}
       const mobile = viewport < 768;
       if (mobile) doc.querySelector('button[aria-label="Open navigation menu"]')?.click();
       let nav;
