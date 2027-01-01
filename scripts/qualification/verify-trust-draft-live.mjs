@@ -18,7 +18,7 @@ for (const {name,base} of hosts) {
     try {
       const response=await fetch(new URL('trust/',base),{cache:'no-store',signal:AbortSignal.timeout(15000)});
       status=response.status;html=await response.text();
-      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended Holdings LLC Membership Interest')&&html.includes('Somniel Vanguard LLC')&&html.includes('Veteran-Controlled Contracting Branch')&&html.includes('Cashflow Hierarchy')&&html.includes('Proposed Portfolio Structure')&&html.includes('CERN COIN')&&html.includes('Proposed Software License Framework')&&html.includes('Proposed Legal Document Center'))break;
+      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended Holdings LLC Membership Interest')&&html.includes('Somniel Vanguard LLC')&&html.includes('Veteran-Controlled Contracting Branch')&&html.includes('Cashflow Hierarchy')&&html.includes('Proposed Portfolio Structure')&&html.includes('CERN COIN')&&html.includes('Proposed Software License Framework')&&html.includes('Proposed Legal Document Center')&&html.includes('trust-static-portfolio')&&html.includes('data:image/svg+xml'))break;
     }catch{}
     await wait(4000);
   }
@@ -41,6 +41,17 @@ for (const {name,base} of hosts) {
   }));
   assert.equal(parts.length,32);
   console.log('DOCUMENT FILES',name,parts.length,'individual plus indexed combined packet');
+  const icons=[{"name":"Minternet","slug":"minternet","kind":"app","color":"#4e8de6","route":"minternet"},{"name":"Somniel","slug":"somniel","kind":"app","color":"#d7ad67","route":""},{"name":"Somniel Login","slug":"somniel-login","kind":"app","color":"#9684e0","route":null},{"name":"Iris","slug":"iris","kind":"app","color":"#d475b9","route":"iris"},{"name":"Confluence","slug":"confluence","kind":"app","color":"#5dbac9","route":"confluence"},{"name":"MeTABolic","slug":"metabolic","kind":"app","color":"#f28c55","route":"metabolic"},{"name":"ProSeU","slug":"proseu","kind":"app","color":"#9c74c7","route":"proseu"},{"name":"SDGGold","slug":"sdggold","kind":"app","color":"#e2c84f","route":"sdggold"},{"name":"PluTrade","slug":"plutrade","kind":"app","color":"#40bf99","route":"plutrade"},{"name":"SOMN COIN","slug":"somn-coin","kind":"coin","color":"#c8a369","route":null},{"name":"Pheme","slug":"pheme","kind":"app","color":"#f06270","route":"pheme"},{"name":"Subversion","slug":"subversion","kind":"app","color":"#719ed2","route":"subversion"},{"name":"Marmaladeum","slug":"marmaladeum","kind":"app","color":"#f5ab42","route":"marmaladeum"},{"name":"Calliopen","slug":"calliopen","kind":"app","color":"#b78860","route":"calliopen"},{"name":"Deltos","slug":"deltos","kind":"app","color":"#7e9ee0","route":"deltos"},{"name":"Mnemosyne","slug":"mnemosyne","kind":"app","color":"#56c1ac","route":"mnemosyne"},{"name":"ChatGPT Backup","slug":"chatgptbackup","kind":"app","color":"#97c572","route":"chatgptbackup"},{"name":"Enumu","slug":"enumu","kind":"app","color":"#cf91de","route":"enumu"},{"name":"Axiom","slug":"axiom","kind":"app","color":"#de6e65","route":"axiom"},{"name":"Calypso","slug":"calypso","kind":"app","color":"#699fbd","route":"calypso"},{"name":"Seneternal","slug":"seneternal","kind":"game","color":"#b67f43","route":"seneternal"},{"name":"Starborn","slug":"starborn","kind":"game","color":"#676be2","route":"starborn"},{"name":"Wishless","slug":"wishless","kind":"game","color":"#a6a079","route":"wishless"},{"name":"AMAL COIN","slug":"amal-coin","kind":"coin","color":"#df8d9f","route":null},{"name":"CERN COIN","slug":"cern-coin","kind":"coin","color":"#81c8d9","route":null}];
+  const iconChecks=await Promise.all(icons.map(async icon=>{
+    const image=await fetch(new URL('trust/portfolio-icons/'+icon.slug+'.svg',base),{cache:'no-store',signal:AbortSignal.timeout(20000)});
+    assert.equal(image.status,200,icon.name);const svg=await image.text();assert.ok(svg.includes('<svg')&&svg.includes(icon.color),icon.name);
+    const route=icon.route===null?'trust/portfolio/'+icon.slug+'/':icon.route===''?'':icon.route+'/';
+    const response=await fetch(new URL(route,base),{cache:'no-store',signal:AbortSignal.timeout(20000),redirect:'manual'});
+    assert.ok(response.status===200||[301,302,307,308].includes(response.status),icon.name+' route '+response.status);
+    if(icon.route===null){const detail=await response.text();assert.ok(detail.includes(icon.name)&&detail.includes('Return to Trust Portfolio'),icon.name);}
+    return icon.name;
+  }));
+  assert.equal(iconChecks.length,25);console.log('PORTFOLIO ASSETS AND ROUTES',name,iconChecks.length);
   console.log('PASS', name, 'direct HTTP 200 + exact no-JavaScript overview and Vanguard structure');
 }
 
@@ -180,13 +191,25 @@ try {
         const section=document.querySelector('.trust-cashflow-section'),panel=section.querySelector('.trust-portfolio'),collection=section.querySelector('.trust-portfolio-collection'),pair=section.querySelector('.trust-cashflow-pair');
         const box=n=>{const b=n.getBoundingClientRect();return {top:b.top,bottom:b.bottom,left:b.left,right:b.right,width:b.width}};
         const bounds=box(panel),clipped=[...panel.querySelectorAll('h3,h4,p,li')].filter(n=>{const r=box(n);return !r.width||r.left<bounds.left-1||r.right>bounds.right+1||n.scrollWidth>n.clientWidth+1}).map(n=>n.textContent);
-        return {groups:[...panel.querySelectorAll('.trust-portfolio-card')].map(n=>[n.querySelector('h4').textContent,[...n.querySelectorAll('li')].map(n=>n.textContent)]),order:panel.nextElementSibling===collection&&collection.nextElementSibling===pair,text:panel.textContent,connector:collection.textContent,collection:box(collection),holdings:box(pair.children[0]),prime:box(pair.children[1]),clipped};
+        return {groups:[...panel.querySelectorAll('.trust-portfolio-card')].map(n=>[n.querySelector('h4').textContent,[...n.querySelectorAll('button[data-app]')].map(n=>n.dataset.app)]),order:panel.nextElementSibling===collection&&collection.nextElementSibling===pair,text:panel.textContent,connector:collection.textContent,collection:box(collection),holdings:box(pair.children[0]),prime:box(pair.children[1]),clipped};
       })()`);
       assert.deepEqual(portfolio.groups,[["Somniel Platforms",["Minternet","Somniel","Somniel Login"]],["Somniel Communications",["Iris","Confluence"]],["Somniel Health",["MeTABolic"]],["Somniel Education",["ProSeU","SDGGold"]],["Somniel Investments",["PluTrade","SOMN COIN"]],["Somniel Media",["Pheme","Subversion","Marmaladeum","Calliopen"]],["Somniel Productivity",["Deltos","Mnemosyne","ChatGPT Backup","Enumu","Axiom","Calypso"]],["Somniel Games",["Seneternal","Starborn","Wishless"]],["Somniel Humanitarian",["AMAL COIN","CERN COIN"]]]);
       assert.ok(portfolio.order&&portfolio.connector.includes('Potential Direct Commercial Receipts to Holdings')&&portfolio.text.includes('Humanitarian funds')&&portfolio.text.includes('not automatically distributable profits'));
       assert.ok(Math.abs(portfolio.collection.left-portfolio.holdings.left)<=.75&&Math.abs(portfolio.collection.width-portfolio.holdings.width)<=.75&&portfolio.collection.bottom<=portfolio.holdings.top&&(width<=760||portfolio.collection.right<=portfolio.prime.left));
       assert.deepEqual(portfolio.clipped,[]);
       console.log('PORTFOLIO GEOMETRY',name,width,portfolio.groups.length,portfolio.groups.flatMap(g=>g[1]).length,'Holdings-only collection');
+      const iconData=await evaluate("[...document.querySelectorAll('.trust-portfolio-icon-button')].map(b=>({name:b.dataset.app,kind:b.dataset.kind,href:b.dataset.href,src:b.querySelector('img').src,loaded:b.querySelector('img').complete&&b.querySelector('img').naturalWidth>0}))");
+      assert.equal(iconData.length,25);assert.equal(new Set(iconData.map(i=>i.src)).size,25);assert.ok(iconData.every(i=>i.loaded&&i.href));
+      assert.deepEqual(iconData.reduce((acc,i)=>({...acc,[i.kind]:(acc[i.kind]||0)+1}),{}),{app:19,coin:3,game:3});
+      const hoverLocation=await evaluate("(()=>{const b=document.querySelector('[data-app=Minternet]');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+      await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:hoverLocation.x,y:hoverLocation.y});
+      await until("document.querySelector('[data-app=Minternet]').closest('.trust-portfolio-card').querySelector('.trust-portfolio-icon-label').textContent==='Minternet'",name+' '+width+' actual hover label');
+      await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
+      for(const icon of iconData){
+        const result=await evaluate(`(async()=>{const b=[...document.querySelectorAll('.trust-portfolio-icon-button')].find(x=>x.dataset.app===${JSON.stringify(icon.name)}),before=location.href;b.click();await new Promise(r=>setTimeout(r,45));return {selected:b.getAttribute('aria-pressed'),label:b.closest('.trust-portfolio-card').querySelector('.trust-portfolio-icon-label').textContent,unchanged:before===location.href}})()`);
+        assert.ok(result.selected==='true'&&result.label===icon.name&&result.unchanged,icon.name);
+      }
+      console.log('PORTFOLIO ICONS',name,width,'25 unique loaded images, actual hover and all first activations');
       assert.equal(details.title,'The Trust | Somniel');
       assert.equal(details.heading,'The Trust');
       assert.equal(details.pillars,3);
@@ -218,7 +241,7 @@ try {
         assert.equal(await evaluate("document.querySelector('.trust-pillar-grid').getBoundingClientRect().width>0"),true);
         if(theme==='dark') assert.equal(await evaluate("getComputedStyle(document.querySelector('.trust-ownership-card')).backgroundColor"),'rgb(25, 28, 36)');
         if(name==='canonical'&&[1200,390].includes(width)) {
-          await evaluate("document.querySelector('.trust-document-center').scrollIntoView({block:'start'}); true");
+          await evaluate("document.querySelector('.trust-portfolio').scrollIntoView({block:'start'}); true");
           await wait(150);
           const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
           await writeFile(join('trust-live-evidence',name+'-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'));
@@ -229,6 +252,16 @@ try {
       assert.equal(await evaluate("document.querySelector('#root footer a[href$=\\\"/trust\\\"]')!==null"),true);
       await evaluate("document.querySelector('#root footer a[href$=\\\"/trust\\\"]').click()");
       await until("document.querySelector('#root [data-testid=trust-page]')!==null",name+' '+width+' footer return');
+      await send('Page.bringToFront');await send('Emulation.setFocusEmulationEnabled',{enabled:true});
+      const selectedPath=new URL('trust/portfolio/somniel-login/',base).pathname;
+      assert.equal(await evaluate("document.querySelector('[data-app=\\\"Somniel Login\\\"]').focus();document.activeElement===document.querySelector('[data-app=\\\"Somniel Login\\\"]')"),true);
+      await until("document.querySelector('[data-app=\\\"Somniel Login\\\"]').closest('.trust-portfolio-card').querySelector('.trust-portfolio-icon-label').textContent==='Somniel Login'",name+' '+width+' keyboard focus label');
+      const enter=async()=>{await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});await send('Input.dispatchKeyEvent',{type:'char',key:'Enter',code:'Enter',text:'\r',unmodifiedText:'\r',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});};
+      await enter();
+      await until("document.querySelector('[data-app=\\\"Somniel Login\\\"]').getAttribute('aria-pressed')==='true'",name+' '+width+' first keyboard activation');
+      await enter();
+      await until(`location.pathname===${JSON.stringify(selectedPath)}&&document.querySelector('h1')?.textContent==='Somniel Login'`,name+' '+width+' second keyboard activation');
+      console.log('PORTFOLIO NAVIGATION',name,width,'first Enter reveals, second opens dedicated page');
       console.log('PASS',name,width,'actual Chrome; paired ownership row geometry, independent direct-ownership Vanguard branch, dashed license link, readiness and safeguards, Title Case labels, unchanged sentence-case question, charcoal hero, gold emblem, neutral dark ownership card, draft and conditional ownership, diagram, flow, four accordions, legal refs, nav/footer, light/dark, no clipping',JSON.stringify({heroWidth:details.heroWidth,heroHeight:details.heroHeight}));
     }
   }
