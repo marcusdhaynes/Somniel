@@ -329,7 +329,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       for(const item of docItems){item.querySelector('summary').click();if(!item.open||!item.querySelector('p').getBoundingClientRect().height)throw Error('Document draft failed to open');}
       for(const n of documentCenter.querySelectorAll('h2,h3,p,summary,a')){
         const r=n.getBoundingClientRect(),b=documentCenter.getBoundingClientRect();
-        if(!r.width||!r.height||r.left<b.left-1||r.right>b.right+1||n.scrollWidth>n.clientWidth+1)throw Error('Document center clipped at '+viewport+'px: '+n.textContent.slice(0,40));
+        if(!r.width||!r.height||r.left<b.left-1||r.right>b.right+1||n.scrollWidth>n.clientWidth+1)throw Error('Document center clipped at '+viewport+'px: '+n.textContent.slice(0,40)+' '+JSON.stringify({rect:r.toJSON(),bounds:b.toJSON(),scroll:n.scrollWidth,client:n.clientWidth}));
       }
       const license=trust.querySelector('.trust-license-section'),clauses=[...license.querySelectorAll('.trust-license-clause')];
       if(!license.textContent.includes('Proposed Software License Framework')||
