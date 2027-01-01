@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { TRUST_OVERVIEW as trust } from '../src/data/trustOverview.mjs';
+import { DOCUMENT_CENTER as docCenter, TRUST_DOCUMENTS as docs } from '../src/data/trustDocuments.mjs';
 import { PUBLIC_DEFAULTS, withPublishedLeadership } from '../src/data/publicFallback.mjs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -30,6 +31,19 @@ for (const [route,title] of [
     for (const text of visibleCopy) assert.ok(html.includes(escape(text)), 'Trust overview missing in static page: ' + text);
     const v = trust.vanguard;
     const vanguardCopy = [trust.trustBranchTitle,v.branchTitle,v.status,v.owner.title,v.owner.label,v.owner.description,v.company.title,v.company.label,v.company.description,v.relationshipTitle,v.relationship,v.rolesTitle,v.rolesIntro,v.capabilitiesTitle,v.capabilitiesIntro,...v.capabilities,v.flowTitle,v.flowIntro,v.flowNote,v.readinessTitle,v.readinessIntro,v.safeguardsTitle,v.referencesTitle,...[v.roles,v.flow,v.readiness,v.safeguards].flat().flatMap(item=>[item.title,item.description])];
+    assert.equal(docs.length,32); assert.equal(docCenter.groups.length,5); assert.equal(new Set(docs.map(d=>d.id)).size,32);
+    assert.ok(html.includes(escape(docCenter.title))&&html.includes(escape(docCenter.status))&&html.includes(escape(docCenter.notice)));
+    const docsBase=(mode==='pages'?'/Somniel/':'/')+'trust/documents/';
+    const packet=await readFile(join('dist','trust','documents','complete-packet.html'),'utf8');
+    assert.ok(packet.includes('Document Index')&&packet.includes(escape(docCenter.notice)));
+    for(const d of docs){
+      const file=await readFile(join('dist','trust','documents',d.id+'.html'),'utf8');
+      assert.ok(html.includes(escape(d.title))&&html.includes('href="'+docsBase+d.id+'.html" download'));
+      assert.ok(file.includes(escape(d.title))&&file.includes(escape(docCenter.status))&&file.includes('@media print')&&file.includes(escape(docCenter.notice)));
+      assert.ok(packet.includes('href="#'+d.id+'"')&&packet.includes('id="'+d.id+'"'));
+      for(const c of d.clauses)assert.ok(html.includes(escape(c))&&file.includes(escape(c))&&packet.includes(escape(c)), 'Draft content missing: '+d.id);
+    }
+    for(const ref of docCenter.references)assert.ok(html.includes('href="'+ref.href+'"')&&packet.includes('href="'+ref.href+'"'));
     const license=trust.softwareLicense;
     assert.equal(license.clauses.length,6); assert.equal(license.schedule.length,4); assert.equal(license.readiness.length,5);
     for(const text of [license.title,license.status,license.intro,license.scheduleTitle,license.readinessTitle,license.readinessIntro,license.referencesTitle,license.notice,...license.clauses.flatMap(c=>[c.title,c.summary,c.text]),...license.schedule.flatMap(c=>[c.title,c.description]),...license.readiness]) assert.ok(html.includes(escape(text)), 'Missing license draft content: '+text);

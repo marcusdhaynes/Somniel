@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { canonicalAppName, canonicalAppRepo, canonicalAppUrl } from '../src/data/appOrigins.mjs';
 import { PUBLIC_DEFAULTS as data } from '../src/data/publicFallback.mjs';
 import { TRUST_OVERVIEW as trust } from '../src/data/trustOverview.mjs';
+import { DOCUMENT_CENTER as documentCenter, TRUST_DOCUMENTS as trustDocs } from '../src/data/trustDocuments.mjs';
 
 // Static, meaningful HTML is available before React and Firebase execute.
 // React remains authoritative for CMS updates and all interactive controls.
@@ -150,6 +151,7 @@ const pages = {
       '<h2>' + escape(trust.vanguard.referencesTitle) + '</h2><section class="trust-static-references">' + trust.vanguard.references.map(ref => '<p><a href="' + safeUrl(ref.href) + '" rel="noopener noreferrer">' + escape(ref.title) + '</a><br>' + escape(ref.subtitle) + '</p>').join('') + '</section>' +
       '<h2>' + escape(trust.reviewTitle) + '</h2><p>' + escape(trust.reviewIntro) + '</p><section class="grid">' + trust.review.map(v => card(v.title, v.description)).join('') + '</section>' +
       '<h2>' + escape(trust.referencesTitle) + '</h2><section class="trust-static-references">' + trust.references.map(ref => '<p><a href="' + safeUrl(ref.href) + '" rel="noopener noreferrer">' + escape(ref.title) + '</a><br>' + escape(ref.subtitle) + '</p>').join('') + '</section>' +
+      '<h2>' + escape(documentCenter.title) + '</h2><p><strong>' + escape(documentCenter.status) + '</strong></p><p>' + escape(documentCenter.intro) + '</p><p><a href="' + base + 'trust/documents/complete-packet.html" download>Download Complete Draft Packet</a></p><section class="trust-static-details">' + documentCenter.groups.map(g=>'<h2>'+escape(g.title)+'</h2>'+g.documents.map(d=>'<details><summary>'+escape(d.title)+'</summary><p>'+escape(d.kind)+'</p>'+d.clauses.map(c=>'<p>'+escape(c)+'</p>').join('')+'<p><a href="'+base+'trust/documents/'+d.id+'.html">Open Print-Friendly Draft</a> · <a href="'+base+'trust/documents/'+d.id+'.html" download>Download Draft</a></p></details>').join('')).join('') + '</section><h2>Official Agency Forms &amp; Sources</h2><section class="trust-static-references">' + documentCenter.references.map(ref=>'<p><a href="'+safeUrl(ref.href)+'" rel="noopener noreferrer">'+escape(ref.title)+'</a></p>').join('') + '</section><p class="notice">'+escape(documentCenter.notice)+'</p>' +
       '<h2>' + escape(trust.closing) + '</h2><a href="' + base + 'founders/">Explore Somniel Leadership</a><p class="notice">' + escape(trust.notice) + '</p></main>'
   },
   projects: {
@@ -193,6 +195,15 @@ for (const [route, page] of Object.entries(pages)) {
   await writeFile(join(dest, 'index.html'), output);
 }
 
+// Public redacted template artifacts are generated from the exact UI data.
+const docsDir = join('dist','trust','documents');
+await mkdir(docsDir,{recursive:true});
+const docStyle='body{font:15px/1.65 system-ui,sans-serif;color:#20242b;max-width:850px;margin:25px auto;padding:0 18px}h1,h2,h3{line-height:1.25;color:#20242b}h1{font-size:28px}h2{border-bottom:1px solid #bca16c;padding-bottom:7px;margin-top:26px}p{overflow-wrap:anywhere}.draft{background:#f5efdf;border-left:4px solid #937044;padding:12px;font-weight:650}.kind{font-size:13px;color:#535760}a{color:#79592b}section{break-inside:avoid-page}nav{font-size:13px}@media print{body{margin:0;padding:0;font-size:11pt;max-width:none}nav{display:none}section{break-inside:auto}h2,h3{break-after:avoid}a{color:#222;text-decoration:none}}';
+const docSection = d => '<section id="'+escape(d.id)+'"><h2>'+escape(d.title)+'</h2><p class="kind">'+escape(d.kind)+' · Public Draft</p>'+d.clauses.map(c=>'<p>'+escape(c)+'</p>').join('')+'</section>';
+const docRefs='<h2>Official Agency Forms &amp; Sources</h2><ul>'+documentCenter.references.map(r=>'<li><a href="'+safeUrl(r.href)+'">'+escape(r.title)+'</a></li>').join('')+'</ul>';
+const docHtml=(title,body)=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+' | Somniel Draft</title><style>'+docStyle+'</style></head><body><nav><a href="'+base+'trust/">Return to Trust</a> · Use the browser print command for PDF or paper.</nav><h1>'+escape(title)+'</h1><p class="draft">'+escape(documentCenter.status)+'</p><p>'+escape(documentCenter.intro)+'</p>'+body+docRefs+'<p class="draft">'+escape(documentCenter.notice)+'</p></body></html>';
+for(const d of trustDocs) await writeFile(join(docsDir,d.id+'.html'),docHtml(d.title,docSection(d)));
+await writeFile(join(docsDir,'complete-packet.html'),docHtml('Complete Proposed Legal Draft Packet','<h2>Document Index</h2><ol>'+trustDocs.map(d=>'<li><a href="#'+escape(d.id)+'">'+escape(d.title)+'</a></li>').join('')+'</ol>'+documentCenter.groups.map(g=>'<h2>'+escape(g.title)+'</h2>'+g.documents.map(docSection).join('')).join('')));
 await renderProjectRoutes({base,source});
 
 // The non-public routes remain client-rendered and do not expose sensitive
