@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUpRight, Building2, ChevronDown, CircleDashed, FileCheck2, FileText, GitBranch, Landmark, LockKeyhole, Scale, ShieldCheck, Sprout, Users } from 'lucide-react';
 import { TRUST_OVERVIEW as trust } from '../../data/trustOverview.mjs';
 import { DOCUMENT_CENTER as documentCenter, TRUST_DOCUMENTS as trustDocuments } from '../../data/trustDocuments.mjs';
+import { PORTFOLIO_ICONS, portfolioLink, portfolioImage } from '../../data/trustPortfolioIcons.mjs';
 import './trust.css';
 
 const pillarIcons = [LockKeyhole, Sprout, Scale];
@@ -42,6 +43,31 @@ const LegacyTree: React.FC = () => (
     </g>
   </svg>
 );
+
+const PortfolioGroup: React.FC<{ group: {name:string; apps:string[]}; index:number }> = ({group,index}) => {
+  const [selected,setSelected] = useState<string|null>(null);
+  const [hovered,setHovered] = useState<string|null>(null);
+  const [focused,setFocused] = useState<string|null>(null);
+  const label = hovered || focused || selected;
+  return <article className="trust-portfolio-card">
+    <div className="trust-portfolio-card-heading"><span className="trust-portfolio-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span><h4>{group.name}</h4></div>
+    <ul aria-label={group.name+' Apps'} className="trust-portfolio-icon-grid">
+      {group.apps.map(name => {
+        const icon=PORTFOLIO_ICONS[name], href=portfolioLink(icon,import.meta.env.BASE_URL);
+        return <li key={name} className="trust-portfolio-icon-cell">
+          <button type="button" className="trust-portfolio-icon-button" data-app={name} data-kind={icon.kind} data-href={href} aria-pressed={selected===name}
+            aria-label={name+(selected===name?' · Activate again to open':' · Select to reveal name, then activate again to open')}
+            onMouseEnter={()=>setHovered(name)} onMouseLeave={()=>setHovered(null)} onFocus={()=>setFocused(name)} onBlur={()=>setFocused(null)}
+            onKeyDown={event=>{if(event.key==='Escape')setSelected(null);}}
+            onClick={()=>{ if(selected===name) window.location.assign(href); else setSelected(name); }}>
+            <img src={portfolioImage(icon)} alt="" width={64} height={64} />
+          </button>
+        </li>;
+      })}
+    </ul>
+    <div className="trust-portfolio-icon-label" aria-live="polite" aria-atomic="true" data-visible={!!label}>{label || '\u00a0'}</div>
+  </article>;
+};
 
 const Trust: React.FC = () => {
   useEffect(() => {
@@ -196,10 +222,7 @@ const Trust: React.FC = () => {
           <section className="trust-portfolio" aria-labelledby="trust-portfolio-title">
             <header className="trust-portfolio-heading"><h3 id="trust-portfolio-title">{cashflow.portfolio.title}</h3><p>{cashflow.portfolio.intro}</p></header>
             <div className="trust-portfolio-grid">
-              {cashflow.portfolio.groups.map((group,index)=><article className="trust-portfolio-card" key={group.name}>
-                <div className="trust-portfolio-card-heading"><span className="trust-portfolio-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span><h4>{group.name}</h4></div>
-                <ul aria-label={group.name + ' Apps'}>{group.apps.map(app=><li key={app}>{app}</li>)}</ul>
-              </article>)}
+              {cashflow.portfolio.groups.map((group,index)=><PortfolioGroup key={group.name} group={group} index={index} />)}
             </div>
             <p className="trust-portfolio-note">{cashflow.portfolio.note}</p>
           </section>
