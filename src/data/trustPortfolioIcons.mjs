@@ -228,7 +228,61 @@ const specs = [
 ];
 export const PORTFOLIO_ICONS = Object.freeze(Object.fromEntries(specs.map(([name,slug,kind,color,description,art,route])=>[name,Object.freeze({name,slug,kind,color,description,art,route})])));
 export const portfolioLink = (icon,base) => icon.route===null ? base+'trust/portfolio/'+icon.slug+'/' : icon.route==='' ? base : base+icon.route+'/';
+// Tactile front-view leather-textile patch: padded diamond quilting, stitched
+// perimeter, fine woven grain, and a raised cream appliqué of the original
+// app-specific symbol. The non-app generators below are byte-for-byte unchanged.
+const mixColor = (hex,to,weight) => {
+  const n=parseInt(hex.slice(1),16), m=parseInt(to.slice(1),16);
+  return '#'+[16,8,0].map(shift=>Math.round(((n>>shift)&255)*(1-weight)+((m>>shift)&255)*weight).toString(16).padStart(2,'0')).join('');
+};
+const appPatchSvg = icon => {
+  const c=icon.color, dark=mixColor(c,'#160710',.65), deep=mixColor(c,'#150a10',.41), body=mixColor(c,'#160910',.26), mid=mixColor(c,'#302019',.13), light=mixColor(c,'#fff1d7',.15);
+  const art=icon.art;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" data-style="quilted-embroidered-patch">
+  <defs>
+    <linearGradient id="patch-edge" x1="0" y1="0" x2=".78" y2="1"><stop stop-color="${light}"/><stop offset=".18" stop-color="${mid}"/><stop offset=".57" stop-color="${deep}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
+    <linearGradient id="patch-base" x1=".1" y1="0" x2=".85" y2="1"><stop stop-color="${c}"/><stop offset=".56" stop-color="${body}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
+    <radialGradient id="quilt-pad" cx=".28" cy=".17" r=".99"><stop stop-color="${light}"/><stop offset=".35" stop-color="${mid}"/><stop offset=".76" stop-color="${body}"/><stop offset="1" stop-color="${deep}"/></radialGradient>
+    <linearGradient id="cream-edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff6da"/><stop offset=".44" stop-color="#eee1bd"/><stop offset="1" stop-color="#aa8d6f"/></linearGradient>
+    <linearGradient id="cream-face" x1="0" y1="0" x2=".78" y2="1"><stop stop-color="#fff8e3"/><stop offset=".55" stop-color="#f6e8cc"/><stop offset="1" stop-color="#d6bd93"/></linearGradient>
+    <pattern id="diamond-quilting" width="15" height="15" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="15" height="15" fill="${deep}"/>
+      <rect x=".16" y=".16" width="14.68" height="14.68" rx=".92" fill="url(#quilt-pad)"/>
+      <path d="M.75 12V2.25Q.75 .75 2.25 .75H12" stroke="${light}" opacity=".49" stroke-width=".38" fill="none"/>
+      <path d="M14.25 3v9q0 2.25-2.25 2.25H3" stroke="${dark}" opacity=".75" stroke-width=".43" fill="none"/>
+      <rect x=".52" y=".52" width="13.96" height="13.96" rx=".85" fill="none" stroke="${dark}" stroke-width=".34" stroke-dasharray=".45 .95" stroke-linecap="round" opacity=".84"/>
+      <rect x="1.1" y="1.1" width="12.8" height="12.8" rx="1.2" fill="none" stroke="#fff0d7" stroke-width=".16" stroke-dasharray=".35 1.2" opacity=".27"/>
+    </pattern>
+    <pattern id="woven-grain" width="1.1" height="1.1" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)">
+      <path d="M0 .16H1.1M0 .73H1.1" stroke="#fff8e3" stroke-width=".11" opacity=".19"/><path d="M.24 0v1.1M.82 0v1.1" stroke="#190d13" stroke-width=".12" opacity=".17"/>
+    </pattern>
+    <clipPath id="quilt-clip"><rect x="5.2" y="4.6" width="53.6" height="53.8" rx="12.3"/></clipPath>
+    <filter id="patch-shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="1.9" stdDeviation="1.45" flood-color="#171013" flood-opacity=".42"/></filter>
+    <filter id="applique-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx=".45" dy=".95" stdDeviation=".65" flood-color="${dark}" flood-opacity=".91"/></filter>
+  </defs>
+  <rect x="3.3" y="2.8" width="57.4" height="58.1" rx="14.3" fill="url(#patch-edge)" stroke="${dark}" stroke-width=".55" filter="url(#patch-shadow)"/>
+  <rect x="4.2" y="3.7" width="55.6" height="55.8" rx="13.4" fill="url(#patch-base)"/>
+  <g clip-path="url(#quilt-clip)">
+    <rect x="5" y="4.5" width="54" height="54" fill="url(#diamond-quilting)"/>
+    <rect x="4.8" y="4.4" width="54.4" height="54.2" fill="url(#woven-grain)"/>
+    <path d="M5 50C11 59 51 59 59 50V62H5z" fill="${dark}" opacity=".13"/>
+    <path d="M5 13C9 3 51 3 59 13V4H5z" fill="#fff8e3" opacity=".08"/>
+  </g>
+  <rect x="5.5" y="5.1" width="53" height="53.2" rx="12.4" fill="none" stroke="${dark}" stroke-width=".55" opacity=".66"/>
+  <rect x="6.25" y="5.85" width="51.5" height="51.7" rx="11.6" fill="none" stroke="${dark}" stroke-width=".43" stroke-dasharray=".45 1.05" stroke-linecap="round"/>
+  <rect x="6.85" y="6.45" width="50.3" height="50.5" rx="11" fill="none" stroke="#fff3db" stroke-width=".17" stroke-dasharray=".4 1.15" stroke-linecap="round" opacity=".38"/>
+  <path d="M5 18Q5 5.1 18 4.8H46Q59 5.1 59 18" fill="none" stroke="${light}" stroke-width=".64" stroke-linecap="round" opacity=".68"/>
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none" transform="translate(32 32) scale(.91) translate(-32 -32)">
+    <g stroke="${dark}" stroke-width="4.2" filter="url(#applique-shadow)">${art}</g>
+    <g stroke="url(#cream-edge)" stroke-width="3.85">${art}</g>
+    <g stroke="url(#cream-face)" stroke-width="3.15">${art}</g>
+    <g stroke="#fff9e7" stroke-width=".86" opacity=".62" transform="translate(-.16 -.25)">${art}</g>
+    <g stroke="#a58b70" stroke-width=".23" stroke-dasharray=".32 .95" opacity=".78">${art}</g>
+  </g>
+  </svg>`;
+};
 export const portfolioSvg = icon => {
+  if(icon.kind==='app')return appPatchSvg(icon);
   const c=icon.color,art=icon.art;
   const defs='<defs><linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+c+'" stop-opacity=".96"/><stop offset="1" stop-color="#171b26"/></linearGradient></defs>';
   const app='<rect x="3" y="3" width="58" height="58" rx="15" fill="url(#tile)" stroke="'+c+'" stroke-width="1.3"/><rect x="6" y="6" width="52" height="52" rx="12" fill="none" stroke="#fff" stroke-opacity=".14"/><g stroke="#fff8ec" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">'+art+'</g>';
