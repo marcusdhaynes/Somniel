@@ -1,3 +1,4 @@
 User-agent: *
 Disallow: /founders/
 Disallow: /admin/
+# Founders page hidden Jan 1, 2027; remove disallow to restore indexing.
