@@ -304,6 +304,8 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         if(label.textContent!==button.dataset.app||label.dataset.visible!=='true')throw Error('Portfolio focus label failed: '+button.dataset.app);
         button.click();await new Promise(r=>setTimeout(r,12));
         if(button.getAttribute('aria-pressed')!=='true'||doc.location.href!==before||label.textContent!==button.dataset.app)throw Error('First click did not reveal app name: '+button.dataset.app);
+        const rgb=[1,3,5].map(i=>parseInt(button.dataset.color.slice(i,i+2),16)).join(', '),labelStyle=iframe.contentWindow.getComputedStyle(label);
+        if(labelStyle.backgroundColor!=='rgb('+rgb+')'||labelStyle.color!=='rgb(9, 9, 10)'||!labelStyle.boxShadow.includes('inset'))throw Error('Label color/bevel mismatch '+button.dataset.app);
         button.dispatchEvent(new iframe.contentWindow.FocusEvent('focusout',{bubbles:true}));await new Promise(r=>setTimeout(r,20));
         const image=button.querySelector('img');
         if(!image.complete||image.naturalWidth===0||!button.dataset.href||!button.getAttribute('aria-label').includes(button.dataset.app))throw Error('Portfolio image or destination missing');

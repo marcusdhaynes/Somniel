@@ -514,3 +514,9 @@
 .trust-portfolio-icon-label[data-visible="true"] { opacity:1; }
 @media (prefers-reduced-motion:reduce) { .trust-portfolio-icon-button,.trust-portfolio-icon-label { transition:none; }.trust-portfolio-icon-button:hover,.trust-portfolio-icon-button[aria-pressed="true"] { transform:none; } }
 @media (max-width:440px) { .trust-portfolio-card .trust-portfolio-icon-grid { grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:7px; } }
+
+
+/* A little colored padded nameplate, matched to the revealed icon's exact
+   palette. Inset edge relief leaves a solid readable center. */
+.trust-portfolio-icon-label { border:1px solid transparent; border-radius:7px; padding:5px 7px; color:#09090a; text-shadow:0 1px 0 #fff5; }
+.trust-portfolio-icon-label[data-visible="true"] { border-color:#0004; box-shadow:inset 0 1px 0 #fff9,inset 0 -2px 3px #0003,0 1px 2px #0003; }
