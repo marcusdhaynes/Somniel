@@ -295,6 +295,9 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       const iconButtons=[...portfolio.querySelectorAll('.trust-portfolio-icon-button')];
       if(iconButtons.length!==25||iconButtons.filter(b=>b.dataset.kind==='app').length!==19||iconButtons.filter(b=>b.dataset.kind==='coin').length!==3||iconButtons.filter(b=>b.dataset.kind==='game').length!==3||
          new Set(iconButtons.map(b=>b.querySelector('img').src)).size!==25)throw Error('Incorrect original portfolio icon collection');
+      iconButtons[0].dispatchEvent(new iframe.contentWindow.MouseEvent('mouseover',{bubbles:true}));await new Promise(r=>setTimeout(r,20));
+      if(iconButtons[0].closest('.trust-portfolio-card').querySelector('.trust-portfolio-icon-label').textContent!=='Minternet')throw Error('Portfolio hover did not reveal label');
+      iconButtons[0].dispatchEvent(new iframe.contentWindow.MouseEvent('mouseout',{bubbles:true}));await new Promise(r=>setTimeout(r,20));
       for(const button of iconButtons){
         const group=button.closest('.trust-portfolio-card'),label=group.querySelector('.trust-portfolio-icon-label'),before=doc.location.href;
         button.focus();await new Promise(r=>setTimeout(r,12));
