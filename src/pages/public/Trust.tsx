@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUpRight, Building2, ChevronDown, CircleDashed, FileCheck2, FileText, GitBranch, Landmark, LockKeyhole, Scale, ShieldCheck, Sprout, Users } from 'lucide-react';
 import { TRUST_OVERVIEW as trust } from '../../data/trustOverview.mjs';
+import { DOCUMENT_CENTER as documentCenter, TRUST_DOCUMENTS as trustDocuments } from '../../data/trustDocuments.mjs';
 import './trust.css';
 
 const pillarIcons = [LockKeyhole, Sprout, Scale];
@@ -372,6 +373,40 @@ const Trust: React.FC = () => {
             {trust.references.map(ref => <a key={ref.href} href={ref.href} target="_blank" rel="noopener noreferrer"><span><strong>{ref.title}</strong><small>{ref.subtitle}</small></span><ArrowUpRight size={16} aria-hidden="true" /></a>)}
           </div>
         </div>
+      </section>
+
+      <section className="trust-section trust-document-center" aria-labelledby="trust-document-center-title">
+        <header className="trust-section-heading">
+          <span className="trust-license-status"><FileText size={16} aria-hidden="true" />{documentCenter.status}</span>
+          <h2 id="trust-document-center-title">{documentCenter.title}</h2><p>{documentCenter.intro}</p>
+        </header>
+        <div className="trust-document-summary">
+          <div><strong>{trustDocuments.length}</strong><span>Individual Drafts</span></div>
+          <div><strong>{documentCenter.groups.length}</strong><span>Document Categories</span></div>
+          <div><strong>{documentCenter.references.length}</strong><span>Official Sources</span></div>
+        </div>
+        <div className="trust-document-packet"><div><h3>Complete Proposed Legal Draft Packet</h3><p>Indexed, print-friendly collection of all public templates. Final private versions require professional review.</p></div><div>
+          <a className="trust-document-primary" href={import.meta.env.BASE_URL+'trust/documents/complete-packet.html'} download>Download Complete Packet</a>
+          <a className="trust-document-link" href={import.meta.env.BASE_URL+'trust/documents/complete-packet.html'} target="_blank" rel="noopener noreferrer">Open Print-Friendly Packet <ArrowUpRight size={14} aria-hidden="true" /></a>
+        </div></div>
+        <div className="trust-document-groups">
+          {documentCenter.groups.map(group=><details className="trust-document-group" key={group.title}>
+            <summary><span>{group.title}</span><span className="trust-document-count">{group.documents.length} Drafts</span><ChevronDown size={19} aria-hidden="true" /></summary>
+            <div className="trust-document-items">{group.documents.map(doc=><details className="trust-document-item" key={doc.id}>
+              <summary><div><span>{doc.title}</span><small>{doc.kind} · Public Draft</small></div><ChevronDown size={16} aria-hidden="true" /></summary>
+              <div className="trust-document-body">{doc.clauses.map((clause,index)=><p key={index}>{clause}</p>)}
+                <div className="trust-document-actions">
+                  <a className="trust-document-link" href={import.meta.env.BASE_URL+'trust/documents/'+doc.id+'.html'} target="_blank" rel="noopener noreferrer">Open Print-Friendly Draft <ArrowUpRight size={14} aria-hidden="true" /></a>
+                  <a className="trust-document-primary" href={import.meta.env.BASE_URL+'trust/documents/'+doc.id+'.html'} download>Download Draft</a>
+                </div>
+              </div>
+            </details>)}</div>
+          </details>)}
+        </div>
+        <div className="trust-document-official"><h3>Official Agency Forms &amp; Sources</h3><p>Use actual official forms and portals only when applicable. The editable working drafts above are not agency forms.</p><div>
+          {documentCenter.references.map(ref=><a key={ref.href} href={ref.href} target="_blank" rel="noopener noreferrer"><span>{ref.title}</span><ArrowUpRight size={15} aria-hidden="true" /></a>)}
+        </div></div>
+        <p className="trust-license-notice">{documentCenter.notice}</p>
       </section>
 
       <div className="trust-closing">
