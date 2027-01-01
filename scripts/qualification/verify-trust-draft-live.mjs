@@ -46,9 +46,9 @@ for (const {name,base} of hosts) {
     const image=await fetch(new URL('trust/portfolio-icons/'+icon.slug+'.svg',base),{cache:'no-store',signal:AbortSignal.timeout(20000)});
     assert.equal(image.status,200,icon.name);const svg=await image.text();assert.ok(svg.includes('<svg')&&svg.includes(icon.color),icon.name);
     const route=icon.route===null?'trust/portfolio/'+icon.slug+'/':icon.route===''?'':icon.route+'/';
-    const response=await fetch(new URL(route,base),{cache:'no-store',signal:AbortSignal.timeout(20000),redirect:'manual'});
+    const response=await fetch(new URL(route,base),{cache:'no-store',signal:AbortSignal.timeout(20000),redirect:icon.route===null?'follow':'manual'});
     assert.ok(response.status===200||[301,302,307,308].includes(response.status),icon.name+' route '+response.status);
-    if(icon.route===null){const detail=await response.text();assert.ok(detail.includes(icon.name)&&detail.includes('Return to Trust Portfolio'),icon.name);}
+    if(icon.route===null){const detail=await response.text();assert.ok(detail.includes(icon.name)&&detail.includes('Return to Trust Portfolio'),icon.name+' detail '+response.status+' '+response.url+' '+detail.slice(0,160));}
     return icon.name;
   }));
   assert.equal(iconChecks.length,25);console.log('PORTFOLIO ASSETS AND ROUTES',name,iconChecks.length);
