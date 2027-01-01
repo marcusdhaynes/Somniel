@@ -18,7 +18,7 @@ for (const {name,base} of hosts) {
     try {
       const response=await fetch(new URL('trust/',base),{cache:'no-store',signal:AbortSignal.timeout(15000)});
       status=response.status;html=await response.text();
-      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended Holdings LLC Membership Interest')&&html.includes('Somniel Vanguard LLC')&&html.includes('Veteran-Controlled Contracting Branch')&&html.includes('Cashflow Hierarchy')&&html.includes('Proposed Portfolio Structure')&&html.includes('CERN COIN')&&html.includes('Proposed Software License Framework'))break;
+      if(status===200&&html.includes('background:#161b26;border:1px solid #8e7e5a')&&html.includes(expected)&&html.includes('Intended Holdings LLC Membership Interest')&&html.includes('Somniel Vanguard LLC')&&html.includes('Veteran-Controlled Contracting Branch')&&html.includes('Cashflow Hierarchy')&&html.includes('Proposed Portfolio Structure')&&html.includes('CERN COIN')&&html.includes('Proposed Software License Framework')&&html.includes('Proposed Legal Document Center'))break;
     }catch{}
     await wait(4000);
   }
@@ -29,6 +29,18 @@ for (const {name,base} of hosts) {
   assert.ok(html.includes('Cashflow Hierarchy')&&html.includes('100% · Holdings to Trust')&&html.includes('49% · Vanguard to Trust')&&html.includes('51% · Vanguard to Veteran'),'Static cashflow hierarchy');
   assert.ok(html.includes('Proposed Portfolio Structure')&&html.includes('Somniel Humanitarian')&&html.includes('AMAL COIN')&&html.includes('CERN COIN'),'Static portfolio structure');
   assert.ok(html.includes('Proposed Software License Framework')&&html.includes('Nonbinding Proposal · Not Executed')&&html.includes('Pre-Filing Readiness Checklist'),'Static license framework');
+  assert.ok(html.includes('Proposed Legal Document Center')&&html.includes('Public Draft Packet · Not Executed'));
+  const ids=["trust-agreement","trust-certification","fiduciary-acceptance","trust-schedules","membership-assignment","trust-resolutions","holdings-articles","vanguard-articles","registered-agent","holdings-oa","vanguard-oa","organizational-consents","capital-bank-resolutions","membership-register","ip-inventory","ip-assignment","software-license","related-party-approval","services-agreement","nda-contractor","accounting-distributions","capability-statement","sam-registration","vetcert-pack","ri-certification","contract-intake","subcontract-flowdowns","cybersecurity-readiness","size-affiliation","tax-formation-checklist","reporting-calendar","execution-review"];
+  const packetUrl=new URL('trust/documents/complete-packet.html',base);
+  const packetResponse=await fetch(packetUrl,{cache:'no-store',signal:AbortSignal.timeout(20000)});assert.equal(packetResponse.status,200);
+  const packet=await packetResponse.text();assert.ok(packet.includes('Document Index')&&packet.includes('@media print')&&packet.includes('Do not sign or submit'));
+  const parts=await Promise.all(ids.map(async id=>{
+    const url=new URL('trust/documents/'+id+'.html',base),res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(20000)});assert.equal(res.status,200,id);
+    const doc=await res.text();assert.ok(doc.includes('id="'+id+'"')&&doc.includes('@media print')&&doc.includes('Public Draft Packet · Not Executed')&&doc.includes('Do not sign or submit'),id);
+    assert.ok(packet.includes('href="#'+id+'"')&&packet.includes('id="'+id+'"'),id);return id;
+  }));
+  assert.equal(parts.length,32);
+  console.log('DOCUMENT FILES',name,parts.length,'individual plus indexed combined packet');
   console.log('PASS', name, 'direct HTTP 200 + exact no-JavaScript overview and Vanguard structure');
 }
 
@@ -95,6 +107,24 @@ try {
       for(const marker of ['Nonbinding Proposal · Not Executed','material influence or unreasonable economic leverage','§ 128.203(h)(2) and (4)','FAR 12.212','commensurate profit distribution and liquidation rights','no product is automatically included','nonarbitrary termination grounds'])assert.ok(license.text.toLowerCase().includes(marker.toLowerCase()),marker);
       assert.deepEqual(license.clipped,[]);
       console.log('LICENSE FRAMEWORK',name,width,'six expanded clauses, four schedule fields, five open review gates, four official links, no clipping');
+      assert.equal(await evaluate("document.querySelectorAll('.trust-document-group:not([open])').length"),5);
+      // Actual Chrome keyboard event verifies native disclosure behavior.
+      await evaluate("document.querySelector('.trust-document-group>summary').focus();true");
+      await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+      await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+      await until("document.querySelector('.trust-document-group').open",name+' '+width+' keyboard group disclosure');
+      await evaluate("[...document.querySelectorAll('.trust-document-group:not([open])>summary')].forEach(s=>s.click());true");
+      await evaluate("[...document.querySelectorAll('.trust-document-item>summary')].forEach(s=>s.click());true");
+      const docs=await evaluate(`(()=>{
+        const sec=document.querySelector('.trust-document-center'),b=sec.getBoundingClientRect();
+        return {groups:sec.querySelectorAll('.trust-document-group[open]').length,items:sec.querySelectorAll('.trust-document-item[open]').length,download:sec.querySelectorAll('a[download]').length,refs:sec.querySelectorAll('.trust-document-official a[href^=https]').length,text:sec.textContent,links:[...sec.querySelectorAll('a[download]')].map(a=>new URL(a.href).pathname),clipped:[...sec.querySelectorAll('h2,h3,p,summary,a')].filter(n=>{const r=n.getBoundingClientRect();return !r.width||!r.height||r.left<b.left-1||r.right>b.right+1||n.scrollWidth>n.clientWidth+1}).map(n=>n.textContent.slice(0,40))};
+      })()`);
+      assert.deepEqual([docs.groups,docs.items,docs.download,docs.refs],[5,32,33,21]);
+      assert.ok(docs.text.includes('Public Draft Packet · Not Executed')&&docs.text.includes('Do not sign or submit these public templates'));
+      assert.deepEqual(docs.clipped,[]);
+      const expectedLinks=['complete-packet',...["trust-agreement","trust-certification","fiduciary-acceptance","trust-schedules","membership-assignment","trust-resolutions","holdings-articles","vanguard-articles","registered-agent","holdings-oa","vanguard-oa","organizational-consents","capital-bank-resolutions","membership-register","ip-inventory","ip-assignment","software-license","related-party-approval","services-agreement","nda-contractor","accounting-distributions","capability-statement","sam-registration","vetcert-pack","ri-certification","contract-intake","subcontract-flowdowns","cybersecurity-readiness","size-affiliation","tax-formation-checklist","reporting-calendar","execution-review"]].map(id=>new URL('trust/documents/'+id+'.html',base).pathname).sort();
+      assert.deepEqual(docs.links.sort(),expectedLinks);
+      console.log('DOCUMENT CENTER',name,width,'32 expanded drafts, 33 downloads, 21 sources, keyboard disclosure, no clipping');
       const details=await evaluate(`(()=>{
         const page=document.querySelector('[data-testid=trust-page]');
         const box=page.getBoundingClientRect(),hero=page.querySelector('.trust-hero').getBoundingClientRect();
@@ -168,6 +198,8 @@ try {
       assert.equal(await evaluate("Array.from(document.querySelectorAll('.trust-details')).filter(d=>!d.open).length"),4);
       await evaluate("[...document.querySelectorAll('.trust-license-clause summary')].forEach(s=>s.click());true");
       assert.equal(await evaluate("document.querySelectorAll('.trust-license-clause:not([open])').length"),6);
+      await evaluate("[...document.querySelectorAll('.trust-document-item[open]>summary,.trust-document-group[open]>summary')].reverse().forEach(s=>s.click());true");
+      assert.equal(await evaluate("document.querySelectorAll('.trust-document-item[open],.trust-document-group[open]').length"),0);
       const trustPath=new URL('trust',base).pathname;
       if(width<768)await evaluate("document.querySelector('button[aria-label=\\\"Open navigation menu\\\"]').click()");
       const active=await until(`[...document.querySelectorAll('#root nav a')].some(a=>a.getAttribute('aria-current')==='page'&&new URL(a.href).pathname===${JSON.stringify(trustPath)}&&a.getBoundingClientRect().width>0)`,name+' '+width+' active trust nav');
@@ -184,7 +216,7 @@ try {
         assert.equal(await evaluate("document.querySelector('.trust-pillar-grid').getBoundingClientRect().width>0"),true);
         if(theme==='dark') assert.equal(await evaluate("getComputedStyle(document.querySelector('.trust-ownership-card')).backgroundColor"),'rgb(25, 28, 36)');
         if(name==='canonical'&&[1200,390].includes(width)) {
-          await evaluate("document.querySelector('.trust-license-section').scrollIntoView({block:'start'}); true");
+          await evaluate("document.querySelector('.trust-document-center').scrollIntoView({block:'start'}); true");
           await wait(150);
           const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
           await writeFile(join('trust-live-evidence',name+'-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'));
