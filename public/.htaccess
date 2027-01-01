@@ -34,6 +34,9 @@ DirectoryIndex index.html
   RewriteRule ^Crypto(?:/(.*))?$ /crypto/$1 [R=301,L]
   RewriteRule ^Games(?:/(.*))?$ /games/$1 [R=301,L]
 
+  # Founders page hidden Jan 1, 2027; remove this rule to restore it.
+  RewriteRule ^founders(?:/.*)?$ - [R=404,L,NC]
+
   # Missing static assets must fail normally, never be rewritten as HTML.
   RewriteRule ^(?:assets/|thumbnails/|sw\.js$) - [L,NC]
 

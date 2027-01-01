@@ -53,7 +53,7 @@ const style = '<style id="somniel-first-paint">' +
   '</style>';
 
 const navigation = '<nav><a href="' + base + '">SOMNIEL</a><span>' +
-  [['Subsidiaries', 'subsidiaries/'], ['Founders', 'founders/'], ['Trust', 'trust/'], ['Projects', 'projects/']]
+  [['Subsidiaries', 'subsidiaries/'], ['Trust', 'trust/'], ['Projects', 'projects/']]
   .map(([title, url]) => '<a href="' + base + url + '">' + title + '</a>').join('') + '</span></nav>';
 const card = (title, description, img, url, downloads = '') => '<article class="tile' + (title.toLowerCase() === 'wishless' ? ' wishless-art' : '') + '">' +
   (img ? '<img src="' + safeUrl(img) + '" alt="" width="70" height="70" decoding="async" loading="lazy">' : '') +
@@ -122,13 +122,7 @@ const pages = {
     text: 'A diverse ecosystem of market-leading companies operating across multiple sectors.',
     cards: data.subsidiaries.map(x => card(x.name, x.description, x.logo, x.website)).join('')
   },
-  founders: {
-    title: 'Founders | Somniel',
-    eyebrow: 'The Visionaries',
-    headline: 'Meet the Founders',
-    text: 'Visionary leaders committed to building the future of enterprise architecture.',
-    cards: data.founders.map(x => card(x.name + ' — ' + x.role, x.bio, x.photo)).join('')
-  },
+  // founders page hidden Jan 1, 2027; restore entry + nav link to bring back
   trust: {
     title: 'The Trust | Somniel',
     // Keep every material disclosure readable with JavaScript disabled.
@@ -154,7 +148,7 @@ const pages = {
       '<h2>' + escape(trust.reviewTitle) + '</h2><p>' + escape(trust.reviewIntro) + '</p><section class="grid">' + trust.review.map(v => card(v.title, v.description)).join('') + '</section>' +
       '<h2>' + escape(trust.referencesTitle) + '</h2><section class="trust-static-references">' + trust.references.map(ref => '<p><a href="' + safeUrl(ref.href) + '" rel="noopener noreferrer">' + escape(ref.title) + '</a><br>' + escape(ref.subtitle) + '</p>').join('') + '</section>' +
       '<h2>' + escape(documentCenter.title) + '</h2><p><strong>' + escape(documentCenter.status) + '</strong></p><p>' + escape(documentCenter.intro) + '</p><p><a href="' + base + 'trust/documents/complete-packet.html" download>Download Complete Draft Packet</a></p><section class="trust-static-details">' + documentCenter.groups.map(g=>'<h2>'+escape(g.title)+'</h2>'+g.documents.map(d=>'<details><summary>'+escape(d.title)+'</summary><p>'+escape(d.kind)+'</p>'+d.clauses.map(c=>'<p>'+escape(c)+'</p>').join('')+'<p><a href="'+base+'trust/documents/'+d.id+'.html">Open Print-Friendly Draft</a> · <a href="'+base+'trust/documents/'+d.id+'.html" download>Download Draft</a></p></details>').join('')).join('') + '</section><h2>Official Agency Forms &amp; Sources</h2><section class="trust-static-references">' + documentCenter.references.map(ref=>'<p><a href="'+safeUrl(ref.href)+'" rel="noopener noreferrer">'+escape(ref.title)+'</a></p>').join('') + '</section><p class="notice">'+escape(documentCenter.notice)+'</p>' +
-      '<h2>' + escape(trust.closing) + '</h2><a href="' + base + 'founders/">Explore Somniel Leadership</a><p class="notice">' + escape(trust.notice) + '</p></main>'
+      '<h2>' + escape(trust.closing) + '</h2><p class="notice">' + escape(trust.notice) + '</p></main>'
   },
   projects: {
     title: 'Projects | Somniel',

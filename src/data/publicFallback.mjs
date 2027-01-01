@@ -9,8 +9,8 @@ const FOUNDER = {
   vision: 'To build a global ecosystem of companies that redefine how enterprise technology serves humanity.'
 };
 const CHIEF_EXECUTIVE = {
-  id: 'leadership-ceo-amal',
-  name: 'Amal Esmail',
+  id: 'leadership-ceo-trustee',
+  name: '[Trustee]',
   role: 'CEO',
   bio: '',
   photo: ''
@@ -26,7 +26,7 @@ export function withPublishedLeadership(founders) {
   const roster = [];
   for (const person of founders) {
     const isFounder = person.name === FOUNDER.name || (person.id === FOUNDER.id && LEGACY_FOUNDER_NAMES.has(person.name));
-    const isExecutive = person.name === CHIEF_EXECUTIVE.name || person.name === 'Amal N. M. Esmail' || person.id === CHIEF_EXECUTIVE.id;
+    const isExecutive = person.name === CHIEF_EXECUTIVE.name || String(person.id || '').startsWith('leadership-ceo-');
     if (isFounder) {
       if (!foundFounder) roster.push({ ...person, name: FOUNDER.name, role: FOUNDER.role });
       foundFounder = true;

@@ -59,12 +59,6 @@ const Home: React.FC = () => {
                   <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
                 </div>
               </Link>
-              <Link
-                to="/founders"
-                className="group px-6 py-2.5 rounded-full bg-surface/20 backdrop-blur-2xl text-fg font-bold border border-white/10 transition-all hover:bg-surface/40 hover:border-white/20 text-xs tracking-tight"
-              >
-                <span className="uppercase tracking-widest">Meet the Founders</span>
-              </Link>
             </div>
           </motion.div>
         </div>

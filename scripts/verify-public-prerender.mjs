@@ -11,7 +11,7 @@ if (!['pages','dreamhost'].includes(mode)) throw new Error('Mode required');
 const prefix = mode === 'pages' ? '/Somniel/assets/' : '/assets/';
 for (const [route,title] of [
   ['','The Architecture of Tomorrow'], ['projects','Future Initiatives'],
-  ['founders','Meet the Founders'], ['subsidiaries','Subsidiary Businesses'],
+['subsidiaries','Subsidiary Businesses'],
   ['trust',trust.title],
   ['crypto','Crypto'], ['games','Games']
 ]) {
@@ -27,7 +27,7 @@ for (const [route,title] of [
     const visibleCopy = [trust.headline, trust.introduction, trust.status, trust.draftDate, trust.statusDescription, trust.proposedInterest, trust.ownershipLabel, trust.ownershipNote, trust.conceptTitle, trust.concept, trust.valuesTitle, trust.timelineTitle, trust.structureTitle, trust.structureIntro, trust.transferLabel, trust.roleNote, trust.distributionTitle, trust.distributionIntro, trust.recipientTitle, trust.governanceTitle, trust.reviewTitle, trust.reviewIntro, trust.referencesTitle, trust.closing, trust.notice,
       ...[trust.values, trust.timeline, Object.values(trust.structure), trust.distribution, trust.recipients, trust.governance, trust.review].flat().flatMap(v => [v.title,v.description])];
     const escape = text => text.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-    for (const text of ['Stewardship across Generations','Built for Generations.','Intended Holdings LLC Membership Interest','Three Defining Features','Legal Form','Current Stage','LLC Operations','Governance, Continuity & Accountability','Grantor and Irrevocable Trust Classifications','Explore Somniel Leadership','What is a dynasty trust?'])
+    for (const text of ['Stewardship across Generations','Built for Generations.','Intended Holdings LLC Membership Interest','Three Defining Features','Legal Form','Current Stage','LLC Operations','Governance, Continuity & Accountability','Grantor and Irrevocable Trust Classifications','What is a dynasty trust?'])
       assert.ok(html.includes(escape(text)), 'Trust capitalization missing in static page: ' + text);
     assert.ok(html.includes('.trust-static .trust-static-hero .eyebrow{text-transform:none}'), 'Trust static eyebrow must preserve authored Title Case');
     for (const text of visibleCopy) assert.ok(html.includes(escape(text)), 'Trust overview missing in static page: ' + text);
@@ -83,21 +83,13 @@ for (const [route,title] of [
     for (const ref of [...trust.references,...v.references]) assert.ok(html.includes('href="' + ref.href + '"'), 'Missing official legal source: ' + ref.title);
     assert.ok(html.includes('Draft · Unsigned · Unfunded') && html.includes('has not transferred any interest'), 'Missing prominent draft disclosure');
     assert.ok(html.includes('<title>The Trust | Somniel</title>'));
-    assert.ok(html.includes('href="' + (mode === 'pages' ? '/Somniel/' : '/') + 'founders/">Explore Somniel Leadership</a>'));
-  }
-  if (route === 'founders') {
-    assert.ok(html.includes('Somniel Synchreaua — Founder'));
-    assert.ok(html.includes('Amal Esmail — CEO'));
-    assert.ok(!html.includes('Amal Esmail — Chief Executive Officer (Independent Contractor)'));
-    assert.ok(!html.includes('Marcus Oniel'));
-    assert.ok(!html.includes('Amal N. M. Esmail'));
-    assert.ok(!html.includes('C.E.O. [U.C.]'));
+    assert.ok(!html.includes('founders/'), 'Founders link must stay hidden');
   }
 }
-console.log('PASS '+mode+': seven public routes have initial HTML, JS assets and a React mount.');
+console.log('PASS '+mode+': six public routes have initial HTML, JS assets and a React mount.');
 
 const namesAndRoles = roster => roster.map(({name, role}) => [name, role]);
-const expected = [['Somniel Synchreaua', 'Founder'], ['Amal Esmail', 'CEO']];
+const expected = [['Somniel Synchreaua', 'Founder'], ['[Trustee]', 'CEO']];
 assert.deepEqual(namesAndRoles(PUBLIC_DEFAULTS.founders), expected);
 assert.equal(PUBLIC_DEFAULTS.founders[1].photo, '');
 assert.equal(PUBLIC_DEFAULTS.founders[1].bio, '');
@@ -113,15 +105,15 @@ for (const name of ['Marcus Oniel', "Marcus O'Neil", 'Marcus O’Neil', 'Marcus 
   assert.deepEqual(withPublishedLeadership(updated), updated);
   assert.equal(saved[0].name, name);
 }
-const savedCEO={id:'existing-ceo',name:'Amal N. M. Esmail',role:'C.E.O. [U.C.]',bio:'custom CEO bio',photo:'custom CEO photo'};
+const savedCEO={id:'leadership-ceo-existing',name:'[Trustee]',role:'C.E.O. [U.C.]',bio:'custom CEO bio',photo:'custom CEO photo'};
 const existing=withPublishedLeadership([{...PUBLIC_DEFAULTS.founders[0]},savedCEO]);
 assert.deepEqual(namesAndRoles(existing),expected);
 assert.equal(existing[1].bio,'custom CEO bio');
 assert.equal(existing[1].photo,'custom CEO photo');
 assert.deepEqual(namesAndRoles(withPublishedLeadership([...PUBLIC_DEFAULTS.founders,savedCEO])),expected);
-assert.equal(savedCEO.name,'Amal N. M. Esmail');
+assert.equal(savedCEO.name,'[Trustee]');
 assert.equal(savedCEO.role,'C.E.O. [U.C.]');
-const currentCustomCEO={...savedCEO,name:'Amal Esmail',role:'Chief Executive Officer (Independent Contractor)'};
+const currentCustomCEO={...savedCEO,name:'[Trustee]',role:'Chief Executive Officer (Independent Contractor)'};
 const normalizedCurrent=withPublishedLeadership([{...PUBLIC_DEFAULTS.founders[0]},currentCustomCEO]);
 assert.deepEqual(namesAndRoles(normalizedCurrent),expected);
 assert.equal(normalizedCurrent[1].photo,'custom CEO photo');

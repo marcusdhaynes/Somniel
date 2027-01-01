@@ -25,7 +25,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
 <body><pre id="result" data-status="pending">Measuring...</pre>
 <script>
 (async () => {
-  const pages = ['subsidiaries', 'founders', 'projects'];
+  const pages = ['subsidiaries', 'projects'];
   const viewportWidths = [1200, 820, 390, 320];
   const results = [];
   const timeout = 16000;
@@ -84,24 +84,6 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         }).map(action => action.textContent?.trim() || action.getAttribute('aria-label') || 'action');
       });
       if (clippedActions.length) throw Error(page + ' at ' + viewport + 'px clips controls: ' + clippedActions.join(', '));
-      if (page === 'founders') {
-        for (const [name, role] of [['Somniel Synchreaua', 'Founder'], ['Amal Esmail', 'CEO']]) {
-          const matches = cards.filter(card => card.querySelector('h3')?.textContent.trim() === name);
-          if (matches.length !== 1) throw Error('Leadership entry missing or duplicated: ' + name + ' at ' + viewport + 'px');
-          const card = matches[0], title = card.querySelector('h3'), roleLabel = title.parentElement.querySelector('p');
-          if (roleLabel?.textContent.trim() !== role) throw Error('Wrong leadership role: ' + name);
-          const outer = card.getBoundingClientRect();
-          for (const item of [title, roleLabel]) {
-            const box = item.getBoundingClientRect();
-            if (!box.height || box.top < outer.top || box.bottom > outer.bottom || box.left < outer.left || box.right > outer.right || item.scrollHeight > item.clientHeight + 1) throw Error('Clipped leadership label: ' + name + ' at ' + viewport + 'px');
-          }
-          if (name === 'Amal Esmail') {
-            if (card.querySelector('a')) throw Error('CEO record has placeholder contact links');
-            if (roleLabel.querySelector('span')) throw Error('CEO title must be one plain line');
-          }
-        }
-        if (cards.some(card => card.querySelector('h3')?.textContent.trim() === 'Marcus Oniel')) throw Error('Legacy founder still rendered');
-      }
       // Projects screenshots are intentionally NOT the small banner buttons.
       // They must retain their original large, responsive 16:10 previews.
       let thumbnailMeasurements = undefined;
@@ -396,10 +378,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       if (nav?.getAttribute('aria-current') !== 'page') throw Error('Trust navigation not visible/current at ' + viewport + 'px');
       if (!doc.querySelector('footer a[href="/trust"]')) throw Error('Trust footer link missing');
       if (mobile) doc.querySelector('button[aria-label="Close navigation menu"]')?.click();
-      trust.querySelector('a[href="/founders"]').click();
-      const linkedUntil = Date.now() + timeout;
-      while (!doc.querySelector('.public-section-hero h1') && Date.now() < linkedUntil) await new Promise(resolve => setTimeout(resolve, 80));
-      if (!doc.querySelector('.public-section-hero h1')?.textContent.includes('Meet the Founders')) throw Error('Trust leadership link failed at ' + viewport + 'px');
+      if (trust.querySelector('a[href="/founders"]')) throw Error('Founders link must stay hidden at ' + viewport + 'px');
       doc.querySelector('footer a[href="/trust"]').click();
       const returnUntil = Date.now() + timeout;
       while (!doc.querySelector('[data-testid="trust-page"]') && Date.now() < returnUntil) await new Promise(resolve => setTimeout(resolve, 80));

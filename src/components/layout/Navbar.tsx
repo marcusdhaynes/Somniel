@@ -17,7 +17,6 @@ export const Navbar: React.FC = () => {
 
   const navItems = [
     { name: 'Subsidiaries', path: '/subsidiaries' },
-    { name: 'Founders', path: '/founders' },
     { name: 'Trust', path: '/trust' },
     { name: 'Projects', path: '/projects' },
   ];

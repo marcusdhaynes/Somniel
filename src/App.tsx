@@ -20,6 +20,8 @@ const AdminWorkspace = lazy(() => import('./components/layout/AdminWorkspace'));
 const Home = lazy(() => import('./pages/public/Home'));
 const Subsidiaries = lazy(() => import('./pages/public/Subsidiaries'));
 const Founders = lazy(() => import('./pages/public/Founders'));
+// Founders page hidden Jan 1, 2027 at Marcus's direction. Flip to true to restore it; page code/content stay intact.
+const FOUNDERS_PAGE_VISIBLE = false;
 const Trust = lazy(() => import('./pages/public/Trust'));
 const Projects = lazy(() => import('./pages/public/Projects'));
 const Crypto = lazy(() => import('./pages/public/Crypto'));
@@ -57,7 +59,7 @@ const RouteWarmup: React.FC = () => {
         ? ['/admin', '/admin/employees', '/admin/contractor-projects', '/admin/cms', '/admin/payroll',
            '/admin/payscale', '/admin/roadmap', '/admin/settings']
         : ['/dashboard', '/dashboard/files', '/dashboard/settings'])
-      : ['/projects', '/subsidiaries', '/founders'];
+      : ['/projects', '/subsidiaries'];
     return prefetchOnIdle(destinations);
   }, [user, isAdmin, loading]);
   return null;
@@ -91,7 +93,7 @@ const App: React.FC = () => {
                     <Route path="/" element={page(<Home />)} />
                     <Route path="/somniel" element={page(<Home />)} />
                     <Route path="/subsidiaries" element={page(<Subsidiaries />)} />
-                    <Route path="/founders" element={page(<Founders />)} />
+                    <Route path="/founders" element={FOUNDERS_PAGE_VISIBLE ? page(<Founders />) : <Navigate to="/" replace />} />
                     <Route path="/trust" element={page(<Trust />)} />
                     <Route path="/projects" element={page(<Projects />)} />
                     <Route path="/crypto" element={page(<Crypto />)} />

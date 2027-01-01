@@ -72,7 +72,7 @@ const Founders: React.FC = () => {
                     {founder.bio}
                   </p>
                   
-                  {founder.name !== 'Amal Esmail' && <div className="mt-0 flex justify-end space-x-2.5">
+                  {founder.name !== '[Trustee]' && <div className="mt-0 flex justify-end space-x-2.5">
                     <a href="#" className="text-muted hover:text-accent transition-all transform hover:scale-110"><Linkedin className="w-4 h-4" /></a>
                     <a href="#" className="text-muted hover:text-accent transition-all transform hover:scale-110"><Twitter className="w-4 h-4" /></a>
                     <a href="#" className="text-muted hover:text-accent transition-all transform hover:scale-110"><Mail className="w-4 h-4" /></a>

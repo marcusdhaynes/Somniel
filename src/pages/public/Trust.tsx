@@ -435,7 +435,6 @@ const Trust: React.FC = () => {
       <div className="trust-closing">
         <span className="trust-closing-star" aria-hidden="true">✦</span>
         <p>{trust.closing}</p>
-        <Link className="trust-link" to="/founders">Explore Somniel Leadership <ArrowUpRight size={15} aria-hidden="true" /></Link>
       </div>
       <aside className="trust-notice" aria-label="About this overview">{trust.notice}</aside>
     </div>
