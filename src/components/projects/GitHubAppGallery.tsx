@@ -108,9 +108,9 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
   // A last-known-good local capture is preferable to a broken third-party
   // thumbnail. Keep displaying it while the next app deployment is captured.
   const fresh = !!captured && (!pushVersion || captured.pushedAt === pushVersion);
-  const nativeDark = app.repo.toLowerCase() === 'calliopen';
-  const darkAvailable = nativeDark || (!!captured?.modes.dark && !!captured?.modes.light);
-  const shownMode = mode === 'dark' && (darkAvailable || !captured?.modes.light) ? 'dark' : 'light';
+  const darkAvailable = !!captured?.modes.dark && !!captured?.modes.light;
+  const shownMode = captured?.modes[mode] ? mode
+    : captured?.modes.dark ? 'dark' : 'light';
   const capturedPath = captured?.modes[shownMode];
   const screenshot = capturedPath && safePath(capturedPath) ?
     import.meta.env.BASE_URL + capturedPath : undefined;
@@ -276,7 +276,7 @@ const GitHubAppGallery: React.FC = () => {
               !safeWebsite(item.url) || slug(item.repo) !== id) continue;
             const light = safePath(item.modes?.light) ? item.modes?.light : undefined;
             const dark = safePath(item.modes?.dark) ? item.modes?.dark : undefined;
-            if (light && canonicalAppRepo(item.repo) === item.repo) nextCaptures[id] = { pushedAt: item.pushedAt || '',
+            if ((light || dark) && canonicalAppRepo(item.repo) === item.repo) nextCaptures[id] = { pushedAt: item.pushedAt || '',
               capturedAt: item.capturedAt, modes: { light, dark } };
             const repo = canonicalAppRepo(item.repo);
             const key = repo.toLowerCase();
