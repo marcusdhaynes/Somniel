@@ -300,11 +300,11 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       iconButtons[0].dispatchEvent(new iframe.contentWindow.MouseEvent('mouseout',{bubbles:true}));await new Promise(r=>setTimeout(r,20));
       for(const button of iconButtons){
         const group=button.closest('.trust-portfolio-card'),label=group.querySelector('.trust-portfolio-icon-label'),before=doc.location.href;
-        button.focus();await new Promise(r=>setTimeout(r,12));
+        button.dispatchEvent(new iframe.contentWindow.FocusEvent('focusin',{bubbles:true}));await new Promise(r=>setTimeout(r,30));
         if(label.textContent!==button.dataset.app||label.dataset.visible!=='true')throw Error('Portfolio focus label failed: '+button.dataset.app);
         button.click();await new Promise(r=>setTimeout(r,12));
         if(button.getAttribute('aria-pressed')!=='true'||doc.location.href!==before||label.textContent!==button.dataset.app)throw Error('First click did not reveal app name: '+button.dataset.app);
-        button.blur();await new Promise(r=>setTimeout(r,8));
+        button.dispatchEvent(new iframe.contentWindow.FocusEvent('focusout',{bubbles:true}));await new Promise(r=>setTimeout(r,20));
         const image=button.querySelector('img');
         if(!image.complete||image.naturalWidth===0||!button.dataset.href||!button.getAttribute('aria-label').includes(button.dataset.app))throw Error('Portfolio image or destination missing');
       }
