@@ -290,8 +290,24 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         iframe.contentWindow.getComputedStyle(cash.querySelector('.trust-cash-license')).borderTopStyle!=='dashed')
         throw Error('Incomplete cashflow hierarchy');
       const portfolio=cash.querySelector('.trust-portfolio'), collection=cash.querySelector('.trust-portfolio-collection');
-      const groups=[...portfolio.querySelectorAll('.trust-portfolio-card')].map(card=>[card.querySelector('h4').textContent,[...card.querySelectorAll('li')].map(li=>li.textContent)]);
+      const groups=[...portfolio.querySelectorAll('.trust-portfolio-card')].map(card=>[card.querySelector('h4').textContent,[...card.querySelectorAll('button[data-app]')].map(button=>button.dataset.app)]);
       if(JSON.stringify(groups)!==JSON.stringify([["Somniel Platforms",["Minternet","Somniel","Somniel Login"]],["Somniel Communications",["Iris","Confluence"]],["Somniel Health",["MeTABolic"]],["Somniel Education",["ProSeU","SDGGold"]],["Somniel Investments",["PluTrade","SOMN COIN"]],["Somniel Media",["Pheme","Subversion","Marmaladeum","Calliopen"]],["Somniel Productivity",["Deltos","Mnemosyne","ChatGPT Backup","Enumu","Axiom","Calypso"]],["Somniel Games",["Seneternal","Starborn","Wishless"]],["Somniel Humanitarian",["AMAL COIN","CERN COIN"]]]))throw Error('Incorrect portfolio groups or app names');
+      const iconButtons=[...portfolio.querySelectorAll('.trust-portfolio-icon-button')];
+      if(iconButtons.length!==25||iconButtons.filter(b=>b.dataset.kind==='app').length!==19||iconButtons.filter(b=>b.dataset.kind==='coin').length!==3||iconButtons.filter(b=>b.dataset.kind==='game').length!==3||
+         new Set(iconButtons.map(b=>b.querySelector('img').src)).size!==25)throw Error('Incorrect original portfolio icon collection');
+      iconButtons[0].dispatchEvent(new iframe.contentWindow.MouseEvent('mouseover',{bubbles:true}));await new Promise(r=>setTimeout(r,20));
+      if(iconButtons[0].closest('.trust-portfolio-card').querySelector('.trust-portfolio-icon-label').textContent!=='Minternet')throw Error('Portfolio hover did not reveal label');
+      iconButtons[0].dispatchEvent(new iframe.contentWindow.MouseEvent('mouseout',{bubbles:true}));await new Promise(r=>setTimeout(r,20));
+      for(const button of iconButtons){
+        const group=button.closest('.trust-portfolio-card'),label=group.querySelector('.trust-portfolio-icon-label'),before=doc.location.href;
+        button.dispatchEvent(new iframe.contentWindow.FocusEvent('focusin',{bubbles:true}));await new Promise(r=>setTimeout(r,30));
+        if(label.textContent!==button.dataset.app||label.dataset.visible!=='true')throw Error('Portfolio focus label failed: '+button.dataset.app);
+        button.click();await new Promise(r=>setTimeout(r,12));
+        if(button.getAttribute('aria-pressed')!=='true'||doc.location.href!==before||label.textContent!==button.dataset.app)throw Error('First click did not reveal app name: '+button.dataset.app);
+        button.dispatchEvent(new iframe.contentWindow.FocusEvent('focusout',{bubbles:true}));await new Promise(r=>setTimeout(r,20));
+        const image=button.querySelector('img');
+        if(!image.complete||image.naturalWidth===0||!button.dataset.href||!button.getAttribute('aria-label').includes(button.dataset.app))throw Error('Portfolio image or destination missing');
+      }
       if(portfolio.nextElementSibling!==collection || collection.nextElementSibling!==cashPairs[0] ||
         !collection.textContent.includes('Potential Direct Commercial Receipts to Holdings') ||
         !portfolio.textContent.includes('Humanitarian funds') ||
@@ -386,6 +402,11 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       const returnUntil = Date.now() + timeout;
       while (!doc.querySelector('[data-testid="trust-page"]') && Date.now() < returnUntil) await new Promise(resolve => setTimeout(resolve, 80));
       if (!doc.querySelector('[data-testid="trust-page"]')) throw Error('Footer Trust navigation failed at ' + viewport + 'px');
+      const fallback=doc.querySelector('[data-app="Somniel Login"]');fallback.click();await new Promise(r=>setTimeout(r,30));
+      if(fallback.getAttribute('aria-pressed')!=='true')throw Error('Portfolio first click missing');
+      fallback.click();const targetUntil=Date.now()+timeout;
+      while(iframe.contentDocument?.location.pathname!=='/trust/portfolio/somniel-login/'&&Date.now()<targetUntil)await new Promise(r=>setTimeout(r,80));
+      if(iframe.contentDocument?.querySelector('h1')?.textContent!=='Somniel Login')throw Error('Portfolio second click did not navigate to dedicated page');
       results.push({ trust: 'draft status, timeline, structure, distributions, four accordions, legal references, no clipping and navigation', viewport, alignedRows });
       iframe.remove();
     }

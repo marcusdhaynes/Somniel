@@ -499,3 +499,18 @@
 .trust-document-center,.trust-document-groups,.trust-document-group,.trust-document-items,.trust-document-item,.trust-document-body,.trust-document-item>summary,.trust-document-group>summary { min-width:0; max-width:100%; overflow-wrap:anywhere; }
 .trust-document-groups,.trust-document-items { grid-template-columns:minmax(0,1fr); }
 .trust-document-body p { overflow-wrap:anywhere; }
+
+
+/* Original icon collection: stable group label, accessible two-activation
+   navigation, distinct app/coin/CRT silhouettes. */
+.trust-portfolio-card { display:flex; flex-direction:column; }
+.trust-portfolio-card .trust-portfolio-icon-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); align-items:center; justify-items:center; gap:5px; margin:3px 0 8px; }
+.trust-portfolio-card .trust-portfolio-icon-cell { min-width:0; padding:0; border:0; background:none; border-radius:0; width:100%; display:grid; place-items:center; }
+.trust-portfolio-icon-button { display:grid; place-items:center; width:min(100%,64px); aspect-ratio:1; min-width:0; border:1px solid transparent; background:transparent; padding:2px; border-radius:15px; cursor:pointer; transition:transform 150ms ease,border-color 150ms ease,background-color 150ms ease; }
+.trust-portfolio-icon-button img { display:block; width:100%; height:auto; min-width:0; object-fit:contain; pointer-events:none; }
+.trust-portfolio-icon-button:hover,.trust-portfolio-icon-button[aria-pressed="true"] { background:#bca16c13; border-color:#bca16c80; transform:translateY(-2px); }
+.trust-portfolio-icon-button:focus-visible { outline:2px solid #bca16c; outline-offset:2px; }
+.trust-portfolio-icon-label { margin-top:auto; display:grid; place-items:center; min-height:29px; color:var(--diagram-accent); font-size:12px; font-weight:650; line-height:1.35; text-align:center; padding:5px 3px 0; border-top:1px solid var(--border); overflow-wrap:anywhere; opacity:0; transition:opacity 130ms ease; }
+.trust-portfolio-icon-label[data-visible="true"] { opacity:1; }
+@media (prefers-reduced-motion:reduce) { .trust-portfolio-icon-button,.trust-portfolio-icon-label { transition:none; }.trust-portfolio-icon-button:hover,.trust-portfolio-icon-button[aria-pressed="true"] { transform:none; } }
+@media (max-width:440px) { .trust-portfolio-card .trust-portfolio-icon-grid { grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:7px; } }
