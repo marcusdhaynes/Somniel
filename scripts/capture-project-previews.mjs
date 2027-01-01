@@ -82,9 +82,10 @@ async function capture(app) {
   // Build jobs can only navigate verified public GitHub Pages sites; avoid SSRF
   // through arbitrary homepage values returned by a repository API.
   if (key === 'wishless') return;
-  const ownDomains = new Set(['somniel.com','calliopen.com','plutrade.com','seneternal.com','marmaladeum.com']);
+  const ownDomains = ['somniel.com','calliopen.com','plutrade.com','seneternal.com','marmaladeum.com'];
   let ownDomain = false;
-  try { const u = new URL(app.url); ownDomain = u.protocol === 'https:' && ownDomains.has(u.hostname); } catch {}
+  try { const u = new URL(app.url); ownDomain = u.protocol === 'https:' &&
+    ownDomains.some(domain => u.hostname === domain || u.hostname.endsWith('.' + domain)); } catch {}
   if (!deployedGithubPage(app.url) && !ownDomain) return;
   const target = new URL(app.url);
   if (key === 'seneternal') target.searchParams.set('somnielPreview', 'tcg');
@@ -99,20 +100,21 @@ async function capture(app) {
   const lightName = key + '-' + version + '-light.png';
   const darkName = key + '-' + version + '-dark.png';
   const lightFile = join(dir, lightName), darkFile = join(dir, darkName);
-  if (!(await screenshot(captureTarget(false), lightFile, false))) {
-    console.warn('Could not capture live site:', app.repo);
-    return;
-  }
-  entry.modes.light = 'thumbnails/live/' + lightName;
+  const lightOk = await screenshot(captureTarget(false), lightFile, false);
+  if (lightOk) entry.modes.light = 'thumbnails/live/' + lightName;
   if (await screenshot(captureTarget(true), darkFile, true)) {
-    const contrast = await imageDifference(lightFile, darkFile);
+    const contrast = lightOk ? await imageDifference(lightFile, darkFile) : 0;
     // Advertise a second mode only if the rendered application actually
     // changes visually; avoid a fake Dark button for one-theme-only sites.
-    const validDark = key === 'calliopen'
+    const validDark = !lightOk || (key === 'calliopen'
       ? (await meanLuminance(darkFile)) < 110 && (await meanLuminance(lightFile)) - (await meanLuminance(darkFile)) > 15
-      : contrast >= 13;
+      : contrast >= 13);
     if (validDark) entry.modes.dark = 'thumbnails/live/' + darkName;
     else { await rm(darkFile, { force: true }); if (key === 'calliopen') console.warn('Calliopen native dark mode not rendered; refusing to publish a light screenshot as dark.'); }
+  }
+  if (!entry.modes.light && !entry.modes.dark) {
+    console.warn('Could not capture live site:', app.repo);
+    return;
   }
   entry.capturedAt = manifest.generatedAt;
   console.log('Captured ' + app.repo + ' (' + Object.keys(entry.modes).join('/') +
