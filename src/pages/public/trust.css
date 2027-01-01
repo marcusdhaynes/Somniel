@@ -488,3 +488,10 @@
 .trust-document-center summary:focus-visible,.trust-document-center a:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
 @media (max-width:680px) { .trust-document-packet,.trust-document-official>div { grid-template-columns:1fr; } .trust-document-summary span { font-size:10px; } .trust-document-items { padding:7px; } }
 @media (max-width:360px) { .trust-document-group>summary { padding:9px; gap:5px; font-size:12px; } .trust-document-count { padding:3px 5px; } .trust-document-item>summary { padding:10px; } .trust-document-body { padding:9px; } }
+
+.trust-document-group>summary>span:first-child,.trust-document-item>summary>div { min-width:0; overflow-wrap:anywhere; }
+@media (max-width:360px) {
+  .trust-document-group>summary { grid-template-columns:minmax(0,1fr) 17px; }
+  .trust-document-group>summary>.trust-document-count { grid-row:2; grid-column:1; justify-self:start; }
+  .trust-document-group>summary>svg { grid-row:1; grid-column:2; }
+}
