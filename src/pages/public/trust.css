@@ -495,3 +495,7 @@
   .trust-document-group>summary>.trust-document-count { grid-row:2; grid-column:1; justify-self:start; }
   .trust-document-group>summary>svg { grid-row:1; grid-column:2; }
 }
+
+.trust-document-center,.trust-document-groups,.trust-document-group,.trust-document-items,.trust-document-item,.trust-document-body,.trust-document-item>summary,.trust-document-group>summary { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.trust-document-groups,.trust-document-items { grid-template-columns:minmax(0,1fr); }
+.trust-document-body p { overflow-wrap:anywhere; }
