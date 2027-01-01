@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { TRUST_OVERVIEW as trust } from '../src/data/trustOverview.mjs';
+import { PORTFOLIO_ICONS, portfolioLink, portfolioSvg } from '../src/data/trustPortfolioIcons.mjs';
 import { DOCUMENT_CENTER as docCenter, TRUST_DOCUMENTS as docs } from '../src/data/trustDocuments.mjs';
 import { PUBLIC_DEFAULTS, withPublishedLeadership } from '../src/data/publicFallback.mjs';
 import { readFile } from 'node:fs/promises';
@@ -48,10 +49,19 @@ for (const [route,title] of [
     assert.equal(license.clauses.length,6); assert.equal(license.schedule.length,4); assert.equal(license.readiness.length,5);
     for(const text of [license.title,license.status,license.intro,license.scheduleTitle,license.readinessTitle,license.readinessIntro,license.referencesTitle,license.notice,...license.clauses.flatMap(c=>[c.title,c.summary,c.text]),...license.schedule.flatMap(c=>[c.title,c.description]),...license.readiness]) assert.ok(html.includes(escape(text)), 'Missing license draft content: '+text);
     for(const ref of license.references)assert.ok(html.includes('href="'+ref.href+'"'),'Missing official license source');
+    const icons=Object.values(PORTFOLIO_ICONS);
+    assert.equal(icons.length,25);assert.equal(new Set(icons.map(i=>i.color)).size,25);
+    assert.deepEqual(icons.reduce((counts,i)=>({...counts,[i.kind]:(counts[i.kind]||0)+1}),{}),{app:19,coin:3,game:3});
+    for(const icon of icons){
+      const image=await readFile(join('dist','trust','portfolio-icons',icon.slug+'.svg'),'utf8');
+      assert.equal(image,portfolioSvg(icon));assert.ok(image.includes(icon.color)&&image.includes('<svg'));
+      assert.ok(html.includes('href="'+portfolioLink(icon,mode==='pages'?'/Somniel/':'/')+'"'));
+      if(icon.route===null){const detail=await readFile(join('dist','trust','portfolio',icon.slug,'index.html'),'utf8');assert.ok(detail.includes(escape(icon.name))&&detail.includes('Return to Trust Portfolio'));}
+    }
     const cash=trust.cashflowChart;
     const portfolio=cash.portfolio;
     assert.equal(portfolio.groups.length,9); assert.equal(portfolio.groups.flatMap(g=>g.apps).length,25);
-    for(const text of [portfolio.title,portfolio.intro,portfolio.note,portfolio.collectionTitle,portfolio.collection,portfolio.connector,...portfolio.groups.flatMap(g=>[g.name,g.apps.join(' · ')])]) assert.ok(html.includes(escape(text)), 'Missing portfolio content: '+text);
+    for(const text of [portfolio.title,portfolio.intro,portfolio.note,portfolio.collectionTitle,portfolio.collection,portfolio.connector,...portfolio.groups.flatMap(g=>[g.name,...g.apps])]) assert.ok(html.includes(escape(text)), 'Missing portfolio content: '+text);
     for (const text of [cash.title,cash.intro,cash.licenseTitle,cash.license,cash.holdingsDistribution,cash.minorityDistribution,cash.veteranDistribution,cash.disclaimer,...[cash.holdingsSource,cash.vanguardSource,cash.holdings,cash.vanguard,cash.holdingsCosts,cash.vanguardCosts,cash.trust,cash.veteran,cash.administration,...cash.allocations].flatMap(n=>[n.title,n.description])]) assert.ok(html.includes(escape(text)), 'Missing cashflow text: '+text);
     const chart=trust.ownershipChart;
     for (const text of [chart.title,chart.trust.title,chart.trust.label,chart.trust.description,chart.holdingsEdge,chart.minorityEdge,chart.veteranEdge,chart.economicsTitle,chart.economics]) assert.ok(html.includes(escape(text)), 'Missing hierarchy text: '+text);
