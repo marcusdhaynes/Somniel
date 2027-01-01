@@ -109,8 +109,10 @@ try {
       console.log('LICENSE FRAMEWORK',name,width,'six expanded clauses, four schedule fields, five open review gates, four official links, no clipping');
       assert.equal(await evaluate("document.querySelectorAll('.trust-document-group:not([open])').length"),5);
       // Actual Chrome keyboard event verifies native disclosure behavior.
-      await evaluate("document.querySelector('.trust-document-group>summary').focus();true");
-      await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+      await send('Page.bringToFront');await send('Emulation.setFocusEmulationEnabled',{enabled:true});
+      assert.equal(await evaluate("document.querySelector('.trust-document-group>summary').focus();document.activeElement===document.querySelector('.trust-document-group>summary')"),true);
+      await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+      await send('Input.dispatchKeyEvent',{type:'char',key:'Enter',code:'Enter',text:'\\r',unmodifiedText:'\\r',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
       await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
       await until("document.querySelector('.trust-document-group').open",name+' '+width+' keyboard group disclosure');
       await evaluate("[...document.querySelectorAll('.trust-document-group:not([open])>summary')].forEach(s=>s.click());true");
