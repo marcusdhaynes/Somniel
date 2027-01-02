@@ -119,7 +119,7 @@ export function initializeApplication(base) {
    }catch{return null;}
  }
  try{storage=window.localStorage;record=decode(storage.getItem(draftKey));hadStored=!!record;}catch{storage=null;}
- let generation=record?.generation||freshGeneration();
+ let generation=record?.generation||freshGeneration(),revision=Number.isSafeInteger(record?.revision)?record.revision:0,lastState=null;
  function geoState(){return countryFields.map(f=>[...f.querySelectorAll('[data-country-list] details[open]>summary')].map(el=>el.textContent));}
  function restoreGeoOnce(){if(!restoredGeo)return;countryFields.forEach((f,j)=>{const saved=Array.isArray(restoredGeo[j])?restoredGeo[j]:[];for(const d of f.querySelectorAll('[data-country-list] details'))d.open=saved.includes(d.querySelector('summary').textContent);});restoredGeo=null;}
  function snapshot(){return {version:1,generation,cleared:false,signature,fields:controls.map(c=>c.type==='checkbox'?c.checked:c.value),details:details.map(d=>d.open),manualCountries:countryFields.map(f=>!f.querySelector('[data-manual-country-field]').hidden),sorts:countryFields.map(countrySort),manualInstitution:institutionManual,geo:restoredGeo||geoState(),visibleLimit:Math.max(50,Math.min(5000,visibleLimit))};}
@@ -128,9 +128,10 @@ export function initializeApplication(base) {
    if(!interacted||cleared||revoked)return;
    if(!storage){makeStatus('Draft saving is unavailable. Download or print before leaving this page.');return;}
    try{
+     const state=snapshot(),serialized=JSON.stringify(state);if(serialized===lastState)return;
      const latest=decode(storage.getItem(draftKey));
-     if((latest&&latest.generation!==generation)||(!latest&&hadStored)){revoked=true;makeStatus('The saved draft was cleared or replaced in another tab. Reload before continuing to save; this older tab cannot overwrite it.');return;}
-     storage.setItem(draftKey,JSON.stringify(snapshot()));hadStored=true;
+     if((latest&&(latest.generation!==generation||(latest.revision||0)!==revision))||(!latest&&hadStored)){revoked=true;makeStatus('The saved draft was cleared or replaced in another tab. Reload before continuing to save; this older tab cannot overwrite it.');return;}
+     storage.setItem(draftKey,JSON.stringify({...state,revision:revision+1}));revision++;lastState=serialized;hadStored=true;
      makeStatus('Draft saved on this browser. Clear it before leaving a shared device.');
    }catch{makeStatus('Draft could not be saved on this browser. Download or print before leaving.');}
  }
@@ -156,7 +157,7 @@ export function initializeApplication(base) {
    restoredGeo=Array.isArray(record.geo)?record.geo:null;updateBudget();
    interacted=true;makeStatus('Your last draft was restored from this browser. Clear it before leaving a shared device.');
  }
- hydrateDraft();
+ hydrateDraft();lastState=JSON.stringify(snapshot());
  form.addEventListener('input',()=>saveDraft(true));
  form.addEventListener('change',()=>saveDraft(true));
  form.addEventListener('focusout',()=>saveDraft(false));
@@ -165,13 +166,13 @@ export function initializeApplication(base) {
  addEventListener('pagehide',()=>saveDraft(false));
  addEventListener('storage',e=>{
    if(e.key!==draftKey&&e.key!==null)return;
-   try{const latest=decode(storage?.getItem(draftKey));if((latest&&latest.generation!==generation)||(!latest&&hadStored)){revoked=true;makeStatus('The saved draft was cleared or replaced in another tab. Reload before continuing to save; this older tab cannot overwrite it.');}}catch{}
+   try{const latest=decode(storage?.getItem(draftKey));if((latest&&(latest.generation!==generation||(latest.revision||0)!==revision))||(!latest&&hadStored)){revoked=true;makeStatus('The saved draft was cleared or replaced in another tab. Reload before continuing to save; this older tab cannot overwrite it.');}}catch{}
  });
  form.addEventListener('reset',event=>{
    // Reset synchronously, before the default form reset could leave derived
    // selections or queued events with stale values. A fresh generation is a
    // tombstone: other open tabs cannot re-create the cleared draft.
-   event.preventDefault();interacted=false;cleared=true;revoked=false;restoredGeo=null;generation=freshGeneration();
+   event.preventDefault();interacted=false;cleared=true;revoked=false;restoredGeo=null;generation=freshGeneration();revision=0;lastState=null;
    for(const c of controls){if(c.type==='checkbox')c.checked=c.defaultChecked;else if(c.tagName==='SELECT'){c.selectedIndex=0;}else c.value=c.defaultValue||'';c.setCustomValidity('');}
    studyCode='';++institutionToken;resetInstitution();
    for(const f of countryFields){f.querySelector('[data-selected]').textContent='Choose country or territory';f.querySelector('[data-manual-country-field]').hidden=true;f.querySelector('[data-country-value]').value='';f.querySelector('[data-country-code]').value='';for(const b of f.querySelectorAll('[data-sort]'))b.setAttribute('aria-pressed',String(b.dataset.sort==='az'));renderCountry(f,'az');}
@@ -180,7 +181,7 @@ export function initializeApplication(base) {
    selectedCurrency='';currencyValue.value='';currencySelected.textContent='Choose currency';for(const p of form.querySelectorAll('[data-currency-prefix]'))p.textContent='—';renderCurrencies();updateBudget();
    document.getElementById('print-draft').textContent='';
    status.textContent='Application form cleared.';
-   try{if(!storage)throw Error('Storage unavailable');storage.setItem(draftKey,JSON.stringify({version:1,generation,cleared:true}));hadStored=true;makeStatus('Form and saved draft cleared. Old entries will not be restored.');}
+   try{if(!storage)throw Error('Storage unavailable');storage.setItem(draftKey,JSON.stringify({version:1,generation,revision,cleared:true}));hadStored=true;makeStatus('Form and saved draft cleared. Old entries will not be restored.');}
    catch{try{storage?.removeItem(draftKey);hadStored=false;if(!storage)throw Error('Storage unavailable');makeStatus('Form and saved draft cleared.');}catch{makeStatus('Form cleared. Browser storage is unavailable; clear this site’s data in browser settings if an earlier draft was saved.');}}
  });
  loadData();
