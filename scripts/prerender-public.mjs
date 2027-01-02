@@ -1,3 +1,4 @@
+import { scholarshipPage } from './scholarship-page.mjs';
 import { projectPlatformStatus, projectPlatformIcons, knownProjectRoutes, platformLogoPaths, projectLaunchHref } from '../src/data/projectRoutes.mjs';
 import { renderProjectRoutes } from './render-project-routes.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -157,7 +158,7 @@ const pages = {
     text: 'Experimental ventures and emerging technologies architected to redefine the boundaries of modern enterprise.',
     cards: apps.filter(app => app.name.toLowerCase() !== 'wishless').map(app => card(app.name, 'Published Somniel application', app.thumbnail,
       projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') + '<h2 style="grid-column:1/-1">Video Games</h2>' + apps.filter(app => app.name.toLowerCase() === 'wishless').map(app => card(app.name, 'Fantasy adventure video game', app.thumbnail, projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') +
-      data.projects.map(x => card(x.name, x.description)).join('')
+      card('Somniel International Scholarships', 'Proposed educational support program · Applications Not Yet Open', portfolioImage(PORTFOLIO_ICONS['Somniel International Scholarships']), base+'scholarships/') + data.projects.map(x => card(x.name, x.description)).join('')
   },
   crypto: {
     title: 'Crypto | Somniel',
@@ -231,3 +232,6 @@ if (mode === 'dreamhost') {
   }
 }
 console.log('Pre-rendered seven public HTML pages and kept private routes client-only for ' + mode + '.');
+
+await mkdir(join('dist','scholarships'),{recursive:true});
+await writeFile(join('dist','scholarships','index.html'), scholarshipPage(base, portfolioImage(PORTFOLIO_ICONS['Somniel International Scholarships'])));
