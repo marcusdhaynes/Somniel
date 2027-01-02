@@ -13,7 +13,7 @@ ${applicationCSS}
 /* One spacing rhythm across every visible Scholarship surface. Structural
    wrappers stay unpadded so nesting does not multiply the gutter. */
 @media screen{
-  :root{--space:8px;scrollbar-width:none;scrollbar-gutter:auto}
+  :root{--space:12px;scrollbar-width:none;scrollbar-gutter:auto}
   *{scrollbar-width:none}
   *::-webkit-scrollbar{display:none;width:0;height:0}
   body{font:15px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
