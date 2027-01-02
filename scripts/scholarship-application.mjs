@@ -118,7 +118,7 @@ export function initializeApplication(base) {
      return d;
    }catch{return null;}
  }
- try{storage=window.localStorage;record=decode(storage.getItem(draftKey));hadStored=!!record;}catch{storage=null;}
+ try{if(window.frameElement?.getAttribute('data-scholarship-storage')==='device-local'){storage=window.localStorage;record=decode(storage.getItem(draftKey));hadStored=!!record;}}catch{storage=null;}
  let generation=record?.generation||freshGeneration(),revision=Number.isSafeInteger(record?.revision)?record.revision:0,lastState=null;
  function geoState(){return countryFields.map(f=>[...f.querySelectorAll('[data-country-list] details[open]>summary')].map(el=>el.textContent));}
  function restoreGeoOnce(){if(!restoredGeo)return;countryFields.forEach((f,j)=>{const saved=Array.isArray(restoredGeo[j])?restoredGeo[j]:[];for(const d of f.querySelectorAll('[data-country-list] details'))d.open=saved.includes(d.querySelector('summary').textContent);});restoredGeo=null;}
