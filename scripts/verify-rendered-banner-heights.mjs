@@ -290,6 +290,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       const groups=[...portfolio.querySelectorAll('.trust-portfolio-card')].map(card=>[card.querySelector('h4').textContent,[...card.querySelectorAll('button[data-app]')].map(button=>button.dataset.app)]);
       if(JSON.stringify(groups)!==JSON.stringify([["Somniel Platforms",["Minternet","Somniel","Somniel Login"]],["Somniel Communications",["Iris","Confluence"]],["Somniel Health",["MeTABolic"]],["Somniel Education",["ProSeU","SDGGold"]],["Somniel Investments",["PluTrade","SOMN COIN"]],["Somniel Media",["Pheme","Subversion","Marmaladeum","Calliopen"]],["Somniel Productivity",["Deltos","Mnemosyne","ChatGPT Backup","Enumu","Axiom","Calypso"]],["Somniel Games",["Seneternal","Starborn","Wishless"]],["Somniel Humanitarian",["AMAL COIN","CERN COIN","Scholarship"]]]))throw Error('Incorrect portfolio groups or app names');
       const iconButtons=[...portfolio.querySelectorAll('.trust-portfolio-icon-button')];
+      if(!iconButtons.every(b=>b.dataset.design==='somniel'&&decodeURIComponent(b.querySelector('img').src).includes('somniel-enamel')))throw Error('New enamel icon design not the fresh default');
       if(iconButtons.length!==26||iconButtons.filter(b=>b.dataset.kind==='app').length!==20||iconButtons.filter(b=>b.dataset.kind==='coin').length!==3||iconButtons.filter(b=>b.dataset.kind==='game').length!==3||
          new Set(iconButtons.map(b=>b.querySelector('img').src)).size!==26)throw Error('Incorrect original portfolio icon collection');
       iconButtons[0].dispatchEvent(new iframe.contentWindow.MouseEvent('mouseover',{bubbles:true}));await new Promise(r=>setTimeout(r,20));
@@ -433,6 +434,19 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       results.push({ trust: 'draft status, timeline, structure, distributions, four accordions, legal references, no clipping and navigation', viewport, alignedRows });
       iframe.remove();
     }
+    // Isolated browser preference exercise: use the same local storage key as backend settings, reload and restore default.
+    const styleFrame=document.createElement('iframe');styleFrame.style.cssText='position:absolute;top:10000px;width:320px;height:1200px';document.body.append(styleFrame);
+    for(const preference of ['stitched','somniel']){
+      localStorage.setItem('somniel-icon-style',preference);
+      for(const route of ['trust/','subsidiaries/','projects/']){
+        styleFrame.src='/'+route;const until=Date.now()+timeout;
+        while(Date.now()<until){const d=styleFrame.contentDocument;if(d?.location.pathname==='/'+route&&d.querySelector('#root '+(route==='projects/'?'[data-portfolio-icon]':'button[data-design]')))break;await new Promise(r=>setTimeout(r,80));}
+        const d=styleFrame.contentDocument, nodes=route==='projects/'?[...d.querySelectorAll('[data-portfolio-icon]')]:[...d.querySelectorAll('button[data-design] img')];
+        if(!nodes.length||nodes.some(i=>decodeURIComponent(i.src).includes('somniel-enamel')!==(preference==='somniel')))throw Error('Icon preference failed after reload: '+preference+' '+route);
+        if(localStorage.getItem('somniel-icon-style')!==preference)throw Error('Icon preference not preserved');
+      }
+    }
+    styleFrame.remove();
     const app = document.createElement('iframe');
     app.src = '/axiom/';
     document.body.append(app);
