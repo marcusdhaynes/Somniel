@@ -1,138 +1,112 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Sparkles, ArrowRight } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ShieldCheck, ArrowRight } from 'lucide-react';
+import { canonicalWorkspacePath } from '../../lib/workspaceRoutes';
+import { enterpriseLoginDocument, ENTERPRISE_PANEL_CHANNEL } from '../../lib/enterpriseLoginDocument';
 
 const Login: React.FC = () => {
   const { signIn, user, loading } = useAuth();
+  const { theme } = useTheme();
   const navigate = useNavigate();
-  const [signingIn, setSigningIn] = React.useState(false);
-  const [loginError, setLoginError] = React.useState<string | null>(null);
+  const location = useLocation();
+  const frameRef = React.useRef<HTMLIFrameElement>(null);
+  const busy = React.useRef(false);
+  const [nonce] = React.useState(()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''));
+  const [initialTheme] = React.useState(theme);
+  const [panelHeight,setPanelHeight]=React.useState(370);
+  const [panelState,setPanelState]=React.useState<'loading'|'ready'|'unavailable'>('loading');
+  const [signingIn,setSigningIn]=React.useState(false);
+  const [fallback,setFallback]=React.useState(false);
+  const [loginError,setLoginError]=React.useState('');
+  const html=React.useMemo(()=>enterpriseLoginDocument(nonce,initialTheme),[nonce,initialTheme]);
 
-  React.useEffect(() => {
-    if (user) {
-      navigate('/dashboard');
-    }
-  }, [user, navigate]);
+  React.useEffect(()=>{
+    if(user)navigate(canonicalWorkspacePath((location.state as {returnTo?:unknown}|null)?.returnTo),{replace:true});
+  },[user,navigate,location.state]);
 
-  const handleLogin = async () => {
-    if (signingIn) return;
-    setLoginError(null);
-    setSigningIn(true);
+  const handleLogin=React.useCallback(async()=>{
+    if(busy.current||loading)return;
+    busy.current=true;setLoginError('');setSigningIn(true);
     try {
-      // Keep the popup tied directly to the user click (important on Safari).
+      // The existing Firebase adapter opens its approved first-party Google
+      // bridge synchronously. No shared Somniel credential grants a role.
       await signIn();
-    } catch (error) {
-      const code = error && typeof error === 'object' && 'code' in error
-        ? String(error.code)
-        : '';
-      const hostname = window.location.hostname;
-      const messages: Record<string, string> = {
-        'auth/unauthorized-domain': `Google sign-in is not authorized for ${hostname}. In Firebase Authentication → Settings → Authorized domains, add this hostname and try again.`,
-        'auth/operation-not-allowed': 'Google sign-in is disabled for this Firebase project. Enable Google under Authentication → Sign-in method.',
-        'auth/popup-blocked': 'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.',
-        'auth/popup-closed-by-user': 'Sign-in was cancelled. Select Continue with Google to try again.',
-        'auth/cancelled-popup-request': 'A previous Google sign-in was interrupted. Try again.',
-        'auth/network-request-failed': 'The Google sign-in request could not reach Firebase. Check your connection and try again.',
-        'auth/invalid-api-key': 'The Firebase API configuration is invalid. The site administrator must update Firebase settings.',
-        'auth/configuration-not-found': 'Google authentication has not been configured in Firebase.',
-        'auth/internal-error': 'Google sign-in could not complete. Check the Firebase Authentication provider and authorized domains.',
+    }catch(error){
+      const code=error&&typeof error==='object'&&'code' in error?String(error.code):'';
+      if(code==='auth/popup-blocked')setFallback(true);
+      const messages:Record<string,string>={
+        'auth/unauthorized-domain':'Google sign-in is not authorized for this host.',
+        'auth/operation-not-allowed':'Google sign-in is not enabled for this enterprise portal.',
+        'auth/popup-blocked':'Your browser blocked the pop-up. Continue with Google below and allow the sign-in window.',
+        'auth/popup-closed-by-user':'Sign-in was cancelled. Select Continue with Google to try again.',
+        'auth/cancelled-popup-request':'The previous sign-in was interrupted. Try again.',
+        'auth/network-request-failed':'Google sign-in could not reach the authentication service. Check your connection.',
+        'auth/invalid-api-key':'Enterprise authentication is unavailable. Please try again later.',
+        'auth/configuration-not-found':'Enterprise Google authentication is not configured.',
       };
-      setLoginError(messages[code] || `Google sign-in failed${code ? ` (${code})` : ''}. Please try again.`);
-      console.error('Google sign-in failed:', error);
-    } finally {
-      setSigningIn(false);
-    }
-  };
+      setLoginError(messages[code]||'Google sign-in could not complete. Please try again.');
+    }finally{busy.current=false;setSigningIn(false);}
+  },[loading,signIn]);
 
-  // Render the secure login page immediately; SDK initialization runs
-  // independently and the button becomes active as soon as it is ready.
+  const invoke=React.useRef(handleLogin);
+  invoke.current=handleLogin;
+  React.useEffect(()=>{
+    const onMessage=(event:MessageEvent)=>{
+      // The opaque iframe supplies no session token or identity. Only
+      // its allowlisted channel, nonce and exact frame source are accepted.
+      if(event.source!==frameRef.current?.contentWindow||event.origin!=='null')return;
+      const d=event.data;
+      if(!d||d.channel!==ENTERPRISE_PANEL_CHANNEL||d.nonce!==nonce)return;
+      if(d.kind==='height'){
+        const value=Number(d.height);if(Number.isFinite(value)&&value>=100&&value<=1600)setPanelHeight(Math.ceil(value));
+      }else if(d.kind==='ready'){setPanelState('ready');}
+      else if(d.kind==='unavailable'){setPanelState('unavailable');setFallback(true);}
+      else if(d.kind==='google-intent'){
+        // Browser popup policy may require a direct parent click. Never
+        // silently retry or weaken it: expose the existing secure button.
+        if(navigator.userActivation&& !navigator.userActivation.isActive){
+          setFallback(true);setLoginError('Your browser requires a direct click to open Google sign-in. Continue below.');
+          return;
+        }
+        void invoke.current();
+      }
+    };
+    window.addEventListener('message',onMessage);
+    return ()=>window.removeEventListener('message',onMessage);
+  },[nonce]);
+
+  React.useEffect(()=>{
+    if(panelState!=='loading')return;
+    const timer=window.setTimeout(()=>{setPanelState('unavailable');setFallback(true);},10000);
+    return ()=>window.clearTimeout(timer);
+  },[panelState]);
+  React.useEffect(()=>{
+    frameRef.current?.contentWindow?.postMessage({channel:ENTERPRISE_PANEL_CHANNEL,nonce,kind:'state',theme,enabled:!loading&&!signingIn},'*');
+  },[nonce,theme,loading,signingIn,panelState]);
+
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 relative overflow-hidden">
-      {/* Background Elements */}
-      <div className="absolute -top-8 inset-x-0 bottom-0 bg-bg z-0" />
-      <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-accent/5 blur-[150px] rounded-full" />
-      <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] bg-accent/5 blur-[150px] rounded-full delay-1000" />
-      
-      <motion.div
-        initial={false}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: 'easeOut' }}
-        className="w-full max-w-xl relative z-10"
-      >
-        <div className="p-16 md:p-24 rounded-[4rem] bg-white/[0.02] border border-white/5 backdrop-blur-3xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.3)] relative overflow-hidden group">
-          {/* Decorative Corner */}
-          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-accent/10 to-transparent opacity-50" />
-          
-          <div className="text-center mb-16">
-            <motion.div 
-              initial={false}
-              animate={{ rotate: 0, scale: 1 }}
-              transition={{ duration: 0.2 }}
-              className="w-20 h-20 bg-accent/10 rounded-[2rem] flex items-center justify-center mx-auto mb-12 group-hover:scale-110 transition-all duration-700 shadow-2xl shadow-accent/10 border border-accent/20"
-            >
-              <ShieldCheck className="w-10 h-10 text-accent" />
-            </motion.div>
-            
-            <motion.div
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="flex items-center justify-center space-x-3 mb-6">
-                <Sparkles className="w-4 h-4 text-accent/60" />
-                <span className="text-[11px] font-bold uppercase tracking-[0.4em] text-accent/60">Secure Gateway</span>
-              </div>
-              <h1 className="text-5xl md:text-7xl font-serif font-bold tracking-[-0.04em] text-fg mb-8 italic leading-tight">
-                Enterprise <span className="text-accent not-italic font-light">Access</span>
-              </h1>
-              <p className="text-lg text-muted/60 max-w-sm mx-auto leading-relaxed font-medium">
-                Welcome to the Somniel Holdings portal. Please authenticate to manage your global portfolio.
-              </p>
-            </motion.div>
-          </div>
-
-          <motion.button
-            initial={false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={handleLogin}
-            disabled={signingIn || loading}
-            aria-busy={signingIn || loading}
-            className="w-full group flex items-center justify-between bg-fg hover:bg-fg/90 text-bg px-10 py-6 rounded-[2rem] font-bold transition-all duration-500 transform hover:scale-[1.02] active:scale-95 text-sm shadow-2xl shadow-fg/20 disabled:cursor-wait disabled:opacity-60"
-          >
-            <div className="flex items-center space-x-5">
-              <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-inner">
-                <img src="https://www.google.com/favicon.ico" alt="Google" className="w-4 h-4" />
-              </div>
-              <span className="tracking-[0.1em] uppercase text-xs">{loading ? 'Preparing Google sign-in…' : signingIn ? 'Connecting to Google...' : 'Continue with Google'}</span>
-            </div>
-            <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform duration-500" />
-          </motion.button>
-          {loginError && (
-            <div role="alert" aria-live="assertive" className="mt-5 rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-sm leading-relaxed text-red-400">
-              {loginError}
-            </div>
-          )}
-
-          <motion.div 
-            initial={false}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.2 }}
-            className="mt-16 pt-10 border-t border-white/5 text-center"
-          >
-            <p className="text-[10px] text-muted/30 uppercase tracking-[0.5em] font-bold">
-              Authorized Personnel Only
-            </p>
-            <div className="mt-6 flex justify-center space-x-4">
-              <div className="w-1 h-1 bg-accent/20 rounded-full" />
-              <div className="w-1 h-1 bg-accent/20 rounded-full" />
-              <div className="w-1 h-1 bg-accent/20 rounded-full" />
-            </div>
-          </motion.div>
-        </div>
-      </motion.div>
+    <div className="min-h-[calc(100dvh-3rem)] flex items-center justify-center px-3 sm:px-6 py-6">
+      <section data-testid="enterprise-login" className="w-full max-w-[32rem] rounded-2xl border border-border bg-surface/80 p-3 sm:p-6 shadow-xl">
+        <header className="text-center mb-4">
+          <img src={import.meta.env.BASE_URL+'brand/somniel.png'} alt="" width={829} height={1201} className="mx-auto h-12 w-auto object-contain"/>
+          <div className="mt-2 flex items-center justify-center gap-2 text-accent"><ShieldCheck className="h-4 w-4"/><span className="text-[10px] font-bold uppercase tracking-widest">Somniel Enterprise</span></div>
+          <h1 className="mt-2 text-xl sm:text-2xl font-serif font-bold text-fg">Welcome Back</h1>
+          <p className="mt-2 text-xs text-muted leading-relaxed">One workspace for members and administrators. Your existing verified account and permissions are unchanged.</p>
+        </header>
+        {panelState==='loading'&&<p role="status" className="text-center text-xs text-muted py-2">Loading Somniel Login…</p>}
+        <iframe ref={frameRef} data-testid="canonical-somniel-login" title="Somniel Login for the enterprise workspace" sandbox="allow-scripts" srcDoc={html} style={{width:'100%',height:panelHeight,border:0,display:panelState==='unavailable'?'none':'block'}} />
+        {(fallback||panelState==='unavailable')&&<div className="mt-3 rounded-xl border border-border p-3">
+          {panelState==='unavailable'&&<p className="mb-3 text-xs text-muted">The shared Somniel Login panel is currently unavailable. Your existing secure Google sign-in remains available.</p>}
+          <button type="button" data-testid="enterprise-google-fallback" onClick={handleLogin} disabled={loading||signingIn} aria-busy={loading||signingIn} className="flex w-full items-center justify-between gap-3 rounded-xl bg-accent px-4 py-3 text-xs font-bold text-bg disabled:opacity-50">
+            <span>{loading?'Preparing Google sign-in…':signingIn?'Connecting to Google…':'Continue with Google'}</span><ArrowRight className="h-4 w-4"/>
+          </button>
+        </div>}
+        {signingIn&&<p role="status" className="mt-3 text-center text-xs text-muted">Complete Google sign-in in the secure window.</p>}
+        {loginError&&<p role="alert" className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-400">{loginError}</p>}
+        <p className="mt-4 border-t border-border pt-3 text-center text-[10px] text-muted">Google is the only enabled identity provider for this enterprise workspace. Access is subject to the existing Firebase account permissions.</p>
+      </section>
     </div>
   );
 };
