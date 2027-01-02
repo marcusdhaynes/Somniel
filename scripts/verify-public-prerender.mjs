@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { TRUST_OVERVIEW as trust } from '../src/data/trustOverview.mjs';
-import { PORTFOLIO_ICONS, portfolioLink, portfolioSvg } from '../src/data/trustPortfolioIcons.mjs';
+import { PORTFOLIO_ICONS, portfolioLink, portfolioSvg, portfolioDesignColor, portfolioDesignSvg } from '../src/data/trustPortfolioIcons.mjs';
 import { DOCUMENT_CENTER as docCenter, TRUST_DOCUMENTS as docs } from '../src/data/trustDocuments.mjs';
 import { PUBLIC_DEFAULTS, withPublishedLeadership } from '../src/data/publicFallback.mjs';
 import { readFile } from 'node:fs/promises';
@@ -59,6 +59,7 @@ for (const [route,title] of [
     const revisedPortfolioHashes={"minternet":"1f082191aa52b9d3c38e102b9d5cd6ec89016ed1d4f53c29adc689801ba660a9","somniel":"898dabf718dcf1d89e5a3aded7c26209e13cb3920a178024b0611ab949e16a5f","somniel-login":"fa2cd8e3cc88e9e73ccbe42f0b7d65b38eeaa4109f485ca0ac4f6377b44a3582","iris":"0a17670fe0bb4e84fcd2921b8e5fddb8bb6cbfeb8ccd18112c57830097472ff5","confluence":"a19a3e8ca9510ca50153525168ba369ba8ca65c68a298c8072c2fe68ce3b06b8","metabolic":"240263ceb62760658c9f495011083badffce58db145fa47fdf70baf88a9ddf9d","proseu":"c3fd833ae096ea64dcdc1f981b770fa432e82d39d75985f876d9777996630366","sdggold":"e5cc44a5e22ec8706499ed91519cb855f872176d758529175f7f6c2cf5eb7a21","plutrade":"a85699ca61532f11bcc79f85e232106851731725011a036da5ede081d16e4e5c","somn-coin":"24c4b862414385d53b0d38b7a430e478001a8a18f2afad0c7e6666dd7fe1c131","pheme":"fc42cbb72074d07505e490d62117a8ee892297bc50648363a99eb5eb419306d1","subversion":"34503b3468ab588857ba1ffaac72c580d20d1fd948d9a7be6de619c257703503","marmaladeum":"e820082d1ab65d08410a7e7e985e447707bab701cd48c41090433ab0fc0007ef","calliopen":"4bc134080b559d2317d3bb46adca6030df5a715e7e995c23919aa68740d86ccc","deltos":"faa24be7d2af4c9f5464f61a205ba18d72eba7901df0b257706d2f4a458f9a66","mnemosyne":"903b030dfa620fe6c6ea80d576ebbd79575f7521d658f19c4bf4122e239901df","chatgptbackup":"5d4fe68ec4d9c42d63e695fe0e4ce1cf21b58f7b0029e929b3f8a01dfc154683","enumu":"da365d7683ae15a55bdf4c8b638d7cef07637bba621ce4474dfecdc9bbe8b266","axiom":"cd61a89712dff334b132a00ab29f8a3c7c93632ee5f60ac904528250eaa94307","calypso":"fe9f8486d7d8d97908f7e324c60505f20d585ccca1d3e61620adbf3cd3ef90c3","seneternal":"044ece7816ff7b454e84c6668c74cf3410386a1ad790ff8ae4fbfc58ab4fdfd0","starborn":"cb9aa6b926714a886796113dc418ff50a167aa9f238331a6ac5a37928294780a","wishless":"bc0602880639e1f726ef9f1ec96d7e784b195dc56eedb1d1aaa2b50b3985680c","amal-coin":"3cff88ba4e4fc5b583362156b6817ce4a272b24a09a266bef7228b274c81b0e2","cern-coin":"053e82fd192c97608522821b9f203f70eede1f5fcc11cf79ac66821e114ab2cb"};
     for(const icon of icons){
       const image=await readFile(join('dist','trust','portfolio-icons',icon.slug+'.svg'),'utf8');
+      const enamel=await readFile(join('dist','trust','portfolio-icons','enamel',icon.slug+'.svg'),'utf8');assert.equal(enamel,portfolioDesignSvg(icon));assert.notEqual(enamel,image);assert.ok(enamel.includes('data-design="somniel-enamel"'));
       assert.equal(image,portfolioSvg(icon));assert.ok(image.includes(icon.color)&&image.includes('<svg'));
       const digest=createHash('sha256').update(image).digest('hex');if(icon.slug!=='scholarship')assert.equal(digest,revisedPortfolioHashes[icon.slug]);
       if(icon.kind==='app'){assert.notEqual(digest,previousPortfolioHashes[icon.slug]);assert.ok(image.includes('quilted-embroidered-patch')&&image.includes('data-applique="filled-fabric"')&&image.includes('cream-woven')&&image.includes('applique-shadow')&&image.includes('cream-face'));}
@@ -66,7 +67,7 @@ for (const [route,title] of [
       else assert.equal(digest,previousPortfolioHashes[icon.slug]);
       assert.ok(html.includes('style="background-color:'+icon.color+'">'+escape(icon.name)));
       const luminance=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
-      assert.ok((luminance(icon.color)+.05)/(luminance('#09090a')+.05)>=4.5,'Label contrast: '+icon.name);
+      assert.ok((luminance(portfolioDesignColor(icon))+.05)/(luminance('#09090a')+.05)>=4.5,'Label contrast: '+icon.name);
       assert.ok(html.includes('href="'+portfolioLink(icon,mode==='pages'?'/Somniel/':'/')+'"'));
       if(icon.route===null){const detail=await readFile(join('dist','trust','portfolio',icon.slug,'index.html'),'utf8');assert.ok(detail.includes(escape(icon.name))&&detail.includes('Return to Trust Portfolio'));}
     }
@@ -123,5 +124,5 @@ assert.equal(currentCustomCEO.role,'Chief Executive Officer (Independent Contrac
 console.log('PASS leadership: exact role/name, saved legacy hydration, no duplicates, custom entries retained, no input mutation.');
 
 const scholarship=await readFile(join('dist','scholarship','index.html'),'utf8');
-assert.ok(scholarship.includes('Applications Not Yet Open')&&scholarship.includes("connect-src 'none'")&&scholarship.includes("form-action 'none'")&&scholarship.includes('Download Local Draft')&&scholarship.includes('URL.createObjectURL')&&!scholarship.includes('type="file"'));
+assert.ok(scholarship.includes('Applications Not Yet Open')&&scholarship.includes("connect-src 'none'")&&scholarship.includes("form-action 'none'")&&scholarship.includes('Download Application Document')&&scholarship.includes('URL.createObjectURL')&&!scholarship.includes('type="file"'));
 const projects=await readFile(join('dist','projects','index.html'),'utf8');assert.ok(projects.includes('Scholarship')&&projects.includes('href="'+(mode==='pages'?'/Somniel/':'/')+'scholarship/"'));
