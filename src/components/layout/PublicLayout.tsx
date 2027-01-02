@@ -51,7 +51,6 @@ const PublicLayout: React.FC = () => {
                   <li><Link to="/subsidiaries" className="hover:text-accent transition-colors">Subsidiaries</Link></li>
                   <li><Link to="/trust" className="hover:text-accent transition-colors">Trust</Link></li>
                   <li><Link to="/projects" className="hover:text-accent transition-colors">Projects</Link></li>
-                  <li><Link reloadDocument to="/scholarship/" className="hover:text-accent transition-colors">Scholarship</Link></li>
                 </ul>
               </div>
               <div>
