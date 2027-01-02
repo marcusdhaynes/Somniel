@@ -471,3 +471,9 @@ html[data-density="comfortable"] .condensed-card {
 .site-subpage .public-section-card>div{padding:8px}
 .site-subpage .division-card .trust-portfolio-icon-grid:has(.trust-portfolio-icon-cell:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:440px){.site-subpage .public-section-hero{padding:10px}.site-subpage .public-section-heading{font-size:clamp(1.25rem,6.4vw,2rem)}.site-subpage .public-section-intro{font-size:12px}.site-subpage .trust-portfolio-card .trust-portfolio-icon-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}}
+
+/* Content boxes keep an equal inset on every edge, independent of page margins. */
+.site-subpage .trust-equity-summary,.site-subpage .trust-equity-split>div{padding:10px}
+.site-subpage .trust-cash-license,.site-subpage .trust-contract-flow .trust-contract-note{padding:12px}
+.site-subpage .public-section-hero{padding:12px}
+@media(max-width:680px){.site-subpage .trust-hero{padding:18px}.site-subpage .public-section-hero{padding:10px}}
