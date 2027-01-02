@@ -230,20 +230,20 @@ await renderProjectRoutes({base,source});
 // Verified frozen public institutional data; no network-dependent rebuild or applicant query.
 execFileSync(process.env.PYTHON || 'python3',['scripts/generate-scholarship-data.py','--from-snapshot'],{stdio:'inherit'});
 
-// The non-public routes remain client-rendered and do not expose sensitive
-// content in the build. On DreamHost, provide actual entry files for every
-// deep URL so the server can return HTTP 200 without a redirect or 404.
-if (mode === 'dreamhost') {
-  const privateRoutes = [
-    'login', 'auth-bridge', 'dashboard', 'dashboard/files', 'dashboard/settings',
-    'admin', 'admin/employees', 'admin/payroll', 'admin/payscale',
-    'admin/cms', 'admin/roadmap', 'admin/settings'
-  ];
-  for (const route of privateRoutes) {
-    const dir = join('dist', route);
-    await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, 'index.html'), source);
-  }
+// Private workspace deep-links remain empty client-rendered shells on
+// both hosts. No account or management data is serialized; both old
+// bookmarks and the unified routes enter the same authorization gate.
+const privateRoutes = [
+  'login', 'auth-bridge', 'dashboard', 'dashboard/files', 'dashboard/settings',
+  'dashboard/administration', 'dashboard/employees', 'dashboard/contractor-projects',
+  'dashboard/payroll', 'dashboard/payscale', 'dashboard/cms', 'dashboard/roadmap',
+  'admin', 'admin/employees', 'admin/contractor-projects', 'admin/payroll',
+  'admin/payscale', 'admin/cms', 'admin/roadmap', 'admin/settings'
+];
+for (const route of privateRoutes) {
+  const dir = join('dist', route);
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, 'index.html'), source);
 }
 console.log('Pre-rendered seven public HTML pages and kept private routes client-only for ' + mode + '.');
 
