@@ -25,13 +25,9 @@ import { cn } from '../../lib/utils';
 
 import { prefetchRoute } from '../../lib/routePrefetch';
 
-interface SidebarProps {
-  type: 'dashboard' | 'admin';
-}
-
-export const Sidebar: React.FC<SidebarProps> = ({ type }) => {
+export const Sidebar: React.FC = () => {
   const location = useLocation();
-  const { signOut, user } = useAuth();
+  const { signOut, user, isAdmin } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(() => {
     const saved = localStorage.getItem('sidebar-collapsed');
     return saved === 'true';
@@ -55,20 +51,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ type }) => {
   }, [isCollapsed, currentWidth]);
 
   const dashboardItems = [
+    { name: 'Overview', path: '/dashboard', icon: LayoutDashboard },
     { name: 'My Files', path: '/dashboard/files', icon: Database },
     { name: 'Settings', path: '/dashboard/settings', icon: Settings },
   ];
 
   const adminItems = [
-    { name: 'Employees', path: '/admin/employees', icon: Users },
-    { name: 'Projects', path: '/admin/contractor-projects', icon: LayoutGrid },
-    { name: 'Content', path: '/admin/cms', icon: Settings2 },
-    { name: 'Payroll', path: '/admin/payroll', icon: DollarSign },
-    { name: 'Pay Scale', path: '/admin/payscale', icon: Briefcase },
-    { name: 'Settings', path: '/admin/settings', icon: Settings },
+    { name: 'Administration', path: '/dashboard/administration', icon: ShieldCheck },
+    { name: 'Employees', path: '/dashboard/employees', icon: Users },
+    { name: 'Projects', path: '/dashboard/contractor-projects', icon: LayoutGrid },
+    { name: 'Content', path: '/dashboard/cms', icon: Settings2 },
+    { name: 'Payroll', path: '/dashboard/payroll', icon: DollarSign },
+    { name: 'Pay Scale', path: '/dashboard/payscale', icon: Briefcase },
+    { name: 'Roadmap', path: '/dashboard/roadmap', icon: Map },
   ];
 
-  const items = type === 'dashboard' ? dashboardItems : adminItems;
+  const items = [...dashboardItems, ...(isAdmin ? adminItems : [])];
 
   return (
     <>
@@ -102,12 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ type }) => {
             "flex items-center min-w-max group/logo transition-all duration-300",
             isMobile ? "ml-0 gap-0" : "ml-1.5 gap-1"
           )}>
-            <motion.div 
-              whileHover={{ rotate: 90 }}
-              className="w-[1.2rem] h-[1.2rem] bg-accent rounded-full flex items-center justify-center font-serif italic font-bold text-bg group-hover:scale-110 transition-transform text-[8px] shadow-lg shadow-accent/20 shrink-0"
-            >
-              S
-            </motion.div>
+            <img src={import.meta.env.BASE_URL+'brand/somniel.png'} alt="" width={829} height={1201} className="h-6 w-auto object-contain flex-none group-hover/logo:scale-105 transition-transform" />
             <AnimatePresence>
               {!isCollapsed && (
                 <motion.div 
@@ -118,12 +111,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ type }) => {
                   className="flex flex-col items-start overflow-hidden"
                 >
                   <span className="font-serif font-bold text-fg text-[10px] leading-none tracking-tight italic group-hover/logo:text-accent transition-colors whitespace-nowrap">
-                    Admin
+                    Somniel
                   </span>
                   <span className={cn(
                     "text-fg/70 font-bold uppercase tracking-[0.3em] mt-0.5 whitespace-nowrap",
                     isMobile ? "text-[4.2px]" : "text-[6px]"
-                  )}>Console</span>
+                  )}>Workspace</span>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -145,17 +138,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ type }) => {
                   <span className={cn(
                     "font-bold uppercase tracking-[0.4em] text-fg/70 whitespace-nowrap",
                     isMobile ? "text-[4.2px]" : "text-[6px]"
-                  )}>Management</span>
+                  )}>Workspace</span>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
           
-          {items.map((item) => {
-            const isActive = location.pathname === item.path;
+          {items.map((item,index) => {
+            const isActive = location.pathname.replace(/\/+$/,'') === item.path;
+            const adminOnly=index>=dashboardItems.length;
             return (
+              <React.Fragment key={item.path}>
+                {adminOnly && index===dashboardItems.length && !isCollapsed && <span data-testid="workspace-admin-section" className={cn('mt-2 px-2 text-muted font-bold uppercase tracking-wider border-t border-border pt-2',isMobile?'text-[5px]':'text-[8px]')}>Administration</span>}
               <Link
-                key={item.path}
+                data-workspace-route={item.path}
+                data-admin-only={adminOnly?'true':undefined}
+                aria-current={isActive?'page':undefined}
+                aria-label={item.name}
+                title={item.name}
                 to={item.path}
                 onPointerEnter={() => prefetchRoute(item.path)}
                 onFocus={() => prefetchRoute(item.path)}
@@ -198,6 +198,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ type }) => {
                   )}
                 </AnimatePresence>
               </Link>
+              </React.Fragment>
             );
           })}
         </div>
