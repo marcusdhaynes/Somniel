@@ -484,3 +484,22 @@ html:has(.scholarship-route),html:has(iframe[title="Scholarship application docu
 html:has(.scholarship-route)::-webkit-scrollbar,html:has(iframe[title="Scholarship application document"])::-webkit-scrollbar{display:none;width:0;height:0}
 .site-subpage:has(>.scholarship-route){padding-top:8px}
 .site-subpage .scholarship-route{padding:0 0 8px}
+
+/* Shared public footer: brand and essential links, with no tall promotional
+   blocks. One compact row on desktop, two tightly wrapped rows on mobile. */
+.somniel-footer{background:var(--bg);color:var(--muted);border-top:1px solid var(--border)}
+.somniel-footer-inner{box-sizing:border-box;max-width:1280px;width:100%;margin-inline:auto;padding:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;line-height:1.25}
+.somniel-footer-brand{display:inline-flex;align-items:center;gap:5px;min-height:24px;color:var(--fg);font-size:12px;font-weight:700;letter-spacing:-.03em;white-space:nowrap}
+.somniel-footer-brand img{display:block;width:22px;height:22px;object-fit:contain;flex:none}
+.somniel-footer-links{display:flex;min-width:0;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px 8px}
+.somniel-footer-links a{display:inline-flex;align-items:center;min-height:24px;padding:2px;color:var(--muted);white-space:nowrap;text-decoration:none}
+.somniel-footer a:hover,.somniel-footer a:focus-visible{color:var(--accent)}
+.somniel-footer a:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:2px}
+.somniel-footer-separator{height:12px;width:1px;background:var(--border)}
+.somniel-footer-copy{font-size:10px;line-height:1.25;text-align:right;color:var(--muted)}
+@media(max-width:760px){
+  .somniel-footer-inner{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 6px}
+  .somniel-footer-brand{grid-column:1;grid-row:1}
+  .somniel-footer-copy{grid-column:2;grid-row:1}
+  .somniel-footer-links{grid-column:1/-1;grid-row:2;gap:2px 4px;font-size:10px}
+}
