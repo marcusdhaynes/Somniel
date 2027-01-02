@@ -415,10 +415,51 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       while(!iframe.contentDocument?.querySelector('[data-testid="scholarship-document"]')?.contentDocument?.querySelector('#worksheet')&&Date.now()<opened)await new Promise(r=>setTimeout(r,80));
       const outer=iframe.contentDocument,inner=outer.querySelector('[data-testid="scholarship-document"]'),sd=inner?.contentDocument,sw=inner?.contentWindow,sf=sd?.querySelector('#worksheet');
       if(!sf||outer.location.pathname!=='/scholarship/'||outer.querySelector('#root nav')!==existingNav||!sd.body.textContent.includes('Applications Not Yet Open')||sd.documentElement.scrollWidth>inner.clientWidth+2)throw Error('Scholarship page or responsive layout failed at '+viewport);
-      for(const el of sf.querySelectorAll('input,textarea,select')){if(el.type==='checkbox')el.checked=true;else if(el.type==='number')el.value='100';else if(el.tagName==='SELECT')el.selectedIndex=1;else el.value='Synthetic fixture';}
+      const opening=sd.querySelector('#application-accordion');if(opening.open)throw Error('Application should be an accordion initially closed');opening.open=true;
+      if(!sd.querySelector('#founder .top-accordion')||[...sd.querySelectorAll('.top-accordion')].filter(d=>!d.open).length<2)throw Error('Administrative and guidance accordions missing or not closed');
+      const waitFor=async(predicate,label)=>{const deadline=Date.now()+timeout;while(!predicate()&&Date.now()<deadline)await new Promise(r=>setTimeout(r,60));if(!predicate())throw Error(label);};
+      const inputChange=(el,value)=>{el.value=value;el.dispatchEvent(new sw.Event('input',{bubbles:true}));};
+      const chooseCountry=async(field,code,q)=>{
+        field.querySelector('[data-country-picker]').open=true;
+        const search=field.querySelector('[data-search]');inputChange(search,q);
+        const match=()=>[...field.querySelectorAll('[data-country-list] button')].find(b=>b.querySelector('small')?.textContent===code);
+        await waitFor(match,'Country picker missing '+code);match().click();
+        if(field.querySelector('[data-country-code]').value!==code)throw Error('Country selected incorrectly');
+      };
+      const residence=sd.querySelector('[data-country=residence]'),study=sd.querySelector('[data-country=study]');
+      await waitFor(()=>residence.querySelectorAll('[data-country-list] button').length>200,'Global country directory failed');
+      residence.querySelector('[data-country-picker]').open=true;
+      residence.querySelector('[data-sort=geo]').click();
+      if(residence.querySelectorAll('[data-country-list] details').length<6)throw Error('Continent grouping failed');
+      inputChange(residence.querySelector('[data-search]'),'United States');await waitFor(()=>residence.querySelector('[data-country-list] details[open]'),'Continent search did not expand');
+      residence.querySelector('[data-sort=az]').click();
+      await chooseCountry(residence,'US','United States');
+      await chooseCountry(study,'US','United States');
+      const school=sd.querySelector('#institution-picker'),schoolSearch=sd.querySelector('#institution-search');school.open=true;inputChange(schoolSearch,'Harvard');
+      await waitFor(()=>[...sd.querySelectorAll('#institution-results button')].some(b=>b.textContent.includes('Harvard')),'US university search unavailable');
+      [...sd.querySelectorAll('#institution-results button')].find(b=>b.textContent.includes('Harvard')).click();
+      if(!sd.querySelector('#institution-id').value.startsWith('https://ror.org/'))throw Error('Institution stable ROR ID missing');
+      await chooseCountry(study,'ID','Indonesia');
+      if(sd.querySelector('#institution-id').value||sd.querySelector('#institution-value').value)throw Error('Institution failed to reset after country change');
+      school.open=true;inputChange(schoolSearch,'Indonesia');await waitFor(()=>sd.querySelector('#institution-results button'),'Indonesia university search unavailable');
+      sd.querySelector('#institution-manual').click();inputChange(sd.querySelector('#institution-manual-name'),'Independent Institution Fixture');
+      if(sd.querySelector('#institution-value').value!=='Independent Institution Fixture')throw Error('Manual university fallback failed');
+      await chooseCountry(study,'GB','United Kingdom');school.open=true;inputChange(schoolSearch,'Oxford');
+      await waitFor(()=>sd.querySelector('#institution-results button'),'UK university search unavailable');sd.querySelector('#institution-results button').click();
+      const currency=sd.querySelector('#currency-picker');currency.open=true;inputChange(sd.querySelector('#currency-search'),'USD');
+      await waitFor(()=>[...sd.querySelectorAll('#currency-results button')].some(b=>b.textContent.startsWith('USD')),'USD currency unavailable');
+      [...sd.querySelectorAll('#currency-results button')].find(b=>b.textContent.startsWith('USD')).click();
+      if(sd.querySelector('#currency-value').value!=='USD'||!sd.querySelector('[data-currency-prefix]').textContent.includes('USD'))throw Error('Currency prefix failed');
+      for(const el of sf.querySelectorAll('input[name],textarea[name],select[name]')){
+        if(el.type==='hidden'||el.type==='search'||el.dataset.money!==undefined||el.closest('[hidden]'))continue;
+        if(el.type==='checkbox')el.checked=true;else if(el.type==='date')el.value=el.name==='Start date'?'2027-09-01':'2030-06-30';else if(el.type==='email')el.value='example@example.invalid';else if(el.type==='url')el.value='';else if(el.tagName==='SELECT')el.selectedIndex=1;else el.value='Synthetic fixture';
+      }
+      const amounts=[...sf.querySelectorAll('[data-money]')];for(const a of amounts)inputChange(a,'0');inputChange(amounts[0],'1,000.25');inputChange(amounts[5],'100.00');inputChange(amounts[7],'901.00');
       let exported=null; const oldURL=sw.URL.createObjectURL;sw.URL.createObjectURL=blob=>{exported=blob;return oldURL.call(sw.URL,blob)};
-      sw.HTMLAnchorElement.prototype.click=function(){};sd.querySelector('#export').click();
-      if(!exported||!JSON.parse(await exported.text()).answers['Applicant name']||!sd.querySelector('#status').textContent.includes('No information sent'))throw Error('Local-only export failed');
+      sw.HTMLAnchorElement.prototype.click=function(){};sd.querySelector('#export').click();if(exported)throw Error('Over-need scholarship amount was not blocked');
+      inputChange(amounts[7],'-1');sd.querySelector('#export').click();if(exported)throw Error('Negative scholarship amount was not blocked');
+      inputChange(amounts[7],'500.00');sd.querySelector('#export').click();
+      const draft=exported&&JSON.parse(await exported.text());if(!draft||!draft.answers['Applicant name']||draft.budget.unfundedNeed!=='900.25'||draft.budget.requested!=='500.00'||!sd.querySelector('#status').textContent.includes('No information sent'))throw Error('Local-only export or exact budget validation failed');
       sf.reset();if(sf.querySelector('input').value)throw Error('Scholarship clear failed');
       const widthCheck=(d)=>{const region=d.querySelector('[data-site-content="80-percent"]');if(!region)throw Error('Missing shared width');const r=region.getBoundingClientRect(),w=d.documentElement.clientWidth;if(Math.abs(r.width-w*.8)>1.1||Math.abs(r.left-w*.1)>1.1||Math.abs(w-r.right-w*.1)>1.1||d.documentElement.scrollWidth>w+2)throw Error('Incorrect 80% page geometry '+JSON.stringify({width:r.width,left:r.left,right:r.right,w}));};
       widthCheck(outer);
