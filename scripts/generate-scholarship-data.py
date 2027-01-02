@@ -9,6 +9,8 @@ byte hashes and currency publication date. The data are reference aids, not proo
 of accreditation, lawful payment, eligibility, or endorsement.
 """
 import argparse
+import base64
+import gzip
 from collections import defaultdict
 import datetime
 import hashlib
@@ -17,7 +19,6 @@ import io
 import json
 from pathlib import Path
 import re
-import tempfile
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -241,11 +242,109 @@ def write_json(path, object):
     path.write_bytes(raw)
     return digest(raw)
 
+SNAPSHOT_DIR = Path(__file__).resolve().parent / "scholarship-data" / "snapshot" if "__file__" in globals() else Path("scripts/scholarship-data/snapshot")
+
+def safe_snapshot_files(files):
+    if not isinstance(files, dict):
+        raise ValueError("Snapshot does not contain an object of file contents")
+    expected_name = re.compile(r"^(?:manifest\.json|countries\.json|currencies\.json|institutions/[A-Z]{2}\.json)$")
+    if any(not expected_name.fullmatch(k) or not isinstance(v, str) for k,v in files.items()):
+        raise ValueError("Snapshot has an unexpected file path/content")
+    required = {"manifest.json", "countries.json", "currencies.json"}
+    if not required.issubset(files):
+        raise ValueError("Snapshot missing manifest or top-level datasets")
+    manifest = json.loads(files["manifest.json"])
+    if manifest.get("schemaVersion") != 1 or manifest.get("ror",{}).get("release") != ROR_RELEASE:
+        raise ValueError("Snapshot schema or pinned ROR release differs")
+    if manifest["ror"].get("md5") != ROR_MD5 or manifest["ror"].get("recordCount") != ROR_EXPECTED_RECORDS:
+        raise ValueError("Snapshot is not derived from the verified pinned archive")
+    expected = manifest.get("files",{})
+    if set(expected) != set(files)-{"manifest.json"}:
+        raise ValueError("Snapshot manifest file roster mismatch")
+    for path, sha in expected.items():
+        if digest(files[path].encode("utf-8")) != sha:
+            raise ValueError(f"Snapshot file digest mismatch: {path}")
+    cs=json.loads(files["countries.json"])
+    currencies=json.loads(files["currencies.json"])
+    if len(cs)!=manifest["countryCount"] or len(currencies)!=manifest["currencyCount"]:
+        raise ValueError("Snapshot reference counts differ")
+    codes={r["code"] for r in cs}
+    if set(expected)-{"countries.json","currencies.json"}!={f"institutions/{c}.json" for c in codes}:
+        raise ValueError("Snapshot country/shard roster mismatch")
+    unique=set()
+    for code in sorted(codes):
+        entries=json.loads(files[f"institutions/{code}.json"])
+        ids={r["id"] for r in entries}
+        if len(entries)!=len(ids) or len(entries)!=manifest["countsByCountry"][code]:
+            raise ValueError(f"Snapshot shard count or identifier uniqueness differs: {code}")
+        unique.update(ids)
+    if len(unique)!=manifest["institutionCount"]:
+        raise ValueError("Snapshot unique institution count differs")
+    return manifest
+
+def freeze_snapshot(target, snapshot):
+    manifest=json.loads((target/"manifest.json").read_text(encoding="utf-8"))
+    files={name:(target/name).read_text(encoding="utf-8") for name in sorted(set(manifest["files"])|{"manifest.json"})}
+    safe_snapshot_files(files)
+    uncompressed=json.dumps(files,ensure_ascii=False,separators=(",",":")).encode("utf-8")
+    archive=gzip.compress(uncompressed,compresslevel=9,mtime=0)
+    encoded=base64.b64encode(archive).decode("ascii")
+    chunk_size=280_000
+    chunks=[encoded[i:i+chunk_size] for i in range(0,len(encoded),chunk_size)]
+    snapshot.mkdir(parents=True,exist_ok=True)
+    # Snapshot directory is a dedicated generated-only location.
+    for old in snapshot.glob("chunk-*.json"):
+        old.unlink()
+    for n,chunk in enumerate(chunks):
+        write_json(snapshot/f"chunk-{n:03d}.json",chunk)
+    index={"format":"somniel-scholarship-reference-gzip-json-v1",
+           "chunks":len(chunks),"archiveBytes":len(archive),"archiveSha256":digest(archive),
+           "uncompressedBytes":len(uncompressed),"manifestSha256":digest(files["manifest.json"].encode("utf-8")),
+           "rorRelease":ROR_RELEASE,"rorSha256":manifest["ror"]["sha256"],
+           "institutionCount":manifest["institutionCount"],"countryCount":manifest["countryCount"],"currencyCount":manifest["currencyCount"]}
+    write_json(snapshot/"index.json",index)
+    print("FROZEN SNAPSHOT "+json.dumps(index,separators=(",",":")))
+
+def restore_snapshot(snapshot,target):
+    index=json.loads((snapshot/"index.json").read_text(encoding="utf-8"))
+    if index.get("format")!="somniel-scholarship-reference-gzip-json-v1" or index.get("rorRelease")!=ROR_RELEASE or not 1<=index.get("chunks",0)<=100:
+        raise ValueError("Invalid frozen source snapshot index")
+    parts=[json.loads((snapshot/f"chunk-{n:03d}.json").read_text(encoding="ascii")) for n in range(index["chunks"])]
+    archive=base64.b64decode("".join(parts),validate=True)
+    if len(archive)!=index["archiveBytes"] or digest(archive)!=index["archiveSha256"]:
+        raise ValueError("Snapshot archive checksum/size differs")
+    if not 0<index["uncompressedBytes"]<=60_000_000:
+        raise ValueError("Snapshot decompressed size exceeds bound")
+    with gzip.GzipFile(fileobj=io.BytesIO(archive)) as stream:
+        raw=stream.read(index["uncompressedBytes"]+1)
+    if len(raw)!=index["uncompressedBytes"]:
+        raise ValueError("Snapshot decompressed byte count differs")
+    files=json.loads(raw)
+    if digest(files["manifest.json"].encode("utf-8"))!=index["manifestSha256"]:
+        raise ValueError("Snapshot manifest digest differs")
+    manifest=safe_snapshot_files(files)
+    for key in ("institutionCount","countryCount","currencyCount"):
+        if manifest[key]!=index[key]:
+            raise ValueError(f"Snapshot index {key} differs")
+    if manifest["ror"]["sha256"]!=index["rorSha256"]:
+        raise ValueError("Snapshot source archive provenance differs")
+    for relative,contents in files.items():
+        path=target/relative
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes(contents.encode("utf-8"))
+    print("RESTORED VERIFIED PUBLIC REFERENCE DATA "+json.dumps({k:manifest[k] for k in ("institutionCount","countryCount","currencyCount")}))
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--output", type=Path, default=Path("dist/scholarship-data"))
     ap.add_argument("--cache-dir", type=Path, help="Optional local reference input cache; no applicant data")
+    ap.add_argument('--from-snapshot',nargs='?',const=SNAPSHOT_DIR,type=Path,help='Restore verified frozen reference data, with no network calls')
+    ap.add_argument('--freeze',type=Path,help='After validated download, write deterministic compressed reference snapshot chunks')
     args=ap.parse_args()
+    if args.from_snapshot:
+        if args.freeze or args.cache_dir: ap.error('--from-snapshot cannot be combined with download options')
+        restore_snapshot(args.from_snapshot,args.output.resolve())
+        return
     cache=args.cache_dir
     meta_raw=fetch(ROR_RECORD_URL, 2_000_000, cache and cache/"ror-metadata.json")
     meta=json.loads(meta_raw)
@@ -294,6 +393,8 @@ def main():
     write_json(target/"manifest.json",manifest)
     print(json.dumps({k:manifest[k] for k in ("institutionCount","countryCount","currencyCount","ror","countries","currencies")},ensure_ascii=False,indent=2))
     print(f"Generated {len(countries)} country shards, including empty arrays for areas with no active education records; {sum(counts.values())} record-country associations.")
+    if args.freeze:
+        freeze_snapshot(target,args.freeze)
 
 if __name__ == "__main__":
     main()
