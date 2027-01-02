@@ -107,7 +107,7 @@ try {
   await mkdir('trust-live-evidence',{recursive:true});
   await send('Network.enable');await send('Network.setCacheDisabled',{cacheDisabled:true});
   for(const {name,base} of hosts) {
-    for(const width of [1200,1024,900,871,820,390,320]) {
+    for(const width of [1920,1200,1024,900,871,820,390,320]) {
       await send('Emulation.setDeviceMetricsOverride',{width,height:900,screenWidth:width,screenHeight:900,deviceScaleFactor:1,mobile:false});
       const direct=new URL('trust/',base);
       await send('Page.navigate',{url:direct.href});
@@ -277,24 +277,42 @@ try {
       await until("document.querySelector('[data-app=\\\"Somniel Login\\\"]').getAttribute('aria-pressed')==='true'",name+' '+width+' first keyboard activation');
       await enter();
       await until(`location.pathname===${JSON.stringify(selectedPath)}&&document.querySelector('h1')?.textContent==='Somniel Login'`,name+' '+width+' second keyboard activation');
-      await send('Page.navigate',{url:new URL('scholarship/',base).href});await until("document.querySelector('#worksheet')!==null",name+' '+width+' scholarship page');
-      assert.ok(await evaluate("document.querySelector('h1').textContent==='Scholarship'&&document.body.textContent.includes('Applications Not Yet Open')&&document.body.textContent.includes('Scholarship Application Document')&&!document.body.textContent.includes('Fictional Details')&&document.documentElement.scrollWidth<=innerWidth+2"));
-      assert.ok(await evaluate("document.querySelector('meta[http-equiv=Content-Security-Policy]').content.includes('connect-src')&&document.querySelectorAll('input[type=file]').length===0"));
-      assert.ok(await evaluate("(()=>{const f=document.querySelector('#worksheet');for(const el of f.querySelectorAll('input,textarea,select')){if(el.type==='checkbox')el.checked=true;else if(el.type==='number')el.value='100';else if(el.tagName==='SELECT')el.selectedIndex=1;else el.value='Synthetic';}const old=URL.createObjectURL;URL.createObjectURL=b=>{window.__testBlob=b;return old.call(URL,b)};HTMLAnchorElement.prototype.click=function(){};document.querySelector('#export').click();return !!window.__testBlob&&document.querySelector('#status').textContent.includes('No information sent')})()"));
-      assert.ok(await evaluate("document.querySelector('#worksheet').reset(); !document.querySelector('#worksheet input').value"));
-      await send('Page.navigate',{url:new URL('projects/',base).href});await until("Array.from(document.querySelectorAll('#root a')).some(a=>a.href.endsWith('/scholarship/'))",name+' '+width+' Projects scholarship link');
-      await send('Page.navigate',{url:new URL('scholarships/',base).href});await until("location.pathname.endsWith('/scholarship/')&&document.querySelector('h1')?.textContent==='Scholarship'",name+' '+width+' plural alias redirect');
-      for(const entry of ['','trust/','projects/','subsidiaries/']){
+      await send('Page.navigate',{url:new URL('scholarship/',base).href});await until("document.querySelector('[data-testid=scholarship-document]')?.contentDocument?.querySelector('#worksheet')!==null&&!!document.querySelector('[data-testid=scholarship-document]')?.contentDocument?.querySelector('#worksheet')",name+' '+width+' direct scholarship page');
+      const widthProof=async()=>{const g=await evaluate("(()=>{const e=document.querySelector('[data-site-content]'),r=e?.getBoundingClientRect(),w=document.documentElement.clientWidth;return r?{width:r.width,left:r.left,right:r.right,w,scroll:document.documentElement.scrollWidth}:null})()");assert.ok(g&&Math.abs(g.width-g.w*.8)<=1.1&&Math.abs(g.left-g.w*.1)<=1.1&&Math.abs(g.w-g.right-g.w*.1)<=1.1&&g.scroll<=g.w+2,name+' '+width+' 80-percent width '+JSON.stringify(g));return g;};
+      const scholarshipGeometry=await widthProof();
+      assert.ok(await evaluate("(()=>{const d=document.querySelector('[data-testid=scholarship-document]').contentDocument;return d.querySelector('h1').textContent==='Scholarship'&&d.body.textContent.includes('Applications Not Yet Open')&&d.body.textContent.includes('Scholarship Application Document')&&!d.body.textContent.includes('Fictional Details')&&d.documentElement.scrollWidth<=d.documentElement.clientWidth+2&&!!document.querySelector('#root nav')})()"));
+      assert.ok(await evaluate("(()=>{const d=document.querySelector('[data-testid=scholarship-document]').contentDocument;return d.querySelector('meta[http-equiv=Content-Security-Policy]').content.includes('connect-src')&&d.querySelectorAll('input[type=file]').length===0})()"));
+      assert.ok(await evaluate("(()=>{const frame=document.querySelector('[data-testid=scholarship-document]'),d=frame.contentDocument,w=frame.contentWindow,f=d.querySelector('#worksheet');for(const el of f.querySelectorAll('input,textarea,select')){if(el.type==='checkbox')el.checked=true;else if(el.type==='number')el.value='100';else if(el.tagName==='SELECT')el.selectedIndex=1;else el.value='Synthetic';}const old=w.URL.createObjectURL;w.URL.createObjectURL=b=>{w.__testBlob=b;return old.call(w.URL,b)};w.HTMLAnchorElement.prototype.click=function(){};d.querySelector('#export').click();return !!w.__testBlob&&d.querySelector('#status').textContent.includes('No information sent')})()"));
+      assert.ok(await evaluate("(()=>{const d=document.querySelector('[data-testid=scholarship-document]').contentDocument;d.querySelector('#worksheet').reset();return !d.querySelector('#worksheet input').value})()"));
+      await until("(()=>{const f=document.querySelector('[data-testid=scholarship-document]');return f.clientHeight>=f.contentDocument.querySelector('main').getBoundingClientRect().bottom-1})()",name+' '+width+' no nested document clipping');
+      await send('Page.navigate',{url:new URL('scholarships/',base).href});await until("location.pathname.endsWith('/scholarship/')&&document.querySelector('[data-testid=scholarship-document]')?.contentDocument?.querySelector('h1')?.textContent==='Scholarship'",name+' '+width+' plural alias redirect');
+      for(const entry of ['','trust/','projects/','subsidiaries/','crypto/','games/']){
         await send('Page.navigate',{url:new URL(entry,base).href});await until("location.pathname==="+JSON.stringify(new URL(entry,base).pathname)+"&&document.querySelector('#root nav')!==null",name+' '+width+' primary header '+entry);
+        if(entry){await until("document.querySelector('[data-site-content]')!==null",name+' '+width+' shared page width');await widthProof();}
         if(width<768){
           await until("Array.from(document.querySelectorAll('#root nav button')).some(b=>b.getAttribute('aria-label')==='Open navigation menu')",name+' '+width+' mobile toggle');
           await evaluate("Array.from(document.querySelectorAll('#root nav button')).find(b=>b.getAttribute('aria-label')==='Open navigation menu').click()");
           await until("document.querySelector('#root nav button[aria-expanded=true]')!==null",name+' '+width+' menu expanded');
         }
         assert.ok(await evaluate("Array.from(document.querySelectorAll('#root nav a')).every(a=>!a.href.includes('/scholarship/')&&a.textContent.trim()!=='Scholarship')"),name+' '+width+' '+entry+' Scholarship must not appear in main nav');
-        if(entry==='projects/')await until("Array.from(document.querySelectorAll('#root a')).some(a=>a.href.endsWith('/scholarship/')&&a.textContent.includes('Scholarship'))",name+' '+width+' retained Projects entry');
-        if(entry==='trust/')await until("document.querySelector('[data-app=Scholarship]')!==null",name+' '+width+' retained Trust portfolio card');
+        if(['trust/','projects/','subsidiaries/'].includes(entry)){
+          await evaluate("window.__sameNav=document.querySelector('#root nav')");
+          if(entry==='projects/'){
+            await until("Array.from(document.querySelectorAll('#root a')).some(a=>a.href.endsWith('/scholarship/')&&a.textContent.includes('Scholarship'))",name+' '+width+' retained Projects entry');
+            await evaluate("Array.from(document.querySelectorAll('#root a')).find(a=>a.href.endsWith('/scholarship/')&&a.textContent.includes('Scholarship')).click()");
+          }else{
+            await until("document.querySelector('[data-app=Scholarship]')!==null",name+' '+width+' retained portfolio card');
+            await send('Page.bringToFront');await send('Emulation.setFocusEmulationEnabled',{enabled:true});
+            await evaluate("document.querySelector('[data-app=Scholarship]').focus()");await enter();
+            await until("document.querySelector('[data-app=Scholarship]').getAttribute('aria-pressed')==='true'",name+' '+width+' first keyboard activation');await enter();
+          }
+          await until("location.pathname.endsWith('/scholarship/')&&!!document.querySelector('[data-testid=scholarship-document]')?.contentDocument?.querySelector('#worksheet')",name+' '+width+' opened Scholarship '+entry);
+          assert.ok(await evaluate("window.__sameNav===document.querySelector('#root nav')"),name+' '+width+' header DOM replaced unexpectedly');
+          await widthProof();
+          await evaluate("history.back()");await until("location.pathname==="+JSON.stringify(new URL(entry,base).pathname)+"&&document.querySelector('#root nav')===window.__sameNav",name+' '+width+' preserved header back navigation');
+        }
       }
+      console.log('SCHOLARSHIP SHARED HEADER AND WIDTH',name,width,JSON.stringify(scholarshipGeometry));
       if([1200,390,320].includes(width)){
         await send('Page.navigate',{url:new URL('subsidiaries/',base).href});await until("document.querySelectorAll('.division-card').length===9",name+' '+width+' redesigned divisions');
         const division=await evaluate("(()=>{const cards=Array.from(document.querySelectorAll('.division-card'));const rows={};for(const card of cards){const r=card.getBoundingClientRect(), k=Math.round(r.top);(rows[k]??=[]).push(r.bottom);if(Array.from(card.querySelectorAll('h4,button,img')).some(e=>{const b=e.getBoundingClientRect();return b.left<r.left-1||b.right>r.right+1||b.top<r.top-1||b.bottom>r.bottom+1}))return false;}return cards.length===9&&document.documentElement.scrollWidth<=innerWidth+2&&Object.values(rows).every(r=>Math.max(...r)-Math.min(...r)<=1)})()");
@@ -304,7 +322,7 @@ try {
         await send('Page.navigate',{url:new URL('trust/',base).href});await until("document.querySelector('button[data-design=stitched]')!==null",name+' '+width+' persisted alternate');assert.equal(await evaluate("document.querySelectorAll('button[data-design=stitched]').length"),26);
         await evaluate("localStorage.setItem('somniel-icon-style','somniel')");
         await send('Page.navigate',{url:new URL('trust/',base).href});await until("document.querySelector('button[data-design=somniel]')!==null",name+' '+width+' restored enamel');
-        await send('Page.navigate',{url:new URL('scholarship/',base).href});await until("document.querySelector('#worksheet')!==null",name+' '+width+' authentic document');
+        await send('Page.navigate',{url:new URL('scholarship/',base).href});await until("!!document.querySelector('[data-testid=scholarship-document]')?.contentDocument?.querySelector('#worksheet')",name+' '+width+' authentic document');
         if(name==='canonical'){const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});await writeFile(join('trust-live-evidence','scholarship-'+width+'.png'),Buffer.from(shot.data,'base64'));}
       }
       console.log('SCHOLARSHIP HEADER ABSENT',name,width,'4 public routes, mobile menu opened where relevant, retained entry cards');
