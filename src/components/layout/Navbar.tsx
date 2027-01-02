@@ -19,7 +19,6 @@ export const Navbar: React.FC = () => {
     { name: 'Subsidiaries', path: '/subsidiaries' },
     { name: 'Trust', path: '/trust' },
     { name: 'Projects', path: '/projects' },
-    { name: 'Scholarship', path: '/scholarship' },
   ];
 
 
@@ -42,8 +41,7 @@ export const Navbar: React.FC = () => {
             {navItems.map((item) => (
               <Link
                 key={item.path}
-                to={item.path === '/scholarship' ? '/scholarship/' : item.path}
-                reloadDocument={item.path === '/scholarship'}
+                to={item.path}
                 aria-current={activePath === item.path ? 'page' : undefined}
                 onPointerEnter={() => prefetchRoute(item.path)}
                 onFocus={() => prefetchRoute(item.path)}
@@ -109,8 +107,7 @@ export const Navbar: React.FC = () => {
               {navItems.map((item) => (
                 <Link
                   key={item.path}
-                  to={item.path === '/scholarship' ? '/scholarship/' : item.path}
-                reloadDocument={item.path === '/scholarship'}
+                  to={item.path}
                   aria-current={activePath === item.path ? 'page' : undefined}
                   onPointerEnter={() => prefetchRoute(item.path)}
                   onFocus={() => prefetchRoute(item.path)}
