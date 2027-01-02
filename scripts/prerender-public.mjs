@@ -158,7 +158,7 @@ const pages = {
     text: 'Experimental ventures and emerging technologies architected to redefine the boundaries of modern enterprise.',
     cards: apps.filter(app => app.name.toLowerCase() !== 'wishless').map(app => card(app.name, 'Published Somniel application', app.thumbnail,
       projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') + '<h2 style="grid-column:1/-1">Video Games</h2>' + apps.filter(app => app.name.toLowerCase() === 'wishless').map(app => card(app.name, 'Fantasy adventure video game', app.thumbnail, projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') +
-      card('Somniel International Scholarships', 'Proposed educational support program · Applications Not Yet Open', base+'trust/portfolio-icons/scholarships.svg', base+'scholarships/') + data.projects.map(x => card(x.name, x.description)).join('')
+      card('Scholarship', 'Proposed educational support program · Applications Not Yet Open', base+'trust/portfolio-icons/scholarship.svg', base+'scholarship/') + data.projects.map(x => card(x.name, x.description)).join('')
   },
   crypto: {
     title: 'Crypto | Somniel',
@@ -233,5 +233,9 @@ if (mode === 'dreamhost') {
 }
 console.log('Pre-rendered seven public HTML pages and kept private routes client-only for ' + mode + '.');
 
+await mkdir(join('dist','scholarship'),{recursive:true});
+await writeFile(join('dist','scholarship','index.html'), scholarshipPage(base, portfolioImage(PORTFOLIO_ICONS['Scholarship'])));
+
+// Keep the already published plural URL as a non-duplicating compatibility redirect.
 await mkdir(join('dist','scholarships'),{recursive:true});
-await writeFile(join('dist','scholarships','index.html'), scholarshipPage(base, portfolioImage(PORTFOLIO_ICONS['Somniel International Scholarships'])));
+await writeFile(join('dist','scholarships','index.html'),'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="canonical" href="https://somniel.com/scholarship/"><meta http-equiv="refresh" content="0;url=../scholarship/"><title>Scholarship | Somniel</title></head><body><p><a href="../scholarship/">Continue to Scholarship</a></p></body></html>');
