@@ -158,7 +158,7 @@ const pages = {
     text: 'Experimental ventures and emerging technologies architected to redefine the boundaries of modern enterprise.',
     cards: apps.filter(app => app.name.toLowerCase() !== 'wishless').map(app => card(app.name, 'Published Somniel application', app.thumbnail,
       projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') + '<h2 style="grid-column:1/-1">Video Games</h2>' + apps.filter(app => app.name.toLowerCase() === 'wishless').map(app => card(app.name, 'Fantasy adventure video game', app.thumbnail, projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') +
-      card('Somniel International Scholarships', 'Proposed educational support program · Applications Not Yet Open', portfolioImage(PORTFOLIO_ICONS['Somniel International Scholarships']), base+'scholarships/') + data.projects.map(x => card(x.name, x.description)).join('')
+      card('Somniel International Scholarships', 'Proposed educational support program · Applications Not Yet Open', base+'trust/portfolio-icons/scholarships.svg', base+'scholarships/') + data.projects.map(x => card(x.name, x.description)).join('')
   },
   crypto: {
     title: 'Crypto | Somniel',
