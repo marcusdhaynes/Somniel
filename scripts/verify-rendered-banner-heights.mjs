@@ -388,6 +388,21 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       fallback.click();const targetUntil=Date.now()+timeout;
       while(iframe.contentDocument?.location.pathname!=='/trust/portfolio/somniel-login/'&&Date.now()<targetUntil)await new Promise(r=>setTimeout(r,80));
       if(iframe.contentDocument?.querySelector('h1')?.textContent!=='Somniel Login')throw Error('Portfolio second click did not navigate to dedicated page');
+      iframe.src='/trust/';const scholarshipUntil=Date.now()+timeout;
+      while(!iframe.contentDocument?.querySelector('[data-app="Somniel International Scholarships"]')&&Date.now()<scholarshipUntil)await new Promise(r=>setTimeout(r,80));
+      const scholarshipButton=iframe.contentDocument.querySelector('[data-app="Somniel International Scholarships"]');
+      if(!scholarshipButton)throw Error('Scholarship Trust card missing');
+      scholarshipButton.click();await new Promise(r=>setTimeout(r,40));scholarshipButton.click();
+      const opened=Date.now()+timeout;
+      while(!iframe.contentDocument?.querySelector('#worksheet')&&Date.now()<opened)await new Promise(r=>setTimeout(r,80));
+      const sd=iframe.contentDocument, sw=iframe.contentWindow, sf=sd.querySelector('#worksheet');
+      if(!sf||sd.location.pathname!=='/scholarships/'||!sd.body.textContent.includes('Applications Not Yet Open')||sd.documentElement.scrollWidth>viewport+2)throw Error('Scholarship page or responsive layout failed at '+viewport);
+      for(const el of sf.querySelectorAll('input,textarea,select')){if(el.type==='checkbox')el.checked=true;else if(el.type==='number')el.value='100';else if(el.tagName==='SELECT')el.selectedIndex=1;else el.value='Synthetic fixture';}
+      let exported=null; const oldURL=sw.URL.createObjectURL;sw.URL.createObjectURL=blob=>{exported=blob;return oldURL.call(sw.URL,blob)};
+      sw.HTMLAnchorElement.prototype.click=function(){};sd.querySelector('#export').click();
+      if(!exported||!JSON.parse(await exported.text()).answers['Applicant name']||!sd.querySelector('#status').textContent.includes('No information sent'))throw Error('Local-only export failed');
+      sf.reset();if(sf.querySelector('input').value)throw Error('Scholarship clear failed');
+      results.push({scholarship:'responsive closed-cycle local draft export and reset',viewport});
       results.push({ trust: 'draft status, timeline, structure, distributions, four accordions, legal references, no clipping and navigation', viewport, alignedRows });
       iframe.remove();
     }
