@@ -296,7 +296,7 @@ try {
         }
         assert.ok(await evaluate("Array.from(document.querySelectorAll('#root nav a')).every(a=>!a.href.includes('/scholarship/')&&a.textContent.trim()!=='Scholarship')"),name+' '+width+' '+entry+' Scholarship must not appear in main nav');
         if(['trust/','projects/','subsidiaries/'].includes(entry)){
-          await evaluate("window.__sameNav=document.querySelector('#root nav')");
+          await evaluate("window.__sameNav=document.querySelector('#root nav');true");
           if(entry==='projects/'){
             await until("Array.from(document.querySelectorAll('#root a')).some(a=>a.href.endsWith('/scholarship/')&&a.textContent.includes('Scholarship'))",name+' '+width+' retained Projects entry');
             await evaluate("Array.from(document.querySelectorAll('#root a')).find(a=>a.href.endsWith('/scholarship/')&&a.textContent.includes('Scholarship')).click()");
