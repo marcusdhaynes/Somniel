@@ -28,10 +28,7 @@ export const Navbar: React.FC = () => {
         <div className="flex justify-between h-full items-center">
           <div className="flex items-center">
             <Link to="/" className="flex items-center space-x-1.5 lg:space-x-2.5 group">
-              <div className="w-4 h-4 lg:w-[1.6rem] lg:h-[1.6rem] bg-accent rounded-full flex items-center justify-center font-serif italic font-bold text-bg group-hover:scale-110 group-hover:rotate-90 transition-transform text-[8px] lg:text-[13px] shadow-lg shadow-accent/20"
-              >
-                S
-              </div>
+              <img data-testid="somniel-header-logo" src={import.meta.env.BASE_URL+'brand/somniel.svg'} alt="" width={512} height={512} className="w-4 h-4 lg:w-[1.6rem] lg:h-[1.6rem] object-contain flex-none group-hover:scale-105 transition-transform" />
               <span className="text-xs lg:text-[1rem] font-bold tracking-[-0.05em] text-fg uppercase">Somniel</span>
             </Link>
           </div>
