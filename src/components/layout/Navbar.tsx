@@ -28,7 +28,7 @@ export const Navbar: React.FC = () => {
         <div className="flex justify-between h-full items-center">
           <div className="flex items-center">
             <Link to="/" className="flex items-center space-x-1.5 lg:space-x-2.5 group">
-              <img data-testid="somniel-header-logo" src={import.meta.env.BASE_URL+'brand/somniel.svg'} alt="" width={512} height={512} className="w-4 h-4 lg:w-[1.6rem] lg:h-[1.6rem] object-contain flex-none group-hover:scale-105 transition-transform" />
+              <img data-testid="somniel-header-logo" src={import.meta.env.BASE_URL+'brand/somniel.png'} alt="" width={829} height={1201} className="somniel-header-logo object-contain flex-none group-hover:scale-105 transition-transform" />
               <span className="text-xs lg:text-[1rem] font-bold tracking-[-0.05em] text-fg uppercase">Somniel</span>
             </Link>
           </div>
