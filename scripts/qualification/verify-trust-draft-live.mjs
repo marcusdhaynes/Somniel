@@ -108,6 +108,7 @@ try {
   await mkdir('trust-live-evidence',{recursive:true});
   await send('Network.enable');await send('Network.setCacheDisabled',{cacheDisabled:true});
   for(const {name,base} of hosts) {
+    const officialBrand=await fetch(new URL('brand/somniel.svg',base));assert.ok(officialBrand.ok,name+' logo HTTP');assert.equal(await officialBrand.text(),"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"96\" fill=\"#17141e\"/><path d=\"m256 65 48 143 151 48-151 48-48 143-48-143-151-48 151-48z\" fill=\"#d8c6a3\"/></svg>\n",name+' byte-identical original logo');
     for(const width of [1920,1200,1024,900,871,820,390,320]) {
       await send('Emulation.setDeviceMetricsOverride',{width,height:900,screenWidth:width,screenHeight:900,deviceScaleFactor:1,mobile:false});
       const direct=new URL('trust/',base);
@@ -279,9 +280,23 @@ try {
       await enter();
       await until(`location.pathname===${JSON.stringify(selectedPath)}&&document.querySelector('h1')?.textContent==='Somniel Login'`,name+' '+width+' second keyboard activation');
       await send('Page.navigate',{url:new URL('scholarship/',base).href});await until("document.querySelector('[data-testid=scholarship-document]')?.contentDocument?.querySelector('#worksheet')!==null&&!!document.querySelector('[data-testid=scholarship-document]')?.contentDocument?.querySelector('#worksheet')",name+' '+width+' direct scholarship page');
-      const widthProof=async()=>{const g=await evaluate("(()=>{const e=document.querySelector('[data-site-content]'),r=e?.getBoundingClientRect(),w=document.documentElement.clientWidth;return r?{width:r.width,left:r.left,right:r.right,w,scroll:document.documentElement.scrollWidth}:null})()");assert.ok(g&&Math.abs(g.width-g.w*.8)<=1.1&&Math.abs(g.left-g.w*.1)<=1.1&&Math.abs(g.w-g.right-g.w*.1)<=1.1&&g.scroll<=g.w+2,name+' '+width+' 80-percent width '+JSON.stringify(g));return g;};
+      const widthProof=async()=>{const g=await evaluate("(()=>{const e=document.querySelector('[data-site-content]'),r=e?.getBoundingClientRect(),w=document.body.clientWidth,v=document.documentElement.clientWidth;return r?{width:r.width,left:r.left,right:r.right,w,v,scroll:document.documentElement.scrollWidth}:null})()");assert.ok(g&&g.v-g.w<=4.1&&g.w<=g.v+1&&Math.abs(g.width-g.w*.8)<=1.1&&Math.abs(g.left-g.w*.1)<=1.1&&Math.abs(g.w-g.right-g.w*.1)<=1.1&&g.scroll<=g.v+2,name+' '+width+' 80-percent width '+JSON.stringify(g));return g;};
       const scholarshipGeometry=await widthProof();
-      console.log('FOOTER BASELINE',name,width,await evaluate("(()=>{const f=document.querySelector('#root footer');return {height:f?.getBoundingClientRect().height,padding:getComputedStyle(f).padding,links:[...f.querySelectorAll('a')].length}})()"));
+
+      const brandProof=async()=>{
+        await until("(()=>{const imgs=[document.querySelector('[data-testid=somniel-header-logo]'),document.querySelector('[data-testid=somniel-footer-logo]')];return imgs.every(i=>i?.complete&&i.naturalWidth>0)})()",name+' '+width+' exact logo visible');
+        const proof=await evaluate("(()=>{const f=document.querySelector('[data-testid=somniel-footer]'),r=f.getBoundingClientRect(),c=f.querySelector('.somniel-footer-inner'),imgs=[document.querySelector('[data-testid=somniel-header-logo]'),document.querySelector('[data-testid=somniel-footer-logo]')],links=[...f.querySelectorAll('a')];return {height:r.height,padding:getComputedStyle(c).padding,links:links.map(a=>a.textContent),clip:links.some(a=>{const b=a.getBoundingClientRect();return b.left<r.left-1||b.right>r.right+1||b.top<r.top-1||b.bottom>r.bottom+1||b.height<24}),overflow:f.scrollWidth>f.clientWidth+1,logos:imgs.map(i=>{const b=i.getBoundingClientRect();return {url:i.src,ratio:i.naturalWidth/i.naturalHeight,w:b.width,h:b.height}}),copyright:f.textContent.includes('All rights reserved.')}})()");
+        assert.ok(proof.height<=(width>760?46:82)&&proof.padding==='6px'&&!proof.clip&&!proof.overflow&&proof.copyright&&['Somniel','Subsidiaries','Trust','Projects','Privacy','Terms','Cookies'].every(l=>proof.links.includes(l))&&!proof.links.includes('Scholarship')&&!proof.links.includes('Founders')&&proof.logos.every(i=>i.url===new URL('brand/somniel.svg',base).href&&i.ratio===1&&Math.abs(i.w-i.h)<=1),name+' '+width+' branded compact footer '+JSON.stringify(proof));
+        return proof;
+      };
+      const footerProof=await brandProof();
+      console.log('FOOTER LIVE',name,width,JSON.stringify(footerProof));
+      if(name==='canonical'&&[1920,390,320].includes(width)){
+        await evaluate("document.querySelector('[data-testid=somniel-footer]').scrollIntoView({block:'end',behavior:'instant'});true");
+        const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});await writeFile(join('trust-live-evidence','brand-footer-'+width+'.png'),Buffer.from(shot.data,'base64'));
+        await evaluate("window.scrollTo({top:0,behavior:'instant'});true");
+      }
+
       assert.ok(await evaluate("(()=>{const d=document.querySelector('[data-testid=scholarship-document]').contentDocument;return d.querySelector('h1').textContent==='Scholarship'&&d.body.textContent.includes('Applications Not Yet Open')&&d.body.textContent.includes('Scholarship Application')&&!d.body.textContent.includes('Fictional Details')&&d.documentElement.scrollWidth<=d.documentElement.clientWidth+2&&!!document.querySelector('#root nav')})()"));
       assert.ok(await evaluate("(()=>{const d=document.querySelector('[data-testid=scholarship-document]').contentDocument;return d.querySelector('meta[http-equiv=Content-Security-Policy]').content.includes(\"form-action 'none'\")&&d.querySelectorAll('input[type=file]').length===0})()"));
       await send('Page.bringToFront');await send('Emulation.setFocusEmulationEnabled',{enabled:true});
@@ -312,6 +327,7 @@ try {
       for(const entry of ['','trust/','projects/','subsidiaries/','crypto/','games/']){
         await send('Page.navigate',{url:new URL(entry,base).href});await until("location.pathname==="+JSON.stringify(new URL(entry,base).pathname)+"&&document.querySelector('#root nav')!==null",name+' '+width+' primary header '+entry);
         if(entry){await until("document.querySelector('[data-site-content]')!==null",name+' '+width+' shared page width');await widthProof();}
+        await brandProof();
         if(width<768){
           await until("Array.from(document.querySelectorAll('#root nav button')).some(b=>b.getAttribute('aria-label')==='Open navigation menu')",name+' '+width+' mobile toggle');
           await evaluate("Array.from(document.querySelectorAll('#root nav button')).find(b=>b.getAttribute('aria-label')==='Open navigation menu').click()");
