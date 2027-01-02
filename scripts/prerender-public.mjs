@@ -33,7 +33,7 @@ const style = '<style id="somniel-first-paint">' +
   '#somniel-static-shell nav{min-height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 3%;border-bottom:1px solid rgba(120,120,120,.16)}' +
   '#somniel-static-shell nav a{color:inherit;text-decoration:none;font-weight:650;font-size:12px}' +
   '#somniel-static-shell nav span{display:flex;gap:18px;flex-wrap:wrap}' +
-  '#somniel-static-shell nav span a{font-size:11px;opacity:.78}' +
+  '#somniel-static-shell nav span a{font-size:11px;opacity:.78}#somniel-static-shell nav .static-account{color:var(--accent,#b49343);font-weight:700}' +
   '#somniel-static-shell .static-brand{display:inline-flex;align-items:center;gap:5px;min-height:24px;color:inherit;font-weight:700;text-decoration:none;white-space:nowrap}#somniel-static-shell .static-brand img{display:block;width:auto;height:22px;aspect-ratio:829/1201;object-fit:contain;flex:none}#somniel-static-shell .static-footer{border-top:1px solid rgba(120,120,120,.16);font-size:11px;color:var(--muted,#777)}#somniel-static-shell .static-footer>div{box-sizing:border-box;max-width:1280px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:auto;padding:6px}#somniel-static-shell .static-footer-links{display:flex;min-width:0;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 8px}#somniel-static-shell .static-footer-links a{display:inline-flex;align-items:center;padding:2px;min-height:24px;color:inherit;text-decoration:none;white-space:nowrap}#somniel-static-shell .static-footer-links span{height:12px;width:1px;background:rgba(120,120,120,.16)}#somniel-static-shell .static-footer small{font-size:10px;text-align:right}@media(max-width:760px){#somniel-static-shell .static-footer>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 6px}#somniel-static-shell .static-footer-links{grid-column:1/-1;grid-row:2;gap:2px 4px;font-size:10px}#somniel-static-shell .static-footer small{grid-column:2;grid-row:1}}' +
 
   '#somniel-static-shell.site-static-subpage main{width:80%;max-width:none!important;padding-inline:0!important}#somniel-static-shell main{max-width:1250px;margin:0 auto;padding:40px 20px 70px;text-align:center}' +
@@ -59,7 +59,7 @@ const style = '<style id="somniel-first-paint">' +
 const brand = '<img src="'+base+'brand/somniel.png" alt="" width="829" height="1201">';
 const navigation = '<nav><a class="static-brand" href="' + base + '">'+brand+'SOMNIEL</a><span>' +
   [['Subsidiaries', 'subsidiaries/'], ['Trust', 'trust/'], ['Projects', 'projects/']]
-  .map(([title, url]) => '<a href="' + base + url + '">' + title + '</a>').join('') + '</span></nav>';
+  .map(([title, url]) => '<a href="' + base + url + '">' + title + '</a>').join('') + '<a class="static-account" href="'+base+'login/" aria-label="Account Login">Account</a></span></nav>';
 const staticFooter = '<footer class="static-footer"><div><a class="static-brand" href="'+base+'">'+brand+'Somniel</a><div class="static-footer-links">'+[['Subsidiaries','subsidiaries/'],['Trust','trust/'],['Projects','projects/']].map(([title,url])=>'<a href="'+base+url+'">'+title+'</a>').join('')+'<span aria-hidden="true"></span><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Cookies</a></div><small>© 2026 Somniel Holdings LLC. All rights reserved.</small></div></footer>';
 
 const card = (title, description, img, url, downloads = '') => '<article class="tile' + (title.toLowerCase() === 'wishless' ? ' wishless-art' : '') + '">' +
@@ -230,20 +230,20 @@ await renderProjectRoutes({base,source});
 // Verified frozen public institutional data; no network-dependent rebuild or applicant query.
 execFileSync(process.env.PYTHON || 'python3',['scripts/generate-scholarship-data.py','--from-snapshot'],{stdio:'inherit'});
 
-// The non-public routes remain client-rendered and do not expose sensitive
-// content in the build. On DreamHost, provide actual entry files for every
-// deep URL so the server can return HTTP 200 without a redirect or 404.
-if (mode === 'dreamhost') {
-  const privateRoutes = [
-    'login', 'auth-bridge', 'dashboard', 'dashboard/files', 'dashboard/settings',
-    'admin', 'admin/employees', 'admin/payroll', 'admin/payscale',
-    'admin/cms', 'admin/roadmap', 'admin/settings'
-  ];
-  for (const route of privateRoutes) {
-    const dir = join('dist', route);
-    await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, 'index.html'), source);
-  }
+// Private workspace deep-links remain empty client-rendered shells on
+// both hosts. No account or management data is serialized; both old
+// bookmarks and the unified routes enter the same authorization gate.
+const privateRoutes = [
+  'login', 'auth-bridge', 'dashboard', 'dashboard/files', 'dashboard/settings',
+  'dashboard/administration', 'dashboard/employees', 'dashboard/contractor-projects',
+  'dashboard/payroll', 'dashboard/payscale', 'dashboard/cms', 'dashboard/roadmap',
+  'admin', 'admin/employees', 'admin/contractor-projects', 'admin/payroll',
+  'admin/payscale', 'admin/cms', 'admin/roadmap', 'admin/settings'
+];
+for (const route of privateRoutes) {
+  const dir = join('dist', route);
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, 'index.html'), source);
 }
 console.log('Pre-rendered seven public HTML pages and kept private routes client-only for ' + mode + '.');
 

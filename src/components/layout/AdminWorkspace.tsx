@@ -1,12 +1,10 @@
 import React from 'react';
+import { Outlet } from 'react-router-dom';
 import { PayscaleProvider } from '../../context/PayscaleContext';
-import AdminLayout from './AdminLayout';
 
-// Defer admin-only listeners and payroll code until an admin route is accessed.
+// Admin child routes are authorized before this provider mounts. The
+// same outer DashboardLayout remains mounted for both workspace modes.
 const AdminWorkspace: React.FC = () => (
-  <PayscaleProvider>
-    <AdminLayout />
-  </PayscaleProvider>
+  <PayscaleProvider><Outlet /></PayscaleProvider>
 );
-
 export default AdminWorkspace;

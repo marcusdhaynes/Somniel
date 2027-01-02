@@ -59,7 +59,7 @@ const AuthBridge: React.FC = () => {
   return (
     <main className="flex min-h-screen items-center justify-center bg-bg px-6 text-fg">
       <div className="w-full max-w-md rounded-3xl border border-border bg-surface p-8 text-center shadow-xl">
-        <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-accent/15 font-serif text-xl font-bold text-accent">S</div>
+        <img src={import.meta.env.BASE_URL+'brand/somniel.png'} alt="" width={829} height={1201} className="mx-auto mb-5 h-12 w-auto object-contain" />
         <h1 className="font-serif text-2xl font-bold">Somniel Google Sign-In</h1>
         {!trustedCaller ? (
           <p role="alert" className="mt-4 text-sm text-muted">

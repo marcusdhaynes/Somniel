@@ -1,10 +1,11 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CMSProvider } from './context/CMSContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { UpdateBanner } from './updates';
 import { prefetchOnIdle } from './lib/routePrefetch';
+import { canonicalWorkspacePath, WORKSPACE_ADMIN_PATHS } from './lib/workspaceRoutes';
 
 // Public websites use readable history URLs; Tauri desktop/mobile builds
 // use hash routing so their internal WebView never requests missing deep files.
@@ -57,8 +58,7 @@ const RouteWarmup: React.FC = () => {
     // Slow-data users are automatically excluded from speculative work.
     const destinations = user
       ? (isAdmin
-        ? ['/admin', '/admin/employees', '/admin/contractor-projects', '/admin/cms', '/admin/payroll',
-           '/admin/payscale', '/admin/roadmap', '/admin/settings']
+        ? ['/dashboard', '/dashboard/files', '/dashboard/settings', ...WORKSPACE_ADMIN_PATHS]
         : ['/dashboard', '/dashboard/files', '/dashboard/settings'])
       : ['/projects', '/subsidiaries'];
     return prefetchOnIdle(destinations);
@@ -66,25 +66,26 @@ const RouteWarmup: React.FC = () => {
   return null;
 };
 
-const ProtectedRoute: React.FC<{ children: React.ReactNode; adminOnly?: boolean }> = ({ children, adminOnly }) => {
-  const { user, loading, isAdmin } = useAuth();
+export const ProtectedRoute: React.FC<{ children: React.ReactNode; adminOnly?: boolean }> = ({ children, adminOnly }) => {
+  const { user, loading, roleLoading, isAdmin } = useAuth();
+  const location = useLocation();
 
   if (loading) return null;
-  if (!user) return <Navigate to="/login" />;
-  if (adminOnly && !isAdmin) return <Navigate to="/dashboard" />;
+  if (!user) return <Navigate to="/login" replace state={{returnTo:canonicalWorkspacePath(location.pathname)}} />;
+  if (adminOnly && roleLoading && !isAdmin) return <p role="status" className="p-4 text-xs text-muted">Verifying administrator access…</p>;
+  if (adminOnly && !isAdmin) return <Navigate to="/dashboard" replace />;
 
   return <>{children}</>;
 };
 
-const App: React.FC = () => {
-  return (
-    <ThemeProvider>
-      <AuthProvider>
-        <CMSProvider>
-            <UpdateBanner />
-            <RouteWarmup />
-            <Router basename={import.meta.env.BASE_URL === './' ? '/' : import.meta.env.BASE_URL}>
-              <Suspense fallback={null}>
+const LegacyAdminRedirect: React.FC = () => {
+  const location=useLocation();
+  return <Navigate to={canonicalWorkspacePath(location.pathname)} replace />;
+};
+
+// Export the real route tree so isolated qualification can mount it with
+// synthetic auth and inert page data, never production credentials.
+export const AppRoutes: React.FC = () => (
                 <Routes>
                   {/* OAuth relay must not render the standard site navigation. */}
                   <Route path="/auth-bridge" element={page(<AuthBridge />)} />
@@ -103,28 +104,39 @@ const App: React.FC = () => {
                     <Route path="/login" element={page(<Login />)} />
                   </Route>
 
-                  {/* Dashboard Routes */}
+                  {/* Single workspace; the administrator provider and pages mount only after authorization. */}
                   <Route path="/dashboard" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
                     <Route index element={page(<UserDashboard />)} />
                     <Route path="files" element={page(<FileExplorer />)} />
                     <Route path="settings" element={page(<AdminSettings />)} />
+                    <Route element={<ProtectedRoute adminOnly><AdminWorkspace /></ProtectedRoute>}>
+                      <Route path="administration" element={page(<AdminOverview />)} />
+                      <Route path="employees" element={page(<EmployeeManagement />)} />
+                      <Route path="contractor-projects" element={page(<ContractorProjects />)} />
+                      <Route path="payroll" element={page(<PayrollManagement />)} />
+                      <Route path="payscale" element={page(<PayScale />)} />
+                      <Route path="cms" element={page(<CMSManagement />)} />
+                      <Route path="roadmap" element={page(<Roadmap />)} />
+                    </Route>
                   </Route>
-
-                  {/* Admin Routes */}
-                  <Route path="/admin" element={<ProtectedRoute adminOnly><AdminWorkspace /></ProtectedRoute>}>
-                    <Route index element={page(<AdminOverview />)} />
-                    <Route path="employees" element={page(<EmployeeManagement />)} />
-                    <Route path="contractor-projects" element={page(<ContractorProjects />)} />
-                    <Route path="payroll" element={page(<PayrollManagement />)} />
-                    <Route path="payscale" element={page(<PayScale />)} />
-                    <Route path="cms" element={page(<CMSManagement />)} />
-                    <Route path="roadmap" element={page(<Roadmap />)} />
-                    <Route path="settings" element={page(<AdminSettings />)} />
-                  </Route>
+                  {/* Old bookmarks remain role-gated, then redirect to their unified equivalents. */}
+                  <Route path="/admin/*" element={<ProtectedRoute adminOnly><LegacyAdminRedirect /></ProtectedRoute>} />
 
                   {/* Fallback */}
                   <Route path="*" element={<Navigate to="/" />} />
                 </Routes>
+);
+
+const App: React.FC = () => {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <CMSProvider>
+            <UpdateBanner />
+            <RouteWarmup />
+            <Router basename={import.meta.env.BASE_URL === './' ? '/' : import.meta.env.BASE_URL}>
+              <Suspense fallback={null}>
+                <AppRoutes />
               </Suspense>
             </Router>
         </CMSProvider>

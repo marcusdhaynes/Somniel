@@ -14,13 +14,13 @@ const loaders: Record<string, () => Promise<unknown>> = {
   '/dashboard': () => import('../pages/dashboard/UserDashboard'),
   '/dashboard/files': () => import('../pages/dashboard/FileExplorer'),
   '/dashboard/settings': () => import('../pages/admin/AdminSettings'),
-  '/admin': () => import('../pages/admin/AdminOverview'),
-  '/admin/employees': () => import('../pages/admin/EmployeeManagement'),
-  '/admin/payroll': () => import('../pages/admin/PayrollManagement'),
-  '/admin/payscale': () => import('../pages/admin/PayScale'),
-  '/admin/cms': () => import('../pages/admin/CMSManagement'),
-  '/admin/roadmap': () => import('../pages/admin/Roadmap'),
-  '/admin/settings': () => import('../pages/admin/AdminSettings'),
+  '/dashboard/administration': () => import('../pages/admin/AdminOverview'),
+  '/dashboard/contractor-projects': () => import('../pages/admin/ContractorProjects'),
+  '/dashboard/employees': () => import('../pages/admin/EmployeeManagement'),
+  '/dashboard/payroll': () => import('../pages/admin/PayrollManagement'),
+  '/dashboard/payscale': () => import('../pages/admin/PayScale'),
+  '/dashboard/cms': () => import('../pages/admin/CMSManagement'),
+  '/dashboard/roadmap': () => import('../pages/admin/Roadmap'),
 };
 const pending = new Map<string, Promise<unknown>>();
 export function isDataConstrained(): boolean {

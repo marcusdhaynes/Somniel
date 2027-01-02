@@ -1,114 +1,73 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { Sun, Moon, LayoutDashboard, ShieldCheck, LogOut, LogIn, Menu, X } from 'lucide-react';
+import { Sun, Moon, LayoutDashboard, CircleUserRound, LogOut, Settings2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export const HeaderActions: React.FC = () => {
-  const { user, isAdmin, signOut } = useAuth();
+  const { user, profile, isAdmin, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [error, setError] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
+  const accountRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
 
+  useEffect(() => { setMenuOpen(false); setError(''); }, [location.pathname, user?.uid]);
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsMenuOpen(false);
-      }
+    const outside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuOpen(false);
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && menuOpen) { setMenuOpen(false); accountRef.current?.focus(); }
+    };
+    document.addEventListener('mousedown', outside);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', escape); };
+  }, [menuOpen]);
 
   const handleLogout = async () => {
-    await signOut();
-    setIsMenuOpen(false);
-    navigate('/');
+    setSigningOut(true); setError('');
+    try { await signOut(); setMenuOpen(false); navigate('/', { replace: true }); }
+    catch { setError('Could not sign out. Please try again.'); }
+    finally { setSigningOut(false); }
   };
-
-  const buttonClass = "p-1 lg:p-1.5 text-muted/90 hover:text-accent transition-colors rounded-full hover:bg-fg/10 border border-border shadow-sm flex items-center justify-center";
-  const iconSize = "w-2.5 h-2.5 lg:w-4 lg:h-4";
-
+  const buttonClass = "h-5 w-5 lg:h-8 lg:w-8 text-muted/90 hover:text-accent transition-colors rounded-full hover:bg-fg/10 border border-border shadow-sm flex items-center justify-center shrink-0";
+  const iconClass = "w-3 h-3 lg:w-4 lg:h-4";
+  const menuItem = "flex items-center gap-2 w-full rounded-lg px-3 py-2 text-xs font-semibold text-fg hover:bg-accent/10 hover:text-accent transition-colors";
   return (
-    <div className="flex items-center space-x-1.5 lg:space-x-2.5 relative" ref={menuRef}>
-      {/* 1. Theme Toggle */}
-      <button
-        onClick={toggleTheme}
-        className={buttonClass}
-        title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-      >
-        {theme === 'dark' ? <Sun className={iconSize} /> : <Moon className={iconSize} />}
+    <div data-testid="header-actions" className="flex items-center gap-1 lg:gap-2.5 relative" ref={menuRef}>
+      <button type="button" onClick={toggleTheme} className={buttonClass} title={theme==='dark'?'Switch to light mode':'Switch to dark mode'} aria-label={theme==='dark'?'Switch to light mode':'Switch to dark mode'}>
+        {theme === 'dark' ? <Sun className={iconClass} /> : <Moon className={iconClass} />}
       </button>
-
-      {/* 2. Dashboard Link */}
-      <Link 
-        to={user ? "/dashboard" : "/login"} 
-        className={buttonClass} 
-        title="Dashboard"
-      >
-        <LayoutDashboard className={iconSize} />
+      <Link to={user ? '/dashboard' : '/login'} className={buttonClass} title="Dashboard" aria-label="Dashboard" data-testid="workspace-header-link">
+        <LayoutDashboard className={iconClass} />
       </Link>
-
-      {/* 3. Admin Link */}
-      <Link 
-        to={user && isAdmin ? "/admin" : "/login"} 
-        className={cn(buttonClass, (!user || !isAdmin) && "opacity-50")} 
-        title="Admin Panel"
-        onClick={(e) => {
-          if (!user || !isAdmin) {
-            if (user && !isAdmin) {
-              e.preventDefault();
-              // Maybe show a toast or just do nothing if they are logged in but not admin
-            }
-          }
-        }}
-      >
-        <ShieldCheck className={iconSize} />
-      </Link>
-
-      {/* 4. Menu Button */}
-      <button
-        onClick={() => setIsMenuOpen(!isMenuOpen)}
-        className={cn(buttonClass, isMenuOpen && "bg-fg/10 text-accent")}
-        title="Account Menu"
-      >
-        {isMenuOpen ? <X className={iconSize} /> : <Menu className={iconSize} />}
-      </button>
-
-      {/* Dropdown Menu */}
-      {isMenuOpen && (
-          <div className="absolute top-full right-0 mt-2 lg:mt-3 w-32 lg:w-52 bg-surface/80 backdrop-blur-xl border border-border rounded-xl shadow-2xl z-50 overflow-hidden"
-          >
-            <div className="p-1.5 lg:p-2 flex flex-col gap-1 lg:gap-1.5">
-              {user ? (
-                <>
-                  <div className="px-2 py-1 lg:px-3 lg:py-1.5 border-b border-border mb-1 lg:mb-1.5">
-                    <p className="text-[6px] lg:text-[10px] font-bold text-muted uppercase tracking-widest">User</p>
-                    <p className="text-[8px] lg:text-[13px] font-medium text-fg truncate">{user.email}</p>
-                  </div>
-                  <button
-                    onClick={handleLogout}
-                    className="flex items-center space-x-2 w-full px-2 py-1.5 lg:px-3 lg:py-2 rounded-lg text-muted hover:text-red-500 hover:bg-red-500/10 transition-colors text-[8px] lg:text-[13px] font-bold uppercase tracking-wider"
-                  >
-                    <LogOut className="w-2.5 h-2.5 lg:w-4 lg:h-4" />
-                    <span>Logout</span>
-                  </button>
-                </>
-              ) : (
-                <Link
-                  to="/login"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="flex items-center space-x-2 w-full px-2 py-1.5 lg:px-3 lg:py-2 rounded-lg text-muted hover:text-accent hover:bg-accent/10 transition-colors text-[8px] lg:text-[13px] font-bold uppercase tracking-wider"
-                >
-                  <LogIn className="w-2.5 h-2.5 lg:w-4 lg:h-4" />
-                  <span>Login</span>
-                </Link>
-              )}
-            </div>
+      {!user ? (
+        <Link to="/login" className={cn(buttonClass,'border-accent/50 text-accent')} title="Somniel Login" aria-label="Account Login" data-testid="account-login-button">
+          <CircleUserRound className={iconClass} />
+        </Link>
+      ) : (
+        <button ref={accountRef} type="button" onClick={()=>setMenuOpen(v=>!v)} className={cn(buttonClass,'border-accent/50',menuOpen&&'text-accent bg-accent/10')} title="Account" aria-label="Account" aria-expanded={menuOpen} data-testid="account-menu-button">
+          <CircleUserRound className={iconClass} />
+        </button>
+      )}
+      {user && menuOpen && (
+        <div className="absolute top-full right-0 mt-2 w-48 sm:w-56 rounded-xl border border-border bg-surface shadow-2xl z-50 p-1.5" data-testid="account-menu">
+          <div className="px-3 py-2 border-b border-border mb-1">
+            <p className="truncate text-xs font-bold text-fg">{profile?.displayName || user.displayName || 'Somniel Account'}</p>
+            <p className="truncate text-[10px] text-muted">{user.email || 'Signed-in account'}</p>
+            <p className="mt-1 text-[10px] font-semibold text-accent">{isAdmin ? 'Administrator' : 'Member'}</p>
           </div>
-        )}
+          <Link to="/dashboard" onClick={()=>setMenuOpen(false)} className={menuItem}><LayoutDashboard className="w-4 h-4"/> Dashboard</Link>
+          <Link to="/dashboard/settings" onClick={()=>setMenuOpen(false)} className={menuItem}><Settings2 className="w-4 h-4"/> Account & Settings</Link>
+          <button type="button" onClick={handleLogout} disabled={signingOut} className={cn(menuItem,'hover:text-red-500 hover:bg-red-500/10 disabled:opacity-50')}><LogOut className="w-4 h-4"/> {signingOut?'Signing out…':'Sign Out'}</button>
+          {error&&<p role="alert" className="px-3 py-1 text-[10px] text-red-400">{error}</p>}
+        </div>
+      )}
     </div>
   );
 };

@@ -18,7 +18,7 @@ import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 
 const UserDashboard: React.FC = () => {
-  const { profile } = useAuth();
+  const { profile, isAdmin } = useAuth();
   const { content } = useCMS();
 
   if (!profile || !content) return null;
@@ -62,6 +62,14 @@ const UserDashboard: React.FC = () => {
         </div>
       </header>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <Link to="/dashboard/files" className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-fg hover:border-accent"><Files className="h-4 w-4 text-accent" /> My Files</Link>
+        <Link to="/dashboard/settings" className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-fg hover:border-accent">Settings</Link>
+      </div>
+      {isAdmin && <section data-testid="workspace-admin-overview-link" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/25 bg-accent/5 p-3">
+        <div className="flex items-center gap-3"><ShieldCheck className="h-5 w-5 text-accent" /><div><h2 className="font-serif text-sm font-semibold text-fg">Administration</h2><p className="mt-1 text-xs text-muted">Manage employees, projects, content, payroll and operations from this workspace.</p></div></div>
+        <Link to="/dashboard/administration" className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs font-bold text-bg">Open Administration <ArrowRight className="h-3 w-3" /></Link>
+      </section>}
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {[

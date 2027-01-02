@@ -12,6 +12,7 @@ interface AuthContextType {
   user: FirebaseUser | null;
   profile: UserProfile | null;
   loading: boolean;
+  roleLoading: boolean;
   isAdmin: boolean;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -31,6 +32,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [roleLoading, setRoleLoading] = useState(true);
   const sdkRef = useRef<typeof import('../firebase') | null>(null);
 
   useEffect(() => {
@@ -54,9 +56,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!firebaseUser) {
           setProfile(null);
           setLoading(false);
+          setRoleLoading(false);
           return;
         }
 
+        setRoleLoading(true);
         const fallback = initialProfile(firebaseUser);
         setProfile(fallback);
         setLoading(false); // Never gate navigation on a separate Firestore read.
@@ -64,7 +68,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         void (async () => {
           try {
             const userRef = store.doc(sdk.db, 'users', firebaseUser.uid);
-            const existing = await store.getDoc(userRef);
+            // Never grant management UI from an offline/cached role. Firestore
+            // rules remain authoritative for every protected read/write.
+            const existing = await store.getDocFromServer(userRef);
+            if (!active || current !== generation) return;
             if (!existing.exists()) await store.setDoc(userRef, fallback);
             if (!active || current !== generation) return;
             if (existing.exists()) {
@@ -80,11 +87,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
           } catch (error) {
             console.error('Unable to synchronize Google user profile:', error);
+          } finally {
+            if (active && current === generation) setRoleLoading(false);
           }
         })();
       }, error => {
         console.error('Firebase authentication initialization failed:', error);
-        if (active) setLoading(false);
+        if (active) { setLoading(false); setRoleLoading(false); }
       });
     }).catch(error => {
       console.error('Could not initialize Google sign-in:', error);
@@ -112,12 +121,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await sdk.logout();
   }, []);
 
-  const isAdmin = profile?.role === 'admin' ||
-    (user?.email?.toLowerCase() === OWNER_EMAIL && user.emailVerified);
+  const isAdmin = !!user && ((profile?.uid === user.uid && profile.role === 'admin' && !roleLoading) ||
+    (user.email === OWNER_EMAIL && user.emailVerified));
 
   const value = useMemo(() => ({
-    user, profile, loading, isAdmin: Boolean(isAdmin), signIn, signOut,
-  }), [user, profile, loading, isAdmin, signIn, signOut]);
+    user, profile, loading, roleLoading, isAdmin: Boolean(isAdmin), signIn, signOut,
+  }), [user, profile, loading, roleLoading, isAdmin, signIn, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

@@ -1,16 +1,12 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeContext';
-import { LogIn, LogOut, LayoutDashboard, ShieldCheck, Menu, X, Sun, Moon } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { prefetchRoute } from '../../lib/routePrefetch';
 
 import { HeaderActions } from './HeaderActions';
 
 export const Navbar: React.FC = () => {
-  const { user, isAdmin, signOut } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);
   const activePath = location.pathname.replace(/\/+$/, '');
@@ -60,37 +56,17 @@ export const Navbar: React.FC = () => {
             <HeaderActions />
           </div>
 
-          {/* Mobile Menu Button & Actions */}
-          <div className="md:hidden flex items-center space-x-1">
-            <button
-              onClick={toggleTheme}
-              className="p-1 text-muted/90 hover:text-accent transition-colors rounded-full hover:bg-white/10 border border-white/5 shadow-sm"
-              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-            >
-              {theme === 'dark' ? <Sun className="w-2.5 h-2.5" /> : <Moon className="w-2.5 h-2.5" />}
-            </button>
-
-            {user && (
-              <>
-                <Link to="/dashboard" className="p-1 text-muted/90 hover:text-accent transition-colors rounded-full hover:bg-white/10 border border-white/5 shadow-sm" title="Dashboard">
-                  <LayoutDashboard className="w-2.5 h-2.5" />
-                </Link>
-                {isAdmin && (
-                  <Link to="/admin" className="p-1 text-muted/90 hover:text-accent transition-colors rounded-full hover:bg-white/10 border border-white/5 shadow-sm" title="Admin Panel">
-                    <ShieldCheck className="w-2.5 h-2.5" />
-                  </Link>
-                )}
-              </>
-            )}
-
+          {/* Public navigation toggle, then the same rightmost account control as desktop. */}
+          <div className="md:hidden flex items-center gap-1">
             <button
               onClick={() => setIsOpen(!isOpen)}
               aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={isOpen}
               className="text-muted hover:text-accent p-0.75 transition-colors"
             >
-              {isOpen ? <X className="w-2.5 h-2.5" /> : <Menu className="w-2.5 h-2.5" />}
+              {isOpen ? <X className="w-3 h-3" /> : <Menu className="w-3 h-3" />}
             </button>
+            <HeaderActions />
           </div>
         </div>
       </div>
@@ -118,27 +94,6 @@ export const Navbar: React.FC = () => {
                   {item.name}
                 </Link>
               ))}
-              <div className="pt-3 border-t border-white/5">
-                {!user ? (
-                  <Link
-                    to="/login"
-                    onClick={() => setIsOpen(false)}
-                    className="block w-full text-center bg-accent text-bg px-3 py-2 rounded-xl font-bold text-[6px] uppercase tracking-[0.3em] shadow-xl shadow-accent/20"
-                  >
-                    Login
-                  </Link>
-                ) : (
-                  <button
-                    onClick={() => {
-                      signOut();
-                      setIsOpen(false);
-                    }}
-                    className="block w-full text-center bg-white/5 text-fg px-3 py-2 rounded-xl font-bold text-[6px] uppercase tracking-[0.3em] border border-white/10"
-                  >
-                    Logout
-                  </button>
-                )}
-              </div>
             </div>
           </div>
         )}

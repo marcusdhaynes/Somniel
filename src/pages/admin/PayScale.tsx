@@ -452,7 +452,7 @@ const PayrollConfig: React.FC = () => {
                     <h3 className="text-xs font-serif font-bold tracking-tight text-fg">{section.title}</h3>
                     {section.category === 'position' && (
                       <Link 
-                        to="/admin/cms" 
+                        to="/dashboard/cms" 
                         className="text-[8px] font-bold uppercase tracking-widest text-accent hover:underline flex items-center gap-1 ml-2"
                       >
                         <ExternalLink className="w-2 h-2" />
