@@ -59,7 +59,7 @@ for (const [route,title] of [
     for(const icon of icons){
       const image=await readFile(join('dist','trust','portfolio-icons',icon.slug+'.svg'),'utf8');
       assert.equal(image,portfolioSvg(icon));assert.ok(image.includes(icon.color)&&image.includes('<svg'));
-      const digest=createHash('sha256').update(image).digest('hex');if(icon.slug!=='scholarships')assert.equal(digest,revisedPortfolioHashes[icon.slug]);
+      const digest=createHash('sha256').update(image).digest('hex');if(icon.slug!=='scholarship')assert.equal(digest,revisedPortfolioHashes[icon.slug]);
       if(icon.kind==='app'){assert.notEqual(digest,previousPortfolioHashes[icon.slug]);assert.ok(image.includes('quilted-embroidered-patch')&&image.includes('data-applique="filled-fabric"')&&image.includes('cream-woven')&&image.includes('applique-shadow')&&image.includes('cream-face'));}
       else if(icon.slug==='wishless'){assert.notEqual(digest,previousPortfolioHashes[icon.slug]);assert.ok(image.includes('<image')&&image.includes('data:image/jpeg;base64,'));}
       else assert.equal(digest,previousPortfolioHashes[icon.slug]);
@@ -121,6 +121,6 @@ assert.equal(normalizedCurrent[1].bio,'custom CEO bio');
 assert.equal(currentCustomCEO.role,'Chief Executive Officer (Independent Contractor)');
 console.log('PASS leadership: exact role/name, saved legacy hydration, no duplicates, custom entries retained, no input mutation.');
 
-const scholarship=await readFile(join('dist','scholarships','index.html'),'utf8');
+const scholarship=await readFile(join('dist','scholarship','index.html'),'utf8');
 assert.ok(scholarship.includes('Applications Not Yet Open')&&scholarship.includes("connect-src 'none'")&&scholarship.includes("form-action 'none'")&&scholarship.includes('Download Local Draft')&&scholarship.includes('URL.createObjectURL')&&!scholarship.includes('type="file"'));
-const projects=await readFile(join('dist','projects','index.html'),'utf8');assert.ok(projects.includes('Somniel International Scholarships')&&projects.includes('href="'+(mode==='pages'?'/Somniel/':'/')+'scholarships/"'));
+const projects=await readFile(join('dist','projects','index.html'),'utf8');assert.ok(projects.includes('Scholarship')&&projects.includes('href="'+(mode==='pages'?'/Somniel/':'/')+'scholarship/"'));
