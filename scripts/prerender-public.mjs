@@ -6,6 +6,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { canonicalAppName, canonicalAppRepo, canonicalAppUrl } from '../src/data/appOrigins.mjs';
 import { PUBLIC_DEFAULTS as data } from '../src/data/publicFallback.mjs';
+import { HOME_HERO, HOME_CHAPTERS } from '../src/data/homeOverview.mjs';
 import { TRUST_OVERVIEW as trust } from '../src/data/trustOverview.mjs';
 import { PORTFOLIO_ICONS, portfolioLink, portfolioImage, portfolioSvg, portfolioDesignSvg, portfolioDesignColor } from '../src/data/trustPortfolioIcons.mjs';
 import { DOCUMENT_CENTER as documentCenter, TRUST_DOCUMENTS as trustDocs } from '../src/data/trustDocuments.mjs';
@@ -108,19 +109,11 @@ try {
     }
   }
 } catch { /* Safe known-app fallback if a capture is unavailable. */ }
+const homeStyle = '<style id="somniel-home-first-paint">'+await readFile('src/pages/public/Home.css','utf8')+'</style>';
 const pages = {
   '': {
     title: 'Somniel Holdings LLC',
-    eyebrow: 'The Architecture of Tomorrow',
-    headline: data.hero.title,
-    text: data.hero.subtitle,
-    cards: [
-      card('Global Reach','Operating across multiple continents.'),
-      card('Enterprise Security','Robust governance and risk management.'),
-      card('Rapid Innovation','Accelerating growth through R&D.'),
-      card('Strategic Growth','Expanding through targeted acquisitions.')
-    ].join(''),
-    action: '<a class="cta" href="' + base + 'subsidiaries/">' + escape(data.hero.cta) + '</a>'
+    content: '<main class="somniel-home" data-testid="somniel-home"><section class="home-masthead" aria-labelledby="home-title"><div class="home-editorial"><p class="home-kicker">Somniel Holdings LLC</p><h1 id="home-title">'+escape(HOME_HERO.title)+'</h1><p class="home-lede">'+escape(HOME_HERO.subtitle)+'</p><a class="home-primary" href="'+base+'subsidiaries/">'+escape(HOME_HERO.cta)+'<span aria-hidden="true">↗</span></a></div><figure class="home-crest-plate" aria-label="Somniel crest"><span class="home-plate-label" aria-hidden="true">SOMNIEL</span><div class="home-crest-frame"><img class="home-crest" data-testid="somniel-home-logo" src="'+base+'brand/somniel.png" alt="Somniel crest" width="829" height="1201" fetchpriority="high" decoding="async"></div><figcaption>Technology · Creation · Stewardship</figcaption></figure></section><section class="home-chapters" aria-labelledby="home-chapters-title"><div class="home-chapters-heading"><h2 id="home-chapters-title">Explore Somniel</h2><span aria-hidden="true">I — III</span></div><div class="home-chapter-list">'+HOME_CHAPTERS.map(chapter=>'<a class="home-chapter" href="'+base+chapter.route+'/"><span class="home-chapter-number" aria-hidden="true">'+escape(chapter.number)+'</span><span class="home-chapter-copy"><strong>'+escape(chapter.title)+'</strong><span>'+escape(chapter.description)+'</span></span><span class="home-chapter-arrow" aria-hidden="true">↗</span></a>').join('')+'</div></section></main>'
   },
   subsidiaries: {
     title: 'Subsidiaries | Somniel',
@@ -195,7 +188,7 @@ for (const [route, page] of Object.entries(pages)) {
     (page.action || '') + '<section class="grid">' + page.cards + '</section></main>')) + staticFooter + '</div>';
   const output = source
     .replace(/<title>[\s\S]*?<\/title>/, '<title>' + escape(page.title) + '</title>')
-    .replace('</head>', style + '</head>')
+    .replace('</head>', style + (route === '' ? homeStyle : '') + '</head>')
     .replace('<div id="root"></div>', '<div id="root"></div>' + document);
   const dest = join('dist', route);
   await mkdir(dest, { recursive: true });
