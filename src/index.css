@@ -459,3 +459,15 @@ html[data-density="comfortable"] .condensed-card {
   border: 1px solid rgb(220 38 38 / .6);
   box-shadow: 0 0 0 2px rgb(220 38 38 / .08);
 }
+
+/* Public informational subpage width; header, footer, login, workspaces and
+   separately mounted apps retain their existing dimensions. */
+.site-subpage{width:80%;max-width:none;min-width:0;margin-inline:auto;box-sizing:border-box}
+.site-subpage>.trust-page,.site-subpage .subsidiaries-content{width:100%;max-width:none;padding-inline:0}
+.site-subpage .public-section-hero{width:100%;max-width:none}
+.site-subpage .public-section-grid,.site-subpage [aria-labelledby="github-apps-heading"],.site-subpage [aria-labelledby="crypto-heading"],.site-subpage [aria-label="Somniel Humanitarian"]{width:100%;max-width:none;padding-inline:0}
+.site-subpage>div>div[class*="max-w-"],.site-subpage>div>section[class*="max-w-"]{width:100%;max-width:none;padding-inline:0}
+.site-subpage .scholarship-route{width:100%;min-width:0;padding-block:18px 48px}
+.site-subpage .public-section-card>div{padding:8px}
+.site-subpage .division-card .trust-portfolio-icon-grid:has(.trust-portfolio-icon-cell:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:440px){.site-subpage .public-section-hero{padding:10px}.site-subpage .public-section-heading{font-size:clamp(1.25rem,6.4vw,2rem)}.site-subpage .public-section-intro{font-size:12px}.site-subpage .trust-portfolio-card .trust-portfolio-icon-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}}
