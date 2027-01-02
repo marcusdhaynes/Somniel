@@ -23,7 +23,7 @@ for (const [route,title] of [
   }
   const trustHref = (mode === 'pages' ? '/Somniel/' : '/') + 'trust/';
   assert.ok(html.includes('href="' + trustHref + '">Trust</a>'), 'Trust link missing in no-JS navigation');
-  assert.ok(html.includes('href="'+(mode==='pages'?'/Somniel/':'/')+'scholarship/">Scholarship</a>'),'Scholarship missing in no-JS header navigation');
+  assert.ok(!html.match(/<nav>[\s\S]*?<\/nav>/)?.[0].includes('scholarship/'),'Scholarship should remain absent from main navigation');
   if (route === 'trust') {
     const visibleCopy = [trust.headline, trust.introduction, trust.status, trust.draftDate, trust.statusDescription, trust.proposedInterest, trust.ownershipLabel, trust.ownershipNote, trust.conceptTitle, trust.concept, trust.valuesTitle, trust.timelineTitle, trust.structureTitle, trust.structureIntro, trust.transferLabel, trust.roleNote, trust.distributionTitle, trust.distributionIntro, trust.recipientTitle, trust.governanceTitle, trust.reviewTitle, trust.reviewIntro, trust.referencesTitle, trust.closing, trust.notice,
       ...[trust.values, trust.timeline, Object.values(trust.structure), trust.distribution, trust.recipients, trust.governance, trust.review].flat().flatMap(v => [v.title,v.description])];
@@ -125,5 +125,3 @@ console.log('PASS leadership: exact role/name, saved legacy hydration, no duplic
 const scholarship=await readFile(join('dist','scholarship','index.html'),'utf8');
 assert.ok(scholarship.includes('Applications Not Yet Open')&&scholarship.includes("connect-src 'none'")&&scholarship.includes("form-action 'none'")&&scholarship.includes('Download Local Draft')&&scholarship.includes('URL.createObjectURL')&&!scholarship.includes('type="file"'));
 const projects=await readFile(join('dist','projects','index.html'),'utf8');assert.ok(projects.includes('Scholarship')&&projects.includes('href="'+(mode==='pages'?'/Somniel/':'/')+'scholarship/"'));
-
-assert.ok(scholarship.includes('class="site-nav"')&&scholarship.includes('aria-current="page">Scholarship</a>')&&scholarship.includes('class="mobile-links"'));
