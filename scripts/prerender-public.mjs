@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { canonicalAppName, canonicalAppRepo, canonicalAppUrl } from '../src/data/appOrigins.mjs';
 import { PUBLIC_DEFAULTS as data } from '../src/data/publicFallback.mjs';
 import { TRUST_OVERVIEW as trust } from '../src/data/trustOverview.mjs';
-import { PORTFOLIO_ICONS, portfolioLink, portfolioImage, portfolioSvg } from '../src/data/trustPortfolioIcons.mjs';
+import { PORTFOLIO_ICONS, portfolioLink, portfolioImage, portfolioSvg, portfolioDesignSvg, portfolioDesignColor } from '../src/data/trustPortfolioIcons.mjs';
 import { DOCUMENT_CENTER as documentCenter, TRUST_DOCUMENTS as trustDocs } from '../src/data/trustDocuments.mjs';
 
 // Static, meaningful HTML is available before React and Firebase execute.
@@ -121,7 +121,7 @@ const pages = {
     eyebrow: 'Our Ecosystem',
     headline: 'Subsidiary Businesses',
     text: trust.cashflowChart.portfolio.intro,
-    cards: trust.cashflowChart.portfolio.groups.map(g=>'<article class="tile trust-static-portfolio"><h2>'+escape(g.name)+'</h2><div>'+g.apps.map(name=>{const icon=PORTFOLIO_ICONS[name];return '<a href="'+safeUrl(portfolioLink(icon,base))+'"><img src="'+escape(portfolioImage(icon))+'" width="48" height="48" alt=""><span style="background-color:'+escape(icon.color)+'">'+escape(name)+'</span></a>';}).join('')+'</div></article>').join('')
+    cards: trust.cashflowChart.portfolio.groups.map(g=>'<article class="tile trust-static-portfolio"><h2>'+escape(g.name)+'</h2><div>'+g.apps.map(name=>{const icon=PORTFOLIO_ICONS[name];return '<a href="'+safeUrl(portfolioLink(icon,base))+'"><img src="'+escape(portfolioImage(icon))+'" width="48" height="48" alt=""><span style="background-color:'+escape(portfolioDesignColor(icon))+'">'+escape(name)+'</span></a>';}).join('')+'</div></article>').join('')
   },
   // founders page hidden Jan 1, 2027; restore entry + nav link to bring back
   trust: {
@@ -132,7 +132,7 @@ const pages = {
       '<h2>' + escape(trust.conceptTitle) + '</h2><p>' + escape(trust.concept) + '</p><h2>' + escape(trust.valuesTitle) + '</h2><section class="grid">' + trust.values.map(v => card(v.title, v.tag + ': ' + v.description)).join('') + '</section>' +
       '<h2>' + escape(trust.timelineTitle) + '</h2><section class="grid">' + trust.timeline.map(v => card(v.title, v.label + ': ' + v.description)).join('') + '</section>' +
       '<h2>' + escape(trust.structureTitle) + '</h2><p>' + escape(trust.structureIntro) + '</p><p>' + escape(trust.transferLabel) + '</p><h2>' + escape(trust.ownershipChart.title) + '</h2><section class="grid">' + card(trust.ownershipChart.trust.title,trust.ownershipChart.trust.label+': '+trust.ownershipChart.trust.description) + '</section><p>' + escape([trust.ownershipChart.holdingsEdge,trust.ownershipChart.minorityEdge,trust.ownershipChart.veteranEdge].join(' · ')) + '</p><h2>' + escape(trust.trustBranchTitle) + '</h2><section class="grid">' + Object.values(trust.structure).map(v => card(v.title, v.label + ': ' + v.description)).join('') + '</section><h2>' + escape(trust.vanguard.branchTitle) + '</h2><p>' + escape(trust.vanguard.status) + '</p><section class="grid">' + [trust.vanguard.owner,trust.vanguard.company].map(v=>card(v.title,v.label+': '+v.description)).join('') + '</section><h2>' + escape(trust.vanguard.relationshipTitle) + '</h2><p>' + escape(trust.vanguard.relationship) + '</p><h2>' + escape(trust.ownershipChart.economicsTitle) + '</h2><p>' + escape(trust.ownershipChart.economics) + '</p><p>' + escape(trust.roleNote) + '</p>' +
-      '<h2>' + escape(trust.cashflowChart.title) + '</h2><p>' + escape(trust.cashflowChart.intro) + '</p><h2>' + escape(trust.cashflowChart.portfolio.title) + '</h2><p>' + escape(trust.cashflowChart.portfolio.intro) + '</p><section class="grid">' + trust.cashflowChart.portfolio.groups.map(g=>'<article class="tile trust-static-portfolio"><h2>'+escape(g.name)+'</h2><div>'+g.apps.map(name=>{const icon=PORTFOLIO_ICONS[name];return '<a href="'+safeUrl(portfolioLink(icon,base))+'"><img src="'+escape(portfolioImage(icon))+'" width="48" height="48" alt=""><span style="background-color:'+escape(icon.color)+'">'+escape(name)+'</span></a>';}).join('')+'</div></article>').join('') + '</section><p>' + escape(trust.cashflowChart.portfolio.note) + '</p><h2>' + escape(trust.cashflowChart.portfolio.collectionTitle) + '</h2><p>' + escape(trust.cashflowChart.portfolio.collection) + '</p><p>' + escape(trust.cashflowChart.portfolio.connector) + '</p><section class="grid">' + [trust.cashflowChart.holdingsSource,trust.cashflowChart.vanguardSource,trust.cashflowChart.holdings,trust.cashflowChart.vanguard].map(v=>card(v.title,v.label+': '+v.description)).join('') + '</section>' +
+      '<h2>' + escape(trust.cashflowChart.title) + '</h2><p>' + escape(trust.cashflowChart.intro) + '</p><h2>' + escape(trust.cashflowChart.portfolio.title) + '</h2><p>' + escape(trust.cashflowChart.portfolio.intro) + '</p><section class="grid">' + trust.cashflowChart.portfolio.groups.map(g=>'<article class="tile trust-static-portfolio"><h2>'+escape(g.name)+'</h2><div>'+g.apps.map(name=>{const icon=PORTFOLIO_ICONS[name];return '<a href="'+safeUrl(portfolioLink(icon,base))+'"><img src="'+escape(portfolioImage(icon))+'" width="48" height="48" alt=""><span style="background-color:'+escape(portfolioDesignColor(icon))+'">'+escape(name)+'</span></a>';}).join('')+'</div></article>').join('') + '</section><p>' + escape(trust.cashflowChart.portfolio.note) + '</p><h2>' + escape(trust.cashflowChart.portfolio.collectionTitle) + '</h2><p>' + escape(trust.cashflowChart.portfolio.collection) + '</p><p>' + escape(trust.cashflowChart.portfolio.connector) + '</p><section class="grid">' + [trust.cashflowChart.holdingsSource,trust.cashflowChart.vanguardSource,trust.cashflowChart.holdings,trust.cashflowChart.vanguard].map(v=>card(v.title,v.label+': '+v.description)).join('') + '</section>' +
       '<h2>' + escape(trust.cashflowChart.licenseTitle) + '</h2><p>' + escape(trust.cashflowChart.license) + '</p><section class="grid">' + [trust.cashflowChart.holdingsCosts,trust.cashflowChart.vanguardCosts].map(v=>card(v.title,v.label+': '+v.description)).join('') + '</section><p>' + escape([trust.cashflowChart.holdingsDistribution,trust.cashflowChart.minorityDistribution,trust.cashflowChart.veteranDistribution].join(' · ')) + '</p><section class="grid">' + [trust.cashflowChart.trust,trust.cashflowChart.veteran,trust.cashflowChart.administration,...trust.cashflowChart.allocations].map(v=>card(v.title,v.description)).join('') + '</section><p>' + escape(trust.cashflowChart.disclaimer) + '</p>' +
       '<h2>' + escape(trust.vanguard.rolesTitle) + '</h2><p>' + escape(trust.vanguard.rolesIntro) + '</p><section class="grid">' + trust.vanguard.roles.map(v=>card(v.title,v.label+': '+v.description)).join('') + '</section>' +
       '<h2>' + escape(trust.vanguard.capabilitiesTitle) + '</h2><p>' + escape(trust.vanguard.capabilitiesIntro) + '</p><p>' + escape(trust.vanguard.capabilities.join(' · ')) + '</p>' +
@@ -158,7 +158,7 @@ const pages = {
     text: 'Experimental ventures and emerging technologies architected to redefine the boundaries of modern enterprise.',
     cards: apps.filter(app => app.name.toLowerCase() !== 'wishless').map(app => card(app.name, 'Published Somniel application', app.thumbnail,
       projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') + '<h2 style="grid-column:1/-1">Video Games</h2>' + apps.filter(app => app.name.toLowerCase() === 'wishless').map(app => card(app.name, 'Fantasy adventure video game', app.thumbnail, projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') +
-      card('Scholarship', 'Proposed educational support program · Applications Not Yet Open', base+'trust/portfolio-icons/scholarship.svg', base+'scholarship/') + data.projects.map(x => card(x.name, x.description)).join('')
+      card('Scholarship', 'Proposed educational support program · Applications Not Yet Open', base+'trust/portfolio-icons/enamel/scholarship.svg', base+'scholarship/') + data.projects.map(x => card(x.name, x.description)).join('')
   },
   crypto: {
     title: 'Crypto | Somniel',
@@ -207,6 +207,8 @@ for(const icon of Object.values(PORTFOLIO_ICONS)){
   const iconDir=join('dist','trust','portfolio-icons');
   await mkdir(iconDir,{recursive:true});
   await writeFile(join(iconDir,icon.slug+'.svg'),portfolioSvg(icon));
+  await mkdir(join(iconDir,'enamel'),{recursive:true});
+  await writeFile(join(iconDir,'enamel',icon.slug+'.svg'),portfolioDesignSvg(icon));
   if(icon.route!==null)continue;
   const detailDir=join('dist','trust','portfolio',icon.slug);
   await mkdir(detailDir,{recursive:true});
@@ -234,7 +236,7 @@ if (mode === 'dreamhost') {
 console.log('Pre-rendered seven public HTML pages and kept private routes client-only for ' + mode + '.');
 
 await mkdir(join('dist','scholarship'),{recursive:true});
-await writeFile(join('dist','scholarship','index.html'), scholarshipPage(base, portfolioImage(PORTFOLIO_ICONS['Scholarship'])));
+await writeFile(join('dist','scholarship','index.html'), scholarshipPage(base, portfolioImage(PORTFOLIO_ICONS['Scholarship']), portfolioImage(PORTFOLIO_ICONS['Scholarship'],'stitched')));
 
 // Keep the already published plural URL as a non-duplicating compatibility redirect.
 await mkdir(join('dist','scholarships'),{recursive:true});

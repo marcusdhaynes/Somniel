@@ -1,4 +1,5 @@
 process.on('uncaughtException',e=>{console.log('::error::'+String(e&&e.stack||e).replace(/\n/g,' | '));process.exit(1)});process.on('unhandledRejection',e=>{console.log('::error::'+String(e&&e.stack||e).replace(/\n/g,' | '));process.exit(1)});
+import { build as buildFixture } from 'esbuild';
 import { createServer } from 'node:http';
 import { readFile, writeFile, unlink, mkdtemp, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -290,6 +291,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       const groups=[...portfolio.querySelectorAll('.trust-portfolio-card')].map(card=>[card.querySelector('h4').textContent,[...card.querySelectorAll('button[data-app]')].map(button=>button.dataset.app)]);
       if(JSON.stringify(groups)!==JSON.stringify([["Somniel Platforms",["Minternet","Somniel","Somniel Login"]],["Somniel Communications",["Iris","Confluence"]],["Somniel Health",["MeTABolic"]],["Somniel Education",["ProSeU","SDGGold"]],["Somniel Investments",["PluTrade","SOMN COIN"]],["Somniel Media",["Pheme","Subversion","Marmaladeum","Calliopen"]],["Somniel Productivity",["Deltos","Mnemosyne","ChatGPT Backup","Enumu","Axiom","Calypso"]],["Somniel Games",["Seneternal","Starborn","Wishless"]],["Somniel Humanitarian",["AMAL COIN","CERN COIN","Scholarship"]]]))throw Error('Incorrect portfolio groups or app names');
       const iconButtons=[...portfolio.querySelectorAll('.trust-portfolio-icon-button')];
+      if(!iconButtons.every(b=>b.dataset.design==='somniel'&&decodeURIComponent(b.querySelector('img').src).includes('somniel-enamel')))throw Error('New enamel icon design not the fresh default');
       if(iconButtons.length!==26||iconButtons.filter(b=>b.dataset.kind==='app').length!==20||iconButtons.filter(b=>b.dataset.kind==='coin').length!==3||iconButtons.filter(b=>b.dataset.kind==='game').length!==3||
          new Set(iconButtons.map(b=>b.querySelector('img').src)).size!==26)throw Error('Incorrect original portfolio icon collection');
       iconButtons[0].dispatchEvent(new iframe.contentWindow.MouseEvent('mouseover',{bubbles:true}));await new Promise(r=>setTimeout(r,20));
@@ -433,6 +435,22 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       results.push({ trust: 'draft status, timeline, structure, distributions, four accordions, legal references, no clipping and navigation', viewport, alignedRows });
       iframe.remove();
     }
+    // Mount the exact backend settings component in a local test-only shell, without credentials or changing auth.
+    const styleFrame=document.createElement('iframe');styleFrame.style.cssText='position:absolute;top:10000px;width:320px;height:1200px';document.body.append(styleFrame);
+    for(const preference of ['stitched','somniel']){
+      styleFrame.src='/__verify-icon-settings.html';const settingsUntil=Date.now()+timeout;
+      while(!styleFrame.contentDocument?.querySelector('[data-icon-style="'+preference+'"]')&&Date.now()<settingsUntil)await new Promise(r=>setTimeout(r,50));
+      const settings=styleFrame.contentDocument,button=settings.querySelector('[data-icon-style="'+preference+'"]');if(!button)throw Error('Actual Settings control missing');button.click();await new Promise(r=>setTimeout(r,40));
+      if(button.getAttribute('aria-pressed')!=='true'||localStorage.getItem('somniel-icon-style')!==preference)throw Error('Actual Settings selection failed');
+      for(const route of ['trust/','subsidiaries/','projects/']){
+        styleFrame.src='/'+route;const until=Date.now()+timeout;
+        while(Date.now()<until){const d=styleFrame.contentDocument;if(d?.location.pathname==='/'+route&&d.querySelector('#root '+(route==='projects/'?'[data-portfolio-icon]':'button[data-design]')))break;await new Promise(r=>setTimeout(r,80));}
+        const d=styleFrame.contentDocument, nodes=route==='projects/'?[...d.querySelectorAll('[data-portfolio-icon]')]:[...d.querySelectorAll('button[data-design] img')];
+        if(!nodes.length||nodes.some(i=>decodeURIComponent(i.src).includes('somniel-enamel')!==(preference==='somniel')))throw Error('Icon preference failed after reload: '+preference+' '+route);
+        if(localStorage.getItem('somniel-icon-style')!==preference)throw Error('Icon preference not preserved');
+      }
+    }
+    styleFrame.remove();
     const app = document.createElement('iframe');
     app.src = '/axiom/';
     document.body.append(app);
@@ -584,6 +602,12 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
 
 const file = join(dist, marker);
 await writeFile(file, sample);
+const settingsFixture=await buildFixture({stdin:{contents:"import React from 'react';import {createRoot} from 'react-dom/client';import {ThemeProvider} from './src/context/ThemeContext';import {IconAppearanceSettings} from './src/components/layout/IconAppearanceSettings';createRoot(document.getElementById('root')).render(React.createElement(ThemeProvider,null,React.createElement(IconAppearanceSettings)));",resolveDir:process.cwd(),sourcefile:'verify-icon-settings.tsx',loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}});
+const settingsFixturePath=join(dist,'__verify-icon-settings.html');
+const settingsFixtureJs=join(dist,'__verify-icon-settings.js');
+const cssLinks=(await readFile(join(dist,'index.html'),'utf8')).match(/<link[^>]*rel="stylesheet"[^>]*>/g)||[];
+await writeFile(settingsFixturePath,'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">'+cssLinks.join('')+'</head><body><div id="root"></div><script src="/__verify-icon-settings.js"></script></body></html>');
+await writeFile(settingsFixtureJs,settingsFixture.outputFiles[0].contents);
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -695,5 +719,7 @@ try {
   server.closeAllConnections();
   await new Promise(resolve=>server.close(resolve));
   await unlink(file).catch(()=>{});
+  await unlink(settingsFixturePath).catch(()=>{});
+  await unlink(settingsFixtureJs).catch(()=>{});
   await rm(profile,{recursive:true,force:true,maxRetries:2}).catch(()=>{});
 }

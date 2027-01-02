@@ -1,3 +1,5 @@
+import { useTheme } from '../../context/ThemeContext';
+import { projectPortfolioIcon, portfolioImage } from '../../data/trustPortfolioIcons.mjs';
 import { knownProjectRoutes, platformLogoPaths, projectLaunchHref, projectRoute, projectPlatformStatus, projectPlatformIcons, detectDownloadOs } from '../../data/projectRoutes.mjs';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Github, RefreshCw, Moon, Sun } from 'lucide-react';
@@ -102,6 +104,8 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
   const [mode, setMode] = useState<'light' | 'dark'>('dark');
   const [fallback, setFallback] = useState(0);
   const [refresh, setRefresh] = useState(0);
+  const {iconStyle}=useTheme();
+  const emblem=projectPortfolioIcon(app.name);
   const [imageReady, setImageReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const pushVersion = app.pushedAt || '';
@@ -198,7 +202,7 @@ const AppCard: React.FC<{ app: App; captured?: Capture }> = ({ app, captured }) 
         )}
       </div>
       <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <h3 className="truncate font-serif text-lg font-semibold tracking-tight text-fg"><a href={launchHref} target="_blank" rel="noopener noreferrer" aria-label={'Open ' + app.name} className="hover:text-accent">{app.name}</a></h3>
+        <h3 className="flex min-w-0 items-center gap-2 font-serif text-lg font-semibold tracking-tight text-fg">{emblem&&<img src={portfolioImage(emblem,iconStyle)} alt="" data-portfolio-icon={emblem.slug} width={34} height={34} className="shrink-0" />}<a href={launchHref} target="_blank" rel="noopener noreferrer" aria-label={'Open ' + app.name} className="hover:text-accent">{app.name}</a></h3>
         <p className="mt-2 min-h-10 flex-1 text-xs leading-relaxed text-muted">{app.description}</p>
         <p className="mt-1 text-[10px] text-muted/70">{elapsed(app.pushedAt) || 'Published Application'}</p>
         <div className="mt-4 flex items-center gap-2">

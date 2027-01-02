@@ -1,3 +1,5 @@
+import { useTheme } from '../../context/ThemeContext';
+import { portfolioImage, PORTFOLIO_ICONS } from '../../data/trustPortfolioIcons.mjs';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Check, Coins, Copy, ExternalLink, ShieldCheck } from 'lucide-react';
@@ -52,7 +54,9 @@ const Spec: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
 );
 
 const CryptoCard: React.FC<{ crypto: CryptoAsset; index: number }> = ({ crypto, index }) => {
-  const logoSrc = crypto.logo
+  const {iconStyle}=useTheme();
+  const emblem=PORTFOLIO_ICONS[crypto.name.toUpperCase()] || PORTFOLIO_ICONS[crypto.symbol.toUpperCase()+' COIN'];
+  const logoSrc = emblem ? portfolioImage(emblem,iconStyle) : crypto.logo
     ? crypto.logo.startsWith('http')
       ? crypto.logo
       : `${import.meta.env.BASE_URL}${crypto.logo}`
@@ -74,7 +78,7 @@ const CryptoCard: React.FC<{ crypto: CryptoAsset; index: number }> = ({ crypto, 
             <img
               src={logoSrc}
               alt={`${crypto.name} logo`}
-              className="h-16 w-16 shrink-0 rounded-2xl border border-border object-cover"
+              className="h-16 w-16 shrink-0 object-contain"
               width="64"
               height="64"
             />

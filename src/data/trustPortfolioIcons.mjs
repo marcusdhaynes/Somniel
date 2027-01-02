@@ -293,4 +293,22 @@ export const portfolioSvg = icon => {
   const game='<path d="M23 13l-6-7m20 7 8-7" stroke="'+c+'" stroke-width="2.5" stroke-linecap="round"/><rect x="4" y="13" width="56" height="39" rx="9" fill="url(#tile)" stroke="'+c+'" stroke-width="1.5"/><rect x="9" y="16" width="43" height="32" rx="7" fill="#10131c" stroke="#f3e4cb" stroke-opacity=".45"/>'+art+'<path d="M13 20h35" stroke="#fff" opacity=".13"/><circle cx="56" cy="26" r="1.5" fill="#f4d7a0"/><circle cx="56" cy="33" r="1.5" fill="#18202a"/><path d="M15 52l-3 5m37-5 3 5" stroke="'+c+'" stroke-width="3" stroke-linecap="round"/>';
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+defs+(icon.kind==='coin'?coin:icon.kind==='game'?game:app)+'</svg>';
 };
-export const portfolioImage = icon => 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(portfolioSvg(icon));
+// Site-only appearance: fine charcoal enamel, warm-gold rim and individually muted motifs.
+export const portfolioDesignColor=(icon,style='somniel')=>style==='stitched'?icon.color:mixColor(icon.color,'#d8c5a4',.38);
+export const portfolioDesignSvg=(icon,style='somniel')=>{
+ if(style==='stitched')return portfolioSvg(icon);
+ const accent=portfolioDesignColor(icon),art=icon.art;
+ const defs=`<defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f1d6a2"/><stop offset=".40" stop-color="#9b8054"/><stop offset=".7" stop-color="#493c2b"/><stop offset="1" stop-color="#d0af77"/></linearGradient><linearGradient id="face" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#343943"/><stop offset=".55" stop-color="#1b1f29"/><stop offset="1" stop-color="#0c1018"/></linearGradient><linearGradient id="motif" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${mixColor(accent,'#fff3da',.30)}"/><stop offset=".6" stop-color="${accent}"/><stop offset="1" stop-color="${mixColor(accent,'#42382b',.25)}"/></linearGradient></defs>`;
+ let shape;
+ if(icon.kind==='coin')shape=`<circle cx="32" cy="32" r="29" fill="url(#metal)" stroke="#9b8054" stroke-width=".6"/><circle cx="32" cy="32" r="26" fill="url(#face)" stroke="${accent}" stroke-width=".8"/><circle cx="32" cy="32" r="23.8" fill="none" stroke="#e8c48c" stroke-width=".6" stroke-dasharray=".6 2.1"/><g color="${accent}" stroke="url(#motif)" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${art}</g>`;
+ else if(icon.kind==='game')shape=`<path d="M23 13l-6-7m20 7 8-7" stroke="#d6b579" stroke-width="2.5" stroke-linecap="round"/><rect x="4" y="13" width="56" height="39" rx="9" fill="url(#face)" stroke="url(#metal)" stroke-width="1.5"/><rect x="9" y="16" width="43" height="32" rx="7" fill="#10131c" stroke="${accent}" stroke-opacity=".7"/>${art}<path d="M13 20h35" stroke="#fff" opacity=".13"/><circle cx="56" cy="26" r="1.6" fill="${accent}"/><circle cx="56" cy="33" r="1.5" fill="#18202a"/><path d="M15 52l-3 5m37-5 3 5" stroke="#b89962" stroke-width="3" stroke-linecap="round"/>`;
+ else shape=`<rect x="3.3" y="4.3" width="57.4" height="57" rx="14" fill="#07090e"/><rect x="3.2" y="2.8" width="57.6" height="57" rx="14" fill="url(#face)" stroke="url(#metal)" stroke-width="1.2"/><rect x="6.2" y="5.8" width="51.6" height="51" rx="11" fill="none" stroke="#f8e9ce" stroke-opacity=".12" stroke-width=".7"/><path d="M8 19Q8 8 19 8h26" fill="none" stroke="#eee3cc" stroke-opacity=".22" stroke-width=".7" stroke-linecap="round"/><g fill-rule="evenodd" stroke-linejoin="round" stroke-linecap="round" transform="translate(32 32) scale(.90) translate(-32 -32)"><g fill="#06080c" stroke="#06080c" stroke-width="1.25" transform="translate(.4 .8)">${art}</g><g fill="url(#motif)" stroke="${accent}" stroke-width=".45">${art}</g></g>`;
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" data-design="somniel-enamel">'+defs+shape+'</svg>';
+};
+export const portfolioImage = (icon,style='somniel') => 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(portfolioDesignSvg(icon,style));
+const catalogOnlyIcons = [
+ {name:'REAlity',slug:'reality',kind:'app',color:'#9ba4d8',art:"<path d='M9 21l23-12 23 12v22L32 55 9 43zm5 3v16l18 10 18-10V24L32 34zM18 20l14-7 14 7-14 8z'/><path d='M30 35h4v15h-4z'/>"},
+ {name:'Shellagram',slug:'shellagram',kind:'app',color:'#84aaca',art:"<path d='M10 14h44v32H30L18 54v-8h-8zM15 19v22h5v5l9-5h20V19z'/><path d='M18 29l28-7-8 17-9-5-5 5 1-9z'/>"}
+];
+export const projectPortfolioIcon=name=>[...Object.values(PORTFOLIO_ICONS),...catalogOnlyIcons].find(i=>i.name.toLowerCase().replace(/\s+/g,'')===String(name).toLowerCase().replace(/\s+/g,''));
+

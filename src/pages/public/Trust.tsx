@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUpRight, Building2, ChevronDown, CircleDashed, FileCheck2, FileText, GitBranch, Landmark, LockKeyhole, Scale, ShieldCheck, Sprout, Users } from 'lucide-react';
 import { TRUST_OVERVIEW as trust } from '../../data/trustOverview.mjs';
 import { DOCUMENT_CENTER as documentCenter, TRUST_DOCUMENTS as trustDocuments } from '../../data/trustDocuments.mjs';
-import { PORTFOLIO_ICONS, portfolioLink, portfolioImage } from '../../data/trustPortfolioIcons.mjs';
+import { useTheme } from '../../context/ThemeContext';
+import { PORTFOLIO_ICONS, portfolioLink, portfolioImage, portfolioDesignColor } from '../../data/trustPortfolioIcons.mjs';
 import './trust.css';
 
 const pillarIcons = [LockKeyhole, Sprout, Scale];
@@ -45,6 +46,7 @@ const LegacyTree: React.FC = () => (
 );
 
 const PortfolioGroup: React.FC<{ group: {name:string; apps:string[]}; index:number }> = ({group,index}) => {
+  const {iconStyle}=useTheme();
   const [selected,setSelected] = useState<string|null>(null);
   const [hovered,setHovered] = useState<string|null>(null);
   const [focused,setFocused] = useState<string|null>(null);
@@ -55,17 +57,17 @@ const PortfolioGroup: React.FC<{ group: {name:string; apps:string[]}; index:numb
       {group.apps.map(name => {
         const icon=PORTFOLIO_ICONS[name], href=portfolioLink(icon,import.meta.env.BASE_URL);
         return <li key={name} className="trust-portfolio-icon-cell">
-          <button type="button" className="trust-portfolio-icon-button" data-app={name} data-kind={icon.kind} data-color={icon.color} data-href={href} aria-pressed={selected===name}
+          <button type="button" className="trust-portfolio-icon-button" data-app={name} data-kind={icon.kind} data-color={portfolioDesignColor(icon,iconStyle)} data-design={iconStyle} data-href={href} aria-pressed={selected===name}
             aria-label={name+(selected===name?' · Activate again to open':' · Select to reveal name, then activate again to open')}
             onMouseEnter={()=>setHovered(name)} onMouseLeave={()=>setHovered(null)} onFocus={()=>setFocused(name)} onBlur={()=>setFocused(null)}
             onKeyDown={event=>{if(event.key==='Escape')setSelected(null);}}
             onClick={()=>{ if(selected===name) window.location.assign(href); else setSelected(name); }}>
-            <img src={portfolioImage(icon)} alt="" width={64} height={64} />
+            <img src={portfolioImage(icon,iconStyle)} alt="" width={64} height={64} />
           </button>
         </li>;
       })}
     </ul>
-    <div className="trust-portfolio-icon-label" aria-live="polite" aria-atomic="true" data-visible={!!label} style={label ? {backgroundColor:PORTFOLIO_ICONS[label].color} : undefined}>{label || '\u00a0'}</div>
+    <div className="trust-portfolio-icon-label" aria-live="polite" aria-atomic="true" data-visible={!!label} style={label ? {backgroundColor:portfolioDesignColor(PORTFOLIO_ICONS[label],iconStyle)} : undefined}>{label || '\u00a0'}</div>
   </article>;
 };
 

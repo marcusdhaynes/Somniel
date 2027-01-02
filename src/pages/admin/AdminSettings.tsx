@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Check, LogOut, Moon, Sun, Monitor, Zap, LayoutGrid, RotateCcw, ShieldCheck, Settings2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { IconAppearanceSettings } from '../../components/layout/IconAppearanceSettings';
 import { UpdatesSection } from '../../updates';
 
 const SettingsOption: React.FC<{
@@ -26,7 +27,7 @@ const SettingsOption: React.FC<{
 
 const AdminSettings: React.FC = () => {
   const { user, profile, isAdmin, signOut } = useAuth();
-  const { theme, setTheme, reducedMotion, setReducedMotion, density, setDensity } = useTheme();
+  const { theme, setTheme, reducedMotion, setReducedMotion, density, setDensity, setIconStyle } = useTheme();
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -48,6 +49,7 @@ const AdminSettings: React.FC = () => {
     setTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     setReducedMotion(false);
     setDensity('compact');
+    setIconStyle('somniel');
   };
 
   return (
@@ -65,6 +67,8 @@ const AdminSettings: React.FC = () => {
           <SettingsOption label="Light theme" description="Bright, high-contrast interface." active={theme === 'light'} onClick={() => setTheme('light')} />
         </div>
       </div>
+
+      <IconAppearanceSettings />
 
       <div className="space-y-4 rounded-2xl border border-border bg-surface/70 p-4 sm:p-6">
         <h2 className="flex items-center gap-2 text-base font-semibold text-fg"><Zap className="h-4 w-4 text-accent" /> Motion & responsiveness</h2>

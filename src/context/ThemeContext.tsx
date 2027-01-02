@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
 type Theme = 'dark' | 'light';
+type IconStyle = 'somniel' | 'stitched';
 type Density = 'compact' | 'comfortable';
 
 interface ThemeContextType {
@@ -9,6 +10,8 @@ interface ThemeContextType {
   setTheme: (theme: Theme) => void;
   reducedMotion: boolean;
   setReducedMotion: (value: boolean) => void;
+  iconStyle: IconStyle;
+  setIconStyle: (value: IconStyle) => void;
   density: Density;
   setDensity: (value: Density) => void;
 }
@@ -23,6 +26,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   });
 
   const [reducedMotion, setReducedMotion] = useState(() => localStorage.getItem('reduce-motion') === 'true');
+  const [iconStyle, setIconStyle] = useState<IconStyle>(() => {try{return localStorage.getItem('somniel-icon-style') === 'stitched' ? 'stitched' : 'somniel';}catch{return 'somniel';}});
+  useEffect(()=>{try{localStorage.setItem('somniel-icon-style',iconStyle);}catch{}},[iconStyle]);
   const [density, setDensity] = useState<Density>(() => localStorage.getItem('layout-density') === 'comfortable' ? 'comfortable' : 'compact');
 
   useEffect(() => {
@@ -47,7 +52,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme, reducedMotion, setReducedMotion, density, setDensity }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme, reducedMotion, setReducedMotion, density, setDensity, iconStyle, setIconStyle }}>
       {children}
     </ThemeContext.Provider>
   );
