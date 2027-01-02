@@ -48,6 +48,17 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       }
       if (!cards.length) throw Error('No React-rendered cards at /' + page);
       await iframe.contentDocument.fonts.ready;
+      const site=iframe.contentDocument,footer=site.querySelector('[data-testid="somniel-footer"]'),footInner=footer?.querySelector('.somniel-footer-inner');
+      const brands=[site.querySelector('[data-testid="somniel-header-logo"]'),site.querySelector('[data-testid="somniel-footer-logo"]')];
+      const logoDeadline=Date.now()+timeout;while(brands.some(img=>!img?.complete||!img?.naturalWidth)&&Date.now()<logoDeadline)await new Promise(r=>setTimeout(r,50));
+      if(brands.some(img=>!img?.complete||img.naturalWidth!==img.naturalHeight||!img.src.endsWith('/brand/somniel.svg')||Math.abs(img.getBoundingClientRect().width-img.getBoundingClientRect().height)>1))throw Error('Somniel logo is not loaded square and intact at '+viewport);
+      const fbox=footer?.getBoundingClientRect(),padding=footInner&&site.defaultView.getComputedStyle(footInner).padding;
+      if(!fbox||fbox.height>(viewport>760?46:82)||padding!=='6px'||footer.scrollWidth>footer.clientWidth+1)throw Error('Footer not condensed at '+viewport+': '+JSON.stringify({h:fbox?.height,padding}));
+      for(const l of footer.querySelectorAll('a')){const b=l.getBoundingClientRect();if(b.left<fbox.left-1||b.right>fbox.right+1||b.top<fbox.top-1||b.bottom>fbox.bottom+1||b.height<24)throw Error('Footer link clipped or undersized: '+l.textContent);}
+      for(const label of ['Subsidiaries','Trust','Projects','Privacy','Terms','Cookies'])if(![...footer.querySelectorAll('a')].some(a=>a.textContent===label))throw Error('Missing essential footer link '+label);
+      if(!footer.textContent.includes('All rights reserved.')||footer.querySelector('a[href="/scholarship"]')||footer.querySelector('a[href="/founders"]'))throw Error('Footer copyright or route scope changed');
+      console.log('COMPACT FOOTER',viewport,Math.round(fbox.height),padding);
+
       // Verify the actual large page banner too. Prior tests only checked
       // small content cards and completely missed mismatched page headers.
       const hero = iframe.contentDocument.querySelector('.public-section-hero');
