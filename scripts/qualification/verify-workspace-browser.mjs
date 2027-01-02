@@ -59,7 +59,7 @@ try{
    const google=frame.locator('#oauth-google');
    await google.waitFor({state:'visible',timeout:20000});
    await page.waitForFunction(()=>!!document.querySelector('[data-testid=canonical-somniel-login]'),null,{timeout:5000});
-   await google.isEnabled();
+   const googleDeadline=Date.now()+8000;while(!(await google.isEnabled())&&Date.now()<googleDeadline)await page.waitForTimeout(80);
    assert.ok(await google.isEnabled(),'Verified enterprise Google is enabled');
    assert.equal(await frame.locator('[data-provider-id]:not([disabled])').count(),1);
    assert.equal(await frame.locator('#authForm').isVisible(),false);
