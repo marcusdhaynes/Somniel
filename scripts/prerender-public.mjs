@@ -33,7 +33,7 @@ const style = '<style id="somniel-first-paint">' +
   '#somniel-static-shell nav a{color:inherit;text-decoration:none;font-weight:650;font-size:12px}' +
   '#somniel-static-shell nav span{display:flex;gap:18px;flex-wrap:wrap}' +
   '#somniel-static-shell nav span a{font-size:11px;opacity:.78}' +
-  '#somniel-static-shell main{max-width:1250px;margin:0 auto;padding:40px 20px 70px;text-align:center}' +
+  '#somniel-static-shell.site-static-subpage main{width:80%;max-width:none!important;padding-inline:0!important}#somniel-static-shell main{max-width:1250px;margin:0 auto;padding:40px 20px 70px;text-align:center}' +
   '#somniel-static-shell h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(34px,5.4vw,70px);letter-spacing:-.05em;line-height:1.06;margin:8px auto 16px;max-width:1000px}' +
   '#somniel-static-shell p{font-size:clamp(13px,1.3vw,18px);line-height:1.65;color:var(--muted,#777);max-width:680px;margin:0 auto 22px}' +
   '#somniel-static-shell .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.22em;color:var(--accent,#e8c48c)}' +
@@ -151,6 +151,10 @@ const pages = {
       '<h2>' + escape(documentCenter.title) + '</h2><p><strong>' + escape(documentCenter.status) + '</strong></p><p>' + escape(documentCenter.intro) + '</p><p><a href="' + base + 'trust/documents/complete-packet.html" download>Download Complete Draft Packet</a></p><section class="trust-static-details">' + documentCenter.groups.map(g=>'<h2>'+escape(g.title)+'</h2>'+g.documents.map(d=>'<details><summary>'+escape(d.title)+'</summary><p>'+escape(d.kind)+'</p>'+d.clauses.map(c=>'<p>'+escape(c)+'</p>').join('')+'<p><a href="'+base+'trust/documents/'+d.id+'.html">Open Print-Friendly Draft</a> · <a href="'+base+'trust/documents/'+d.id+'.html" download>Download Draft</a></p></details>').join('')).join('') + '</section><h2>Official Agency Forms &amp; Sources</h2><section class="trust-static-references">' + documentCenter.references.map(ref=>'<p><a href="'+safeUrl(ref.href)+'" rel="noopener noreferrer">'+escape(ref.title)+'</a></p>').join('') + '</section><p class="notice">'+escape(documentCenter.notice)+'</p>' +
       '<h2>' + escape(trust.closing) + '</h2><p class="notice">' + escape(trust.notice) + '</p></main>'
   },
+  scholarship: {
+    title:'Scholarship | Somniel',
+    content:'<main><iframe title="Scholarship application document" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox" style="display:block;width:100%;height:1000px;border:0" srcdoc="'+escape(scholarshipPage(base,portfolioImage(PORTFOLIO_ICONS['Scholarship']),portfolioImage(PORTFOLIO_ICONS['Scholarship'],'stitched'),true))+'"></iframe></main>'
+  },
   projects: {
     title: 'Projects | Somniel',
     eyebrow: 'Innovation Lab',
@@ -179,7 +183,7 @@ const pages = {
 
 if (!source.includes('<div id="root"></div>')) throw new Error('Missing empty React mount node');
 for (const [route, page] of Object.entries(pages)) {
-  const document = '<div id="somniel-static-shell">' + navigation +
+  const document = '<div id="somniel-static-shell"'+(route?' class="site-static-subpage"':'')+'>' + navigation +
     (page.content || ('<main><div class="eyebrow">' + escape(page.eyebrow) + '</div>' +
     '<h1>' + escape(page.headline) + '</h1><p>' + escape(page.text) + '</p>' +
     (page.action || '') + '<section class="grid">' + page.cards + '</section></main>')) + '</div>';
@@ -235,8 +239,7 @@ if (mode === 'dreamhost') {
 }
 console.log('Pre-rendered seven public HTML pages and kept private routes client-only for ' + mode + '.');
 
-await mkdir(join('dist','scholarship'),{recursive:true});
-await writeFile(join('dist','scholarship','index.html'), scholarshipPage(base, portfolioImage(PORTFOLIO_ICONS['Scholarship']), portfolioImage(PORTFOLIO_ICONS['Scholarship'],'stitched')));
+// Scholarship is now a normal public-layout route above; its isolated document is embedded in both static and React layouts.
 
 // Keep the already published plural URL as a non-duplicating compatibility redirect.
 await mkdir(join('dist','scholarships'),{recursive:true});
