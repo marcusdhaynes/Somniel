@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { inflateSync } from 'node:zlib';
 import { TRUST_OVERVIEW as trust } from '../src/data/trustOverview.mjs';
 import { PORTFOLIO_ICONS, portfolioLink, portfolioSvg, portfolioDesignColor, portfolioDesignSvg } from '../src/data/trustPortfolioIcons.mjs';
 import { DOCUMENT_CENTER as docCenter, TRUST_DOCUMENTS as docs } from '../src/data/trustDocuments.mjs';
@@ -10,11 +11,21 @@ const mode = process.argv[2];
 if (!['pages','dreamhost'].includes(mode)) throw new Error('Mode required');
 const prefix = mode === 'pages' ? '/Somniel/assets/' : '/assets/';
 const brandBase=mode==='pages'?'/Somniel/':'/';
-assert.deepEqual(await readFile(join('dist','brand','somniel.svg')),await readFile('app-icon.svg'),'Published Somniel brand mark must match original exact SVG');
+const crest=await readFile(join('dist','brand','somniel.png'));
+assert.equal(crest.length,98098,'Original crest file size');
+assert.equal(createHash('sha1').update('blob '+crest.length+'\0').update(crest).digest('hex'),'608d4e403daa28823705c35dc8146c9de1b25068','Published crest byte-identical to original Library attachment');
+assert.equal(crest.readUInt32BE(16),829);assert.equal(crest.readUInt32BE(20),1201);assert.equal(crest[24],8);assert.equal(crest[25],6,'Original transparent RGBA crest');
+const idats=[];for(let pos=8;pos<crest.length;){const len=crest.readUInt32BE(pos),type=crest.toString('ascii',pos+4,pos+8);if(type==='IDAT')idats.push(crest.subarray(pos+8,pos+8+len));pos+=12+len;}
+const pixels=inflateSync(Buffer.concat(idats)),stride=829*4;assert.equal(pixels.length,(stride+1)*1201);
+const paeth=(a,b,c)=>{const p=a+b-c,aa=Math.abs(p-a),bb=Math.abs(p-b),cc=Math.abs(p-c);return aa<=bb&&aa<=cc?a:bb<=cc?b:c;};
+let previous=Buffer.alloc(stride),transparent=0,opaque=0,partial=0;
+for(let y=0;y<1201;y++){const offset=y*(stride+1),filter=pixels[offset],row=Buffer.alloc(stride);assert.ok(filter<=4);for(let x=0;x<stride;x++){const a=x>=4?row[x-4]:0,b=previous[x],c=x>=4?previous[x-4]:0;row[x]=(pixels[offset+x+1]+[0,a,b,Math.floor((a+b)/2),paeth(a,b,c)][filter])&255;if(x%4===3){if(row[x]===0)transparent++;else if(row[x]===255)opaque++;else partial++;}}previous=row;}
+assert.ok(transparent>0&&opaque>0,'Crest must retain transparent background and visible gold artwork');console.log('CREST ORIGINAL ALPHA',JSON.stringify({transparent,opaque,partial}));
+
 for(const route of ['','projects','subsidiaries','trust','crypto','games','scholarship']){
  const html=await readFile(join('dist',route,'index.html'),'utf8');
  const nav=html.match(/<nav>[\s\S]*?<\/nav>/)?.[0],footer=html.match(/<footer class="static-footer">[\s\S]*?<\/footer>/)?.[0];
- assert.ok(nav?.includes('src="'+brandBase+'brand/somniel.svg"')&&footer?.includes('src="'+brandBase+'brand/somniel.svg"')&&['Subsidiaries','Trust','Projects','Privacy','Terms','Cookies','All rights reserved.'].every(v=>footer.includes(v)),'Missing authentic brand/compact footer on '+route);
+ assert.ok(nav?.includes('src="'+brandBase+'brand/somniel.png"')&&footer?.includes('src="'+brandBase+'brand/somniel.png"')&&['Subsidiaries','Trust','Projects','Privacy','Terms','Cookies','All rights reserved.'].every(v=>footer.includes(v)),'Missing authentic brand/compact footer on '+route);
  assert.ok(!nav.includes('scholarship/'),'Scholarship top nav must remain absent');
 }
 

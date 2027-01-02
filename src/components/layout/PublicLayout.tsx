@@ -21,7 +21,7 @@ const PublicLayout: React.FC = () => {
       
       <footer className="somniel-footer" data-testid="somniel-footer">
         <div className="somniel-footer-inner">
-          <Link to="/" className="somniel-footer-brand"><img data-testid="somniel-footer-logo" src={import.meta.env.BASE_URL+'brand/somniel.svg'} alt="" width={512} height={512} /><span>Somniel</span></Link>
+          <Link to="/" className="somniel-footer-brand"><img data-testid="somniel-footer-logo" src={import.meta.env.BASE_URL+'brand/somniel.png'} alt="" width={829} height={1201} /><span>Somniel</span></Link>
           <div className="somniel-footer-links" aria-label="Footer Links">
             <Link to="/subsidiaries">Subsidiaries</Link>
             <Link to="/trust">Trust</Link>

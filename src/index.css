@@ -482,7 +482,10 @@ html[data-density="comfortable"] .condensed-card {
    visible scrollbar tracks or the reserved gutter. The iframe self-sizes. */
 html:has(.scholarship-route),html:has(iframe[title="Scholarship application document"]){scrollbar-width:none;scrollbar-gutter:auto}
 html:has(.scholarship-route)::-webkit-scrollbar,html:has(iframe[title="Scholarship application document"])::-webkit-scrollbar{display:none;width:0;height:0}
-.site-subpage:has(>.scholarship-route){padding-top:8px}
+/* Fixed public header is 24px on narrow screens and 2.4rem at lg.
+   Reserve its complete height plus a small, consistent breathing space. */
+.site-subpage{padding-top:calc(24px + 12px)}
+@media(min-width:1024px){.site-subpage{padding-top:calc(2.4rem + 12px)}}
 .site-subpage .scholarship-route{padding:0 0 8px}
 
 /* Shared public footer: brand and essential links, with no tall promotional
@@ -490,7 +493,7 @@ html:has(.scholarship-route)::-webkit-scrollbar,html:has(iframe[title="Scholarsh
 .somniel-footer{background:var(--bg);color:var(--muted);border-top:1px solid var(--border)}
 .somniel-footer-inner{box-sizing:border-box;max-width:1280px;width:100%;margin-inline:auto;padding:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;line-height:1.25}
 .somniel-footer-brand{display:inline-flex;align-items:center;gap:5px;min-height:24px;color:var(--fg);font-size:12px;font-weight:700;letter-spacing:-.03em;white-space:nowrap}
-.somniel-footer-brand img{display:block;width:22px;height:22px;object-fit:contain;flex:none}
+.somniel-footer-brand img{display:block;width:auto;height:22px;aspect-ratio:829/1201;object-fit:contain;flex:none}
 .somniel-footer-links{display:flex;min-width:0;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px 8px}
 .somniel-footer-links a{display:inline-flex;align-items:center;min-height:24px;padding:2px;color:var(--muted);white-space:nowrap;text-decoration:none}
 .somniel-footer a:hover,.somniel-footer a:focus-visible{color:var(--accent)}
@@ -503,3 +506,7 @@ html:has(.scholarship-route)::-webkit-scrollbar,html:has(iframe[title="Scholarsh
   .somniel-footer-copy{grid-column:2;grid-row:1}
   .somniel-footer-links{grid-column:1/-1;grid-row:2;gap:2px 4px;font-size:10px}
 }
+
+/* Official vertically oriented Somniel crest; keep entire original artwork. */
+.somniel-header-logo{display:block;height:22px;width:auto;aspect-ratio:829/1201;object-fit:contain}
+@media(min-width:1024px){.somniel-header-logo{height:34px}}
