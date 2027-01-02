@@ -273,7 +273,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         throw Error('Incomplete cashflow hierarchy');
       const portfolio=cash.querySelector('.trust-portfolio'), collection=cash.querySelector('.trust-portfolio-collection');
       const groups=[...portfolio.querySelectorAll('.trust-portfolio-card')].map(card=>[card.querySelector('h4').textContent,[...card.querySelectorAll('button[data-app]')].map(button=>button.dataset.app)]);
-      if(JSON.stringify(groups)!==JSON.stringify([["Somniel Platforms",["Minternet","Somniel","Somniel Login"]],["Somniel Communications",["Iris","Confluence"]],["Somniel Health",["MeTABolic"]],["Somniel Education",["ProSeU","SDGGold"]],["Somniel Investments",["PluTrade","SOMN COIN"]],["Somniel Media",["Pheme","Subversion","Marmaladeum","Calliopen"]],["Somniel Productivity",["Deltos","Mnemosyne","ChatGPT Backup","Enumu","Axiom","Calypso"]],["Somniel Games",["Seneternal","Starborn","Wishless"]],["Somniel Humanitarian",["AMAL COIN","CERN COIN","Somniel International Scholarships"]]]))throw Error('Incorrect portfolio groups or app names');
+      if(JSON.stringify(groups)!==JSON.stringify([["Somniel Platforms",["Minternet","Somniel","Somniel Login"]],["Somniel Communications",["Iris","Confluence"]],["Somniel Health",["MeTABolic"]],["Somniel Education",["ProSeU","SDGGold"]],["Somniel Investments",["PluTrade","SOMN COIN"]],["Somniel Media",["Pheme","Subversion","Marmaladeum","Calliopen"]],["Somniel Productivity",["Deltos","Mnemosyne","ChatGPT Backup","Enumu","Axiom","Calypso"]],["Somniel Games",["Seneternal","Starborn","Wishless"]],["Somniel Humanitarian",["AMAL COIN","CERN COIN","Scholarship"]]]))throw Error('Incorrect portfolio groups or app names');
       const iconButtons=[...portfolio.querySelectorAll('.trust-portfolio-icon-button')];
       if(iconButtons.length!==26||iconButtons.filter(b=>b.dataset.kind==='app').length!==20||iconButtons.filter(b=>b.dataset.kind==='coin').length!==3||iconButtons.filter(b=>b.dataset.kind==='game').length!==3||
          new Set(iconButtons.map(b=>b.querySelector('img').src)).size!==26)throw Error('Incorrect original portfolio icon collection');
@@ -389,14 +389,14 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       while(iframe.contentDocument?.location.pathname!=='/trust/portfolio/somniel-login/'&&Date.now()<targetUntil)await new Promise(r=>setTimeout(r,80));
       if(iframe.contentDocument?.querySelector('h1')?.textContent!=='Somniel Login')throw Error('Portfolio second click did not navigate to dedicated page');
       iframe.src='/trust/';const scholarshipUntil=Date.now()+timeout;
-      while(!iframe.contentDocument?.querySelector('[data-app="Somniel International Scholarships"]')&&Date.now()<scholarshipUntil)await new Promise(r=>setTimeout(r,80));
-      const scholarshipButton=iframe.contentDocument.querySelector('[data-app="Somniel International Scholarships"]');
+      while(!iframe.contentDocument?.querySelector('[data-app="Scholarship"]')&&Date.now()<scholarshipUntil)await new Promise(r=>setTimeout(r,80));
+      const scholarshipButton=iframe.contentDocument.querySelector('[data-app="Scholarship"]');
       if(!scholarshipButton)throw Error('Scholarship Trust card missing');
       scholarshipButton.click();await new Promise(r=>setTimeout(r,40));scholarshipButton.click();
       const opened=Date.now()+timeout;
       while(!iframe.contentDocument?.querySelector('#worksheet')&&Date.now()<opened)await new Promise(r=>setTimeout(r,80));
       const sd=iframe.contentDocument, sw=iframe.contentWindow, sf=sd.querySelector('#worksheet');
-      if(!sf||sd.location.pathname!=='/scholarships/'||!sd.body.textContent.includes('Applications Not Yet Open')||sd.documentElement.scrollWidth>viewport+2)throw Error('Scholarship page or responsive layout failed at '+viewport);
+      if(!sf||sd.location.pathname!=='/scholarship/'||!sd.body.textContent.includes('Applications Not Yet Open')||sd.documentElement.scrollWidth>viewport+2)throw Error('Scholarship page or responsive layout failed at '+viewport);
       for(const el of sf.querySelectorAll('input,textarea,select')){if(el.type==='checkbox')el.checked=true;else if(el.type==='number')el.value='100';else if(el.tagName==='SELECT')el.selectedIndex=1;else el.value='Synthetic fixture';}
       let exported=null; const oldURL=sw.URL.createObjectURL;sw.URL.createObjectURL=blob=>{exported=blob;return oldURL.call(sw.URL,blob)};
       sw.HTMLAnchorElement.prototype.click=function(){};sd.querySelector('#export').click();
