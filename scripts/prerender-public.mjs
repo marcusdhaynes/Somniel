@@ -34,6 +34,8 @@ const style = '<style id="somniel-first-paint">' +
   '#somniel-static-shell nav a{color:inherit;text-decoration:none;font-weight:650;font-size:12px}' +
   '#somniel-static-shell nav span{display:flex;gap:18px;flex-wrap:wrap}' +
   '#somniel-static-shell nav span a{font-size:11px;opacity:.78}' +
+  '#somniel-static-shell .static-brand{display:inline-flex;align-items:center;gap:5px;min-height:24px;color:inherit;font-weight:700;text-decoration:none;white-space:nowrap}#somniel-static-shell .static-brand img{display:block;width:22px;height:22px;object-fit:contain;flex:none}#somniel-static-shell .static-footer{border-top:1px solid rgba(120,120,120,.16);font-size:11px;color:var(--muted,#777)}#somniel-static-shell .static-footer>div{box-sizing:border-box;max-width:1280px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:auto;padding:6px}#somniel-static-shell .static-footer-links{display:flex;min-width:0;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 8px}#somniel-static-shell .static-footer-links a{display:inline-flex;align-items:center;padding:2px;min-height:24px;color:inherit;text-decoration:none;white-space:nowrap}#somniel-static-shell .static-footer-links span{height:12px;width:1px;background:rgba(120,120,120,.16)}#somniel-static-shell .static-footer small{font-size:10px;text-align:right}@media(max-width:760px){#somniel-static-shell .static-footer>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 6px}#somniel-static-shell .static-footer-links{grid-column:1/-1;grid-row:2;gap:2px 4px;font-size:10px}#somniel-static-shell .static-footer small{grid-column:2;grid-row:1}}' +
+
   '#somniel-static-shell.site-static-subpage main{width:80%;max-width:none!important;padding-inline:0!important}#somniel-static-shell main{max-width:1250px;margin:0 auto;padding:40px 20px 70px;text-align:center}' +
   '#somniel-static-shell h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(34px,5.4vw,70px);letter-spacing:-.05em;line-height:1.06;margin:8px auto 16px;max-width:1000px}' +
   '#somniel-static-shell p{font-size:clamp(13px,1.3vw,18px);line-height:1.65;color:var(--muted,#777);max-width:680px;margin:0 auto 22px}' +
@@ -54,9 +56,12 @@ const style = '<style id="somniel-first-paint">' +
   '#somniel-static-shell .trust-static-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;text-align:left;margin-top:15px}#somniel-static-shell .trust-static-board article,#somniel-static-shell .trust-static-details details{border:1px solid var(--border,#ddd);border-radius:14px;padding:15px;background:var(--surface,#fff)}#somniel-static-shell .trust-static-board h2{margin:0 0 10px}#somniel-static-shell .trust-static-board p{margin:0 0 8px}#somniel-static-shell .trust-static-details{max-width:760px;margin:auto;text-align:left}#somniel-static-shell .trust-static-details details{margin-bottom:8px}#somniel-static-shell .trust-static-details summary{font-size:15px;font-weight:700;cursor:pointer}#somniel-static-shell .trust-static-details p{margin:10px 0 0;font-size:13px}#somniel-static-shell .trust-static-references a{font-size:13px;font-weight:650;color:inherit}' +
   '</style>';
 
-const navigation = '<nav><a href="' + base + '">SOMNIEL</a><span>' +
+const brand = '<img src="'+base+'brand/somniel.svg" alt="" width="22" height="22">';
+const navigation = '<nav><a class="static-brand" href="' + base + '">'+brand+'SOMNIEL</a><span>' +
   [['Subsidiaries', 'subsidiaries/'], ['Trust', 'trust/'], ['Projects', 'projects/']]
   .map(([title, url]) => '<a href="' + base + url + '">' + title + '</a>').join('') + '</span></nav>';
+const staticFooter = '<footer class="static-footer"><div><a class="static-brand" href="'+base+'">'+brand+'Somniel</a><div class="static-footer-links">'+[['Subsidiaries','subsidiaries/'],['Trust','trust/'],['Projects','projects/']].map(([title,url])=>'<a href="'+base+url+'">'+title+'</a>').join('')+'<span aria-hidden="true"></span><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Cookies</a></div><small>© 2026 Somniel Holdings LLC. All rights reserved.</small></div></footer>';
+
 const card = (title, description, img, url, downloads = '') => '<article class="tile' + (title.toLowerCase() === 'wishless' ? ' wishless-art' : '') + '">' +
   (img ? '<img src="' + safeUrl(img) + '" alt="" width="70" height="70" decoding="async" loading="lazy">' : '') +
   '<h2>' + (url ? '<a href="' + safeUrl(url) + '" rel="noopener noreferrer">' + escape(title) + '</a>' : escape(title)) + '</h2><p>' + escape(description) + '</p>' +
@@ -187,7 +192,7 @@ for (const [route, page] of Object.entries(pages)) {
   const document = '<div id="somniel-static-shell"'+(route?' class="site-static-subpage"':'')+'>' + navigation +
     (page.content || ('<main><div class="eyebrow">' + escape(page.eyebrow) + '</div>' +
     '<h1>' + escape(page.headline) + '</h1><p>' + escape(page.text) + '</p>' +
-    (page.action || '') + '<section class="grid">' + page.cards + '</section></main>')) + '</div>';
+    (page.action || '') + '<section class="grid">' + page.cards + '</section></main>')) + staticFooter + '</div>';
   const output = source
     .replace(/<title>[\s\S]*?<\/title>/, '<title>' + escape(page.title) + '</title>')
     .replace('</head>', style + '</head>')
