@@ -217,7 +217,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
     }
     // Trust is an editorial page (not a compact catalog). Verify in-place
     // navigation, direct deep-link loading, responsive content and active nav.
-    for (const viewport of [1200, 1024, 900, 871, 820, 390, 320]) {
+    for (const viewport of [1629, 1200, 1024, 900, 871, 820, 390, 320]) {
       const iframe = document.createElement('iframe');
       iframe.src = '/trust/';
       iframe.style.cssText = 'position:absolute;top:10000px;left:0;width:' + viewport + 'px;height:1600px;opacity:0;pointer-events:none;border:0';
@@ -445,10 +445,46 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       const compactElements=[...sd.querySelectorAll('header,section,.card,.notice,.application-step>summary,.step-content,.budget-summary,.verification-checklist')];
       if(compactElements.some(el=>!equalSpace(el)))throw Error('Nonuniform Scholarship inset '+compactElements.filter(el=>!equalSpace(el)).map(el=>el.className||el.tagName).join(','));
       if(outer.defaultView.getComputedStyle(outer.documentElement).scrollbarWidth!=='none'||styles(sd.documentElement).scrollbarWidth!=='none')throw Error('Scholarship scrollbar chrome not hidden');
-      residence.querySelector('[data-country-picker]').open=true;
+      if(sf.querySelector('[name="Adult eligibility acknowledged"]')||!sd.body.textContent.includes('18 or older'))throw Error('Age confirmation was not removed independently of published eligibility');
+      const rowsProof=[];
+      for(const [index,expected] of [[0,5],[1,11],[2,6],[3,8]]){
+        const cells=[...sf.querySelectorAll('.application-step')[index].querySelector('.field-grid').children];if(cells.length!==expected)throw Error('Applicant field count '+index+': '+cells.length);
+        const rows=[];
+        for(const cell of cells){
+          const label=cell.querySelector(':scope>.field-label'),control=cell.querySelector(':scope>input:not([type=hidden]),:scope>select,:scope>.picker,:scope>.money-input');
+          if(!label||!control||!label.title||styles(label).whiteSpace!=='nowrap'||label.scrollHeight>label.clientHeight+1)throw Error('Wrapped or inaccessible field label '+label?.textContent);
+          const a=label.getBoundingClientRect(),b=control.getBoundingClientRect();
+          if(Math.abs(a.height-18)>1||Math.abs(b.height-36)>1||Math.abs(b.top-a.bottom-4)>1)throw Error('Unequal applicant field heights '+JSON.stringify({label:label.textContent,a:a.toJSON(),b:b.toJSON()}));
+          let row=rows.find(r=>Math.abs(r.top-a.top)<1);if(!row){row={top:a.top,controlTop:b.top,bottom:b.bottom,count:0};rows.push(row);}if(Math.abs(row.controlTop-b.top)>1||Math.abs(row.bottom-b.bottom)>1)throw Error('Applicant row controls out of alignment');row.count++;
+        }
+        rowsProof.push(rows.map(r=>r.count));
+      }
+      if(viewport===1629&&JSON.stringify(rowsProof)!==JSON.stringify([[5],[5,5,1],[3,3],[4,4]]))throw Error('Annotated 1629px desktop grid arrangement '+JSON.stringify(rowsProof));
+      if(![...sf.elements['Education status'].options].some(o=>o.textContent==='Graduate Applying to Further Study'&&o.value==='Graduate applying to further study'))throw Error('Title Case display must preserve original persisted option value');
+      if(sf.elements['Start date'].placeholder!=='YYYY-MM-DD'||sf.elements['Start date'].closest('label').querySelector('.field-label').textContent!=='Start Date')throw Error('Date hint should be inside the field');
+      await waitFor(()=>Math.abs(inner.clientHeight-sd.querySelector('main').getBoundingClientRect().bottom-4)<=4,'Expanded application before overlay');
+      const beforeHeight=inner.clientHeight,mainHeight=sd.querySelector('main').getBoundingClientRect().height,nextBefore=sf.querySelectorAll('.application-step')[1].getBoundingClientRect().top;
+      const picker=residence.querySelector('.picker'),trigger=picker.querySelector('summary');
+      trigger.scrollIntoView({block:'center',behavior:'instant'});trigger.click();
+      await waitFor(()=>picker.open&&picker.dataset.pickerPlacement,'Overlay did not open');
+      const panel=picker.querySelector('.picker-body'),panelRect=panel.getBoundingClientRect();
+      if(styles(panel).position!=='absolute'||panelRect.left<-1||panelRect.right>inner.clientWidth+1||inner.clientHeight!==beforeHeight||Math.abs(sd.querySelector('main').getBoundingClientRect().height-mainHeight)>1||Math.abs(sf.querySelectorAll('.application-step')[1].getBoundingClientRect().top-nextBefore)>1)throw Error('Opening directory pushed or clipped page');
+      trigger.dispatchEvent(new sw.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(picker.open)throw Error('Escape did not close overlay');
+      trigger.dispatchEvent(new sw.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));if(!picker.open||sd.activeElement!==residence.querySelector('[data-search]'))throw Error('Keyboard directory search entry failed');
+      sd.querySelector('#mission h2').dispatchEvent(new sw.MouseEvent('click',{bubbles:true}));if(picker.open)throw Error('Outside click did not close overlay');
+      const currencyPicker=sd.querySelector('#currency-picker'),cs=currencyPicker.querySelector('summary'),fr=inner.getBoundingClientRect(),cb=cs.getBoundingClientRect();
+      outer.defaultView.scrollTo({top:Math.max(0,outer.defaultView.scrollY+fr.top+cb.bottom-outer.defaultView.innerHeight+35),behavior:'instant'});
+      cs.click();await waitFor(()=>currencyPicker.open&&currencyPicker.dataset.pickerPlacement,'Currency overlay did not open');
+      const pos=cs.getBoundingClientRect(),frameRect=inner.getBoundingClientRect(),below=outer.defaultView.innerHeight-(frameRect.top+pos.bottom);
+      if(below<100&&currencyPicker.dataset.pickerPlacement!=='above')throw Error('Dropdown did not flip above constrained viewport');
+      const over=currencyPicker.querySelector('.picker-body').getBoundingClientRect();if(over.left<-1||over.right>inner.clientWidth+1||inner.clientHeight!==beforeHeight)throw Error('Flipped overlay clipped or extended iframe');
+      cs.click();
+      console.log('ALIGNED APPLICANT ROWS',viewport,JSON.stringify(rowsProof),'overlay fixed height, keyboard/search/outside, responsive flip');
+
+      residence.querySelector('.picker>summary').scrollIntoView({block:'center',behavior:'instant'});residence.querySelector('[data-country-picker]').open=true;
       const countryList=residence.querySelector('[data-country-list]');
       await waitFor(()=>countryList.scrollHeight>countryList.clientHeight,'Country list is not scrollable');
-      if(styles(countryList).scrollbarWidth!=='none'||styles(countryList).overflowY!=='auto'||!equalSpace(residence.querySelector('.picker-body'))||!equalSpace(residence.querySelector('.picker>summary')))throw Error('Country list compact scrollbar/padding failed');
+      if(styles(countryList).scrollbarWidth!=='none'||styles(countryList).overflowY!=='auto'||!equalSpace(residence.querySelector('.picker-body'))||!['paddingTop','paddingRight','paddingBottom','paddingLeft'].every(k=>styles(residence.querySelector('.picker>summary'))[k]==='8px'))throw Error('Country list compact scrollbar/padding failed');
       countryList.scrollTop=200;if(countryList.scrollTop<100)throw Error('Hidden country list scrollbar prevented scrolling');
       countryList.scrollTop=0;
       await waitFor(()=>Math.abs(inner.clientHeight-sd.querySelector('main').getBoundingClientRect().bottom-4)<=4,'Scholarship expanded iframe did not resize to content');
@@ -469,6 +505,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       await waitFor(()=>[...sd.querySelectorAll('#institution-results button')].some(b=>b.textContent.includes('Harvard')),'US university search unavailable');
       [...sd.querySelectorAll('#institution-results button')].find(b=>b.textContent.includes('Harvard')).click();
       if(!sd.querySelector('#institution-id').value.startsWith('https://ror.org/'))throw Error('Institution stable ROR ID missing');
+      if(sd.querySelector('#institution-selected').title!==sd.querySelector('#institution-selected').textContent||sd.querySelector('#institution-picker [data-picker-full]').textContent!==sd.querySelector('#institution-selected').textContent)throw Error('Selected institution full name is not accessible');
       await chooseCountry(study,'ID','Indonesia');
       if(sd.querySelector('#institution-id').value||sd.querySelector('#institution-value').value)throw Error('Institution failed to reset after country change');
       school.open=true;inputChange(schoolSearch,'Indonesia');await waitFor(()=>sd.querySelector('#institution-results button'),'Indonesia university search unavailable');
@@ -489,7 +526,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       sw.HTMLAnchorElement.prototype.click=function(){};sd.querySelector('#export').click();if(exported)throw Error('Over-need scholarship amount was not blocked');
       inputChange(amounts[7],'-1');sd.querySelector('#export').click();if(exported)throw Error('Negative scholarship amount was not blocked');
       inputChange(amounts[7],'500.00');sd.querySelector('#export').click();
-      const draft=exported&&JSON.parse(await exported.text());if(!draft||!draft.answers['Applicant name']||draft.budget.unfundedNeed!=='900.25'||draft.budget.requested!=='500.00'||!sd.querySelector('#status').textContent.includes('No information sent'))throw Error('Local-only export or exact budget validation failed');
+      const draft=exported&&JSON.parse(await exported.text());if(!draft||Object.hasOwn(draft.answers,'Adult eligibility acknowledged')||!draft.answers['Applicant name']||draft.budget.unfundedNeed!=='900.25'||draft.budget.requested!=='500.00'||!sd.querySelector('#status').textContent.includes('No information sent'))throw Error('Local-only export or exact budget validation failed');
       // Confirm ISO minor-unit formatting beyond USD and no amount approximation.
       currency.open=true;inputChange(sd.querySelector('#currency-search'),'JPY');await waitFor(()=>[...sd.querySelectorAll('#currency-results button')].some(b=>b.textContent.startsWith('JPY')),'JPY currency unavailable');
       [...sd.querySelectorAll('#currency-results button')].find(b=>b.textContent.startsWith('JPY')).click();exported=null;inputChange(amounts[0],'1,000.25');sd.querySelector('#export').click();if(exported)throw Error('JPY fractional amount not rejected');
@@ -538,11 +575,20 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       a.d.querySelector('#currency-picker').open=true;type(a.d,a.d.querySelector('#currency-search'),'USD');await waitFor(()=>[...a.d.querySelectorAll('#currency-results button')].find(b=>b.textContent.startsWith('USD')),'Draft currency');[...a.d.querySelectorAll('#currency-results button')].find(b=>b.textContent.startsWith('USD')).click();
       type(a.d,a.form.elements['Applicant name'],'Fixture X');type(a.d,a.form.elements['Applicant name'],'Fixture ');
       type(a.d,a.form.elements['Contact email'],'incomplete@');type(a.d,a.form.elements['Start date'],'2027-0');type(a.d,a.form.elements['Tuition'],'12.');type(a.d,a.form.elements['Purpose essay'],'line one\nline tw');
-      a.form.elements['Adult eligibility acknowledged'].checked=true;change(a.d,a.form.elements['Adult eligibility acknowledged']);
+      a.form.elements['Reference consent'].checked=true;change(a.d,a.form.elements['Reference consent']);
       a.form.elements['Education status'].selectedIndex=2;change(a.d,a.form.elements['Education status']);
       a.form.querySelectorAll('.application-step')[2].open=false;await new Promise(r=>setTimeout(r,60));
+
+      // Recreate the exact previously released local draft schema by
+      // adding its single removed age checkbox at the original position.
+      const storage=a.d.defaultView.localStorage,draftKey='somniel-scholarship-local-draft-v1',oldDraft=JSON.parse(storage.getItem(draftKey));
+      const keys=oldDraft.signature.split('|'),oldIndex=keys.findIndex(k=>k==='SELECT:select-one:Education status:')+1;if(oldIndex<=0)throw Error('Prior draft migration fixture could not locate education control');
+      keys.splice(oldIndex,0,'INPUT:checkbox:Adult eligibility acknowledged:');oldDraft.signature=keys.join('|');oldDraft.fields.splice(oldIndex,0,true);storage.setItem(draftKey,JSON.stringify(oldDraft));
       let b=await makeDraftFrame();
-      if(b.form.elements['Applicant name'].value!=='Fixture '||b.form.elements['Contact email'].value!=='incomplete@'||b.form.elements['Start date'].value!=='2027-0'||b.form.elements['Tuition'].value!=='12.'||b.form.elements['Purpose essay'].value!=='line one\nline tw'||!b.form.elements['Adult eligibility acknowledged'].checked||b.form.elements['Education status'].selectedIndex!==2||b.form.querySelectorAll('.application-step')[2].open||!b.d.querySelector('#application-accordion').open||b.d.querySelector('[data-country=residence] [data-sort=geo]').getAttribute('aria-pressed')!=='true'||b.d.querySelector('[data-country=residence] [data-manual-country-name]').value!=='Fixture Territory'||b.d.querySelector('[data-country=study] [data-country-code]').value!=='GB'||b.d.querySelector('#institution-id').value!==savedInstitution||b.d.querySelector('#currency-value').value!=='USD')throw Error('Exact partial local draft, checkbox, selection or accordion restoration failed');
+      const migrated=JSON.parse(b.d.defaultView.localStorage.getItem(draftKey));
+      if(migrated.signature.includes('Adult eligibility acknowledged')||migrated.fields.length!==oldDraft.fields.length-1||b.form.elements['Adult eligibility acknowledged'])throw Error('Removed age checkbox resurrected or old draft migration discarded other values');
+
+      if(b.form.elements['Applicant name'].value!=='Fixture '||b.form.elements['Contact email'].value!=='incomplete@'||b.form.elements['Start date'].value!=='2027-0'||b.form.elements['Tuition'].value!=='12.'||b.form.elements['Purpose essay'].value!=='line one\nline tw'||!b.form.elements['Reference consent'].checked||b.form.elements['Education status'].selectedIndex!==2||b.form.querySelectorAll('.application-step')[2].open||!b.d.querySelector('#application-accordion').open||b.d.querySelector('[data-country=residence] [data-sort=geo]').getAttribute('aria-pressed')!=='true'||b.d.querySelector('[data-country=residence] [data-manual-country-name]').value!=='Fixture Territory'||b.d.querySelector('[data-country=study] [data-country-code]').value!=='GB'||b.d.querySelector('#institution-id').value!==savedInstitution||b.d.querySelector('#currency-value').value!=='USD')throw Error('Exact partial local draft, checkbox, selection or accordion restoration failed');
       // Explicit last-character deletion and manual institution state survive
       // a genuine route replacement and a newly opened iframe.
       type(b.d,b.form.elements['Applicant name'],'');
@@ -553,7 +599,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       b.form.reset();
       type(a.d,a.form.elements['Applicant name'],'Old tab must not revive');
       b=await makeDraftFrame(b.f);
-      if(b.form.elements['Applicant name'].value||b.form.elements['Contact email'].value||b.form.elements['Adult eligibility acknowledged'].checked||b.d.querySelector('#institution-value').value||b.d.querySelector('#currency-value').value||b.d.querySelector('#application-accordion').open)throw Error('Cleared draft resurrected on reload from stale tab');
+      if(b.form.elements['Applicant name'].value||b.form.elements['Contact email'].value||b.form.elements['Reference consent'].checked||b.d.querySelector('#institution-value').value||b.d.querySelector('#currency-value').value||b.d.querySelector('#application-accordion').open)throw Error('Cleared draft resurrected on reload from stale tab');
       if(viewport===320){
         const disabled=document.createElement('iframe');disabled.style.cssText='position:absolute;top:10000px;width:320px;height:1100px';disabled.setAttribute('sandbox','allow-scripts allow-same-origin');disabled.setAttribute('data-scholarship-storage','device-local');document.body.append(disabled);
         disabled.srcdoc=b.inner.srcdoc.replace('<script>','<script>Object.defineProperty(Storage.prototype,"getItem",{value(){throw Error("Storage disabled for test")}});Object.defineProperty(Storage.prototype,"setItem",{value(){throw Error("Storage disabled for test")}});');
