@@ -67,6 +67,47 @@ ${applicationCSS}
   @media(max-width:520px){header{grid-template-columns:minmax(0,1fr) auto}header img{grid-row:auto;width:56px}header h3{font-size:16px}h1{font-size:26px}h2{font-size:21px}.top-accordion>summary{display:grid;grid-template-columns:minmax(0,1fr) auto}.top-accordion>summary h2{grid-column:1}.top-accordion>summary .accordion-hint{grid-column:1}.top-accordion>summary::after{grid-column:2;grid-row:1 / span 2}.confirmation{font-size:14px}.grid{grid-template-columns:minmax(0,1fr)}}
   ${embedded?'main{padding:0;margin:0}header{margin:0}':''}
 }
+
+/* Applicant rows use a distinct, compact control rhythm. The approved
+   sixteen-pixel panel insets and page width stay untouched. */
+@media screen{
+ #worksheet{--field-height:36px;--field-inset:8px;--field-label-height:18px}
+ #worksheet .field-grid{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:var(--space)}
+ #worksheet .field-row{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;min-width:0;margin:0;padding:0}
+ #worksheet .field-label{display:block;min-width:0;height:var(--field-label-height);line-height:var(--field-label-height);font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f7f1e7}
+ #worksheet input:not([type=checkbox],[type=hidden]),#worksheet select{height:var(--field-height);min-height:var(--field-height);padding:var(--field-inset);line-height:18px;font-size:14px;margin:4px 0 0;min-width:0;max-width:100%;white-space:nowrap;text-overflow:ellipsis}
+ #worksheet .field-row>input:not([type=hidden]),#worksheet .field-row>select,#worksheet .field-row>.picker,#worksheet .field-row>.money-input{margin:0}
+ #worksheet .field-row>select{display:block;overflow:hidden}
+ #worksheet .picker{position:relative;min-width:0;margin:0;border-radius:9px;overflow:visible}
+ #worksheet .picker>summary{display:flex;align-items:center;justify-content:space-between;gap:4px;height:calc(var(--field-height) - 2px);min-height:calc(var(--field-height) - 2px);padding:var(--field-inset);line-height:18px;font-size:14px;white-space:nowrap;overflow:hidden}
+ #worksheet .picker>summary>span:first-child{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #worksheet .picker>summary>span:last-child{flex:none}
+ #worksheet .picker[open]{z-index:40}
+ #worksheet .picker-body{position:absolute;z-index:41;top:calc(100% + 4px);left:var(--picker-left,0px);right:auto;width:var(--picker-width,100%);max-width:none;max-height:var(--picker-max-height,340px);padding:var(--space);border:1px solid #b59a69;border-radius:9px;background:#10141d;box-shadow:0 14px 42px #0009;overflow-y:auto;overflow-x:hidden;overscroll-behavior:auto;scrollbar-width:none}
+ #worksheet .picker[data-picker-placement=above]>.picker-body{top:auto;bottom:calc(100% + 4px)}
+ #worksheet .picker-body .picker-controls{gap:8px}
+ #worksheet .picker-body label{margin:0 0 8px}
+ #worksheet .picker-body .segmented{gap:4px;margin:0 0 8px}
+ #worksheet .picker-body .segmented button{min-height:36px;padding:var(--field-inset)}
+ #worksheet .picker-list{min-height:72px;max-height:236px;gap:4px;overflow-y:auto;overflow-x:hidden}
+ #worksheet .picker-list button{display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:var(--field-inset);gap:8px;white-space:nowrap;overflow:hidden}
+ #worksheet .picker-option-name{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+ #worksheet .picker-list button small{display:block;flex:0 1 auto;max-width:45%;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ #worksheet .picker-list details{padding:8px;margin:0}
+ #worksheet .picker-list details>summary{min-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:8px}
+ #worksheet .picker-full-value{margin:0 0 8px;font-size:12px;line-height:1.35;overflow-wrap:anywhere;color:#e8c48c}
+ #worksheet .picker-body .manual,#worksheet #institution-more{margin-top:8px;padding:var(--field-inset);min-height:36px}
+ #worksheet .money-input{height:var(--field-height);min-height:var(--field-height);margin:0;grid-template-columns:auto minmax(0,1fr);overflow:hidden}
+ #worksheet .money-input>span{height:calc(var(--field-height) - 2px);padding:var(--field-inset);display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:18px;min-width:0;font-size:13px}
+ #worksheet .money-input input{height:calc(var(--field-height) - 2px);min-height:calc(var(--field-height) - 2px);padding:var(--field-inset);margin:0;border:0;min-width:0;text-align:right}
+ #worksheet .field-row .picker-full-value[hidden]{display:none!important}
+ @media(min-width:420px){#worksheet .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(min-width:650px){#worksheet .field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#worksheet>.application-step:nth-of-type(4) .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(min-width:1050px){#worksheet>.application-step:nth-of-type(1) .field-grid,#worksheet>.application-step:nth-of-type(2) .field-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #worksheet>.application-step:nth-of-type(2) .field-grid>.field-row:last-child{grid-column:1/-1}
+ #worksheet>.application-step:nth-of-type(3) .field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #worksheet>.application-step:nth-of-type(4) .field-grid,#worksheet>.application-step:nth-of-type(6) .field-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+}
 </style></head><body>
 <nav aria-label="Breadcrumb"><a href="${base}">Somniel</a><a href="${base}projects/">Projects</a><a href="${base}trust/">The Trust</a><span>International Scholarships</span></nav>
 <main><header><div><span class="eyebrow">Somniel Humanitarian · Proposed Initiative</span><h1>Scholarship</h1><h3>Somniel International Scholarships</h3><p>Education without unnecessary barriers. A proposed privately funded program supporting access to recognized education for promising learners facing financial obstacles.</p><span class="tag">Applications Not Yet Open</span></div><img id="scholarship-art" alt="" src="${icon}" data-alternate="${alternateIcon}"></header>
