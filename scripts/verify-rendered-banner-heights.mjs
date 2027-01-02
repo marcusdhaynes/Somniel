@@ -419,11 +419,15 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       sf.reset();if(sf.querySelector('input').value)throw Error('Scholarship clear failed');
       for(const entry of ['','trust/','projects/','subsidiaries/']){
         iframe.src='/'+entry;const navDeadline=Date.now()+timeout;
-        while(!iframe.contentDocument?.querySelector('#root nav')&&Date.now()<navDeadline)await new Promise(r=>setTimeout(r,80));
+        while((iframe.contentDocument?.location.pathname!=='/'+entry||!iframe.contentDocument?.querySelector('#root nav'))&&Date.now()<navDeadline)await new Promise(r=>setTimeout(r,80));
         const nd=iframe.contentDocument,nav=nd.querySelector('#root nav');if(!nav)throw Error('Missing main header: '+entry);
         if(viewport<768){nav.querySelector('button[aria-label="Open navigation menu"]').click();await new Promise(r=>setTimeout(r,30));}
         if([...nav.querySelectorAll('a')].some(a=>a.getAttribute('href')?.includes('scholarship')||a.textContent.trim()==='Scholarship'))throw Error('Scholarship unexpectedly present in main header: '+entry+' '+viewport);
-        if(entry==='projects/'&&![...nd.querySelectorAll('#root a')].some(a=>a.href.endsWith('/scholarship/')&&a.textContent.includes('Scholarship')))throw Error('Projects Scholarship card missing');
+        if(entry==='projects/'){
+          const ready=()=>[...nd.querySelectorAll('#root a')].some(a=>a.href.endsWith('/scholarship/')&&a.textContent.includes('Scholarship'));
+          while(!ready()&&Date.now()<navDeadline)await new Promise(r=>setTimeout(r,80));
+          if(!ready())throw Error('Projects Scholarship card missing');
+        }
       }
       results.push({scholarship:'responsive local draft export and reset, no top nav on four core routes, Projects card retained',viewport});
       results.push({ trust: 'draft status, timeline, structure, distributions, four accordions, legal references, no clipping and navigation', viewport, alignedRows });
