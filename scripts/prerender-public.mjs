@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { scholarshipPage } from './scholarship-page.mjs';
 import { projectPlatformStatus, projectPlatformIcons, knownProjectRoutes, platformLogoPaths, projectLaunchHref } from '../src/data/projectRoutes.mjs';
 import { renderProjectRoutes } from './render-project-routes.mjs';
@@ -221,6 +222,8 @@ for(const icon of Object.values(PORTFOLIO_ICONS)){
   await writeFile(join(detailDir,'index.html'),detail);
 }
 await renderProjectRoutes({base,source});
+// Verified frozen public institutional data; no network-dependent rebuild or applicant query.
+execFileSync(process.env.PYTHON || 'python3',['scripts/generate-scholarship-data.py','--from-snapshot'],{stdio:'inherit'});
 
 // The non-public routes remain client-rendered and do not expose sensitive
 // content in the build. On DreamHost, provide actual entry files for every
