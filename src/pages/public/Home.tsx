@@ -1,132 +1,42 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { useCMS } from '../../context/CMSContext';
-import { ArrowRight, Globe, Shield, Zap, TrendingUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { HOME_CHAPTERS, resolveHomeHero } from '../../data/homeOverview.mjs';
+import './Home.css';
 
 const Home: React.FC = () => {
   const { content } = useCMS();
-
-  if (!content) return null;
-
+  const hero = resolveHomeHero(content?.hero);
   return (
-    <div className="relative overflow-hidden">
-      <section className="relative min-h-[2vh] flex items-center justify-center px-4 pt-7 pb-0.5 overflow-hidden">
-        <div className="absolute -top-8 inset-x-0 bottom-0 z-0">
-          <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-accent/5 via-transparent to-bg" />
-          <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-accent/20 rounded-full blur-[120px]" />
-          <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-accent/10 rounded-full blur-[120px]" />
+    <div className="somniel-home" data-testid="somniel-home">
+      <section className="home-masthead" aria-labelledby="home-title">
+        <div className="home-editorial">
+          <p className="home-kicker">Somniel Holdings LLC</p>
+          <h1 id="home-title">{hero.title}</h1>
+          <p className="home-lede">{hero.subtitle}</p>
+          <Link className="home-primary" to="/subsidiaries">{hero.cta}<span aria-hidden="true">↗</span></Link>
         </div>
-
-        <div className="max-w-[1400px] mx-auto text-center relative z-10">
-          <motion.div
-            initial={false}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-          >
-            <span className="inline-block px-3 py-1 mb-4 text-[7px] font-bold tracking-[0.4em] uppercase bg-accent/10 text-accent border border-accent/20 rounded-full backdrop-blur-md shadow-xl shadow-accent/10">
-              The Architecture of Tomorrow
-            </span>
-            <h1 className="text-4xl md:text-6xl font-serif font-bold tracking-[-0.06em] text-fg mb-6 leading-[0.9] max-w-[90vw] mx-auto uppercase">
-              {content.hero.title.split(' ').map((word, i) => (
-                <motion.span 
-                  key={i} 
-                  initial={false}
-                  animate={{ opacity: 1, y: 0, rotateX: 0 }}
-                  transition={{ delay: Math.min(i * 0.02, 0.1), duration: 0.2, ease: 'easeOut' }}
-                  className="inline-block mr-[0.15em] last:mr-0"
-                >
-                  {word === 'Future' ? <span className="text-accent italic font-light lowercase font-serif">{word}</span> : word}
-                </motion.span>
-              ))}
-            </h1>
-            <motion.p 
-              initial={false}
-              animate={{ opacity: 0.7 }}
-              transition={{ duration: 0.2 }}
-              className="text-sm md:text-lg text-muted max-w-2xl mx-auto mb-8 leading-relaxed font-light tracking-tight"
-            >
-              {content.hero.subtitle}
-            </motion.p>
-            <div className="flex flex-col sm:flex-row items-center justify-center space-y-3 sm:space-y-0 sm:space-x-4">
-              <Link
-                to="/subsidiaries"
-                className="group relative px-6 py-2.5 overflow-hidden rounded-full bg-accent text-bg font-bold transition-all hover:scale-105 active:scale-95 shadow-xl shadow-accent/30"
-              >
-                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-500" />
-                <div className="relative flex items-center space-x-2 text-xs">
-                  <span className="tracking-tight uppercase">{content.hero.cta}</span>
-                  <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-                </div>
-              </Link>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Features Grid */}
-      <section className="py-8 bg-bg relative">
-        <div className="max-w-[1400px] mx-auto px-4 lg:px-12">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4">
-            {[
-              { icon: Globe, title: "Global Reach", desc: "Operating across multiple continents." },
-              { icon: Shield, title: "Enterprise Security", desc: "Robust governance and risk management." },
-              { icon: Zap, title: "Rapid Innovation", desc: "Accelerating growth through R&D." },
-              { icon: TrendingUp, title: "Strategic Growth", desc: "Expanding through targeted acquisitions." }
-            ].map((feature, i) => (
-              <motion.div
-                key={i}
-                initial={false}
-                animate={{ opacity: 1, y: 0 }}
-
-                transition={{ delay: Math.min(i * 0.02, 0.1), duration: 0.2, ease: 'easeOut' }}
-                className="p-3 md:p-4 rounded-[1rem] md:rounded-[1.5rem] bg-surface/20 border border-white/5 hover:border-accent/40 transition-all group relative overflow-hidden backdrop-blur-xl shadow-lg shadow-black/5"
-              >
-                <div className="absolute -top-6 -right-6 w-24 h-24 bg-accent/5 rounded-full blur-xl transition-transform group-hover:scale-150 duration-1000" />
-                <div className="w-6 h-6 md:w-8 md:h-8 bg-accent/10 rounded-lg flex items-center justify-center mb-2 md:mb-3 group-hover:rotate-[15deg] transition-transform relative z-10 duration-700 shadow-md shadow-accent/5">
-                  <feature.icon className="w-3 h-3 md:w-4 md:h-4 text-accent" />
-                </div>
-                <h3 className="text-xs md:text-base font-bold text-fg mb-1 md:mb-1.5 relative z-10 tracking-tight font-serif italic">{feature.title}</h3>
-                <p className="text-[9px] md:text-[10px] text-muted leading-relaxed relative z-10 font-light opacity-60 group-hover:opacity-100 transition-opacity duration-500">{feature.desc}</p>
-              </motion.div>
-            ))}
+        <figure className="home-crest-plate" aria-label="Somniel crest">
+          <span className="home-plate-label" aria-hidden="true">SOMNIEL</span>
+          <div className="home-crest-frame">
+            <img className="home-crest" data-testid="somniel-home-logo" src={import.meta.env.BASE_URL + 'brand/somniel.png'} alt="Somniel crest" width={829} height={1201} fetchPriority="high" decoding="async" />
           </div>
-        </div>
+          <figcaption>Technology · Creation · Stewardship</figcaption>
+        </figure>
       </section>
-
-      {/* Stats Section */}
-      <section className="py-6 border-y border-white/5 bg-surface/5 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.01] pointer-events-none" 
-             style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, var(--fg) 1px, transparent 0)', backgroundSize: '30px 30px' }} />
-        <div className="max-w-[1400px] mx-auto px-4 lg:px-12 relative z-10">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-12 text-center">
-            {[
-              { label: "Subsidiaries", value: "12+" },
-              { label: "Global Employees", value: "500+" },
-              { label: "Annual Revenue", value: "$250M+" },
-              { label: "Active Projects", value: "24+" }
-            ].map((stat, i) => (
-              <motion.div 
-                key={i} 
-                initial={false}
-                animate={{ opacity: 1, y: 0 }}
-
-                transition={{ delay: Math.min(i * 0.02, 0.1), duration: 0.2 }}
-                className="space-y-1 md:space-y-2"
-              >
-                <p className="text-2xl md:text-4xl font-serif font-bold text-fg tracking-[-0.06em] leading-none">{stat.value}</p>
-                <div className="flex items-center justify-center space-x-2">
-                  <div className="w-4 h-[1px] bg-accent/40" />
-                  <p className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] text-accent">{stat.label}</p>
-                  <div className="w-4 h-[1px] bg-accent/40" />
-                </div>
-              </motion.div>
-            ))}
-          </div>
+      <section className="home-chapters" aria-labelledby="home-chapters-title">
+        <div className="home-chapters-heading"><h2 id="home-chapters-title">Explore Somniel</h2><span aria-hidden="true">I — III</span></div>
+        <div className="home-chapter-list">
+          {HOME_CHAPTERS.map(chapter => (
+            <Link className="home-chapter" key={chapter.route} to={'/' + chapter.route}>
+              <span className="home-chapter-number" aria-hidden="true">{chapter.number}</span>
+              <span className="home-chapter-copy"><strong>{chapter.title}</strong><span>{chapter.description}</span></span>
+              <span className="home-chapter-arrow" aria-hidden="true">↗</span>
+            </Link>
+          ))}
         </div>
       </section>
     </div>
   );
 };
-
 export default Home;
