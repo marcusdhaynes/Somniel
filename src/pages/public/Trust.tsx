@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowUpRight, Building2, ChevronDown, CircleDashed, FileCheck2, FileText, GitBranch, Landmark, LockKeyhole, Scale, ShieldCheck, Sprout, Users } from 'lucide-react';
 import { TRUST_OVERVIEW as trust } from '../../data/trustOverview.mjs';
 import { DOCUMENT_CENTER as documentCenter, TRUST_DOCUMENTS as trustDocuments } from '../../data/trustDocuments.mjs';
@@ -47,6 +47,7 @@ const LegacyTree: React.FC = () => (
 
 const PortfolioGroup: React.FC<{ group: {name:string; apps:string[]}; index:number }> = ({group,index}) => {
   const {iconStyle}=useTheme();
+  const navigate=useNavigate();
   const [selected,setSelected] = useState<string|null>(null);
   const [hovered,setHovered] = useState<string|null>(null);
   const [focused,setFocused] = useState<string|null>(null);
@@ -61,7 +62,7 @@ const PortfolioGroup: React.FC<{ group: {name:string; apps:string[]}; index:numb
             aria-label={name+(selected===name?' · Activate again to open':' · Select to reveal name, then activate again to open')}
             onMouseEnter={()=>setHovered(name)} onMouseLeave={()=>setHovered(null)} onFocus={()=>setFocused(name)} onBlur={()=>setFocused(null)}
             onKeyDown={event=>{if(event.key==='Escape')setSelected(null);}}
-            onClick={()=>{ if(selected===name) window.location.assign(href); else setSelected(name); }}>
+            onClick={()=>{ if(selected===name){if(icon.route==='scholarship')navigate('/scholarship/');else window.location.assign(href);}else setSelected(name); }}>
             <img src={portfolioImage(icon,iconStyle)} alt="" width={64} height={64} />
           </button>
         </li>;
