@@ -16,13 +16,13 @@ const DashboardLayout: React.FC = () => {
 
   const getPageTitle = () => {
     const path = location.pathname.toLowerCase();
-    if (path.includes('files')) return 'My Files';
-    return '';
+    const slug=path.split('/').filter(Boolean).at(-1);
+    return ({dashboard:'Dashboard',files:'My Files',settings:'Settings',administration:'Administration',employees:'Employees','contractor-projects':'Projects',payroll:'Payroll',payscale:'Pay Scale',cms:'Content',roadmap:'Roadmap'} as Record<string,string>)[slug||'dashboard']||'Dashboard';
   };
 
   return (
-    <div className="min-h-screen bg-bg text-fg selection:bg-accent/30 selection:text-accent overflow-x-hidden">
-      <Sidebar type="dashboard" />
+    <div data-testid="unified-workspace" className="min-h-screen bg-bg text-fg selection:bg-accent/30 selection:text-accent overflow-x-hidden">
+      <Sidebar />
       
       <main className="min-h-screen flex flex-col relative z-10" style={{ paddingLeft: 'var(--sidebar-width, 8.5rem)' }}>
         {/* Top Header Bar */}
