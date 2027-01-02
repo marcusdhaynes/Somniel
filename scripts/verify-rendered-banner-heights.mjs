@@ -470,7 +470,9 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       const panel=picker.querySelector('.picker-body'),panelRect=panel.getBoundingClientRect();
       if(styles(panel).position!=='absolute'||panelRect.left<-1||panelRect.right>inner.clientWidth+1||inner.clientHeight!==beforeHeight||Math.abs(sd.querySelector('main').getBoundingClientRect().height-mainHeight)>1||Math.abs(sf.querySelectorAll('.application-step')[1].getBoundingClientRect().top-nextBefore)>1)throw Error('Opening directory pushed or clipped page');
       trigger.dispatchEvent(new sw.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(picker.open)throw Error('Escape did not close overlay');
-      trigger.dispatchEvent(new sw.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));await waitFor(()=>picker.open&&sd.activeElement===residence.querySelector('[data-search]'),'Keyboard directory search entry failed');
+      // The smoke fixture is an offscreen, opacity-zero nested iframe. Assert the focus request here; the actual foreground CDP qualification verifies focus.
+      const searchField=residence.querySelector('[data-search]'),realFocus=searchField.focus.bind(searchField);let focusRequested=false;searchField.focus=(options)=>{focusRequested=true;realFocus(options)};
+      trigger.dispatchEvent(new sw.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));await waitFor(()=>picker.open&&focusRequested,'Keyboard directory search entry failed');delete searchField.focus;
       sd.querySelector('#mission h2').dispatchEvent(new sw.MouseEvent('click',{bubbles:true}));if(picker.open)throw Error('Outside click did not close overlay');
       const currencyPicker=sd.querySelector('#currency-picker'),cs=currencyPicker.querySelector('summary'),fr=inner.getBoundingClientRect(),cb=cs.getBoundingClientRect();
       outer.defaultView.scrollTo({top:Math.max(0,outer.defaultView.scrollY+fr.top+cb.bottom-outer.defaultView.innerHeight+35),behavior:'instant'});
