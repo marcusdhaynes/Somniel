@@ -9,6 +9,64 @@ export const scholarshipPage = (base, icon, alternateIcon, embedded=false) => `<
 *{box-sizing:border-box}html{color-scheme:dark;scroll-behavior:smooth}body{margin:0;background:#11141d;color:#f7f1e7;font:16px/1.6 system-ui,sans-serif}main,nav{max-width:1080px;margin:auto;padding:18px clamp(16px,4vw,48px)}nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:14px;border-bottom:1px solid #ad95674c}a{color:#f1ce94;text-underline-offset:3px}header{margin:25px 0 22px;padding:clamp(22px,5vw,48px);border:1px solid #ac8c59;background:radial-gradient(ellipse at top right,#caa56d25,transparent 58%),#1a1e29;border-radius:26px;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center}header img{width:clamp(80px,18vw,156px);height:auto}.eyebrow,.tag{color:#edc78a;font-weight:700;font-size:12px;letter-spacing:.1em}.tag{display:inline-block;border:1px solid #d5b278;padding:5px 10px;border-radius:999px}h1,h2,h3{font-family:Georgia,serif;line-height:1.2;overflow-wrap:anywhere}h1{font-size:clamp(30px,5vw,54px);margin:.35em 0}h2{font-size:clamp(24px,3vw,34px);margin:0 0 12px}h3{font-size:20px;margin:0 0 8px}p{margin:.5em 0 1em;color:#dbdce1}section{margin:24px 0;padding:clamp(16px,3vw,28px);background:#191e29;border:1px solid #aa93634a;border-radius:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}.card,details{padding:16px;border:1px solid #bc9d6450;background:#10131c;border-radius:14px;min-width:0}details{margin:8px 0}summary{font-weight:700;cursor:pointer;color:#f6d7a6}ul,ol{padding-left:23px}li{margin:.4em 0}.notice{border-left:4px solid #e5b86c;padding:12px 16px;background:#2a251c;border-radius:8px}.steps{counter-reset:n}.steps article{counter-increment:n}.steps h3:before{content:counter(n,decimal-leading-zero) ' · ';color:#e8c48c}label{display:block;margin:10px 0;color:#f7f1e7;font-weight:650}input,textarea,select{display:block;width:100%;font:inherit;color:#fff8ec;background:#0d1017;border:1px solid #93825f;border-radius:9px;padding:10px;margin:5px 0 8px}textarea{min-height:110px;resize:vertical}input[type=checkbox]{display:inline;width:auto;margin-right:8px}button{font:inherit;font-weight:700;border:1px solid #d9b77f;color:#18140f;background:#e8c48c;border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}button.secondary{background:transparent;color:#f4d8a9}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ffdc9e;outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:8px}.score{font-size:27px;color:#e8c48c;font-weight:800}.small{font-size:13px;color:#c8cad1}footer{padding:20px;color:#c8cad1;text-align:center}@media(max-width:520px){header{grid-template-columns:1fr}header img{grid-row:1;width:85px}main,nav{padding:14px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{#worksheet{display:none}#print-draft{display:block!important;white-space:pre-wrap;overflow-wrap:anywhere;}html{color-scheme:light}body,section,.card,details,header,.notice{color:#111;background:white;border-color:#aaa}p,.small,.tag,.eyebrow,.score,summary,a{color:#222}input,textarea,select{color:#111;background:white;border-color:#aaa}nav,.actions,footer{display:none}main{max-width:none;padding:0}section{break-inside:auto}.card{break-inside:avoid}textarea{height:auto;min-height:120px}}
 ${embedded?'body{background:transparent}main{max-width:none;width:100%;margin:0;padding:0}header{margin:0 0 22px}footer,nav{display:none}section{padding:clamp(12px,2.4vw,28px)}.notice{padding:14px}header{padding:clamp(14px,3vw,42px)}button{overflow-wrap:anywhere}input,textarea,select{min-width:0}form{min-width:0}@media(max-width:340px){section{padding:11px}.card{padding:11px}h1{font-size:29px}h2{font-size:23px}header{padding:14px}header img{width:68px}}':''}
 ${applicationCSS}
+
+/* One spacing rhythm across every visible Scholarship surface. Structural
+   wrappers stay unpadded so nesting does not multiply the gutter. */
+@media screen{
+  :root{--space:8px;scrollbar-width:none;scrollbar-gutter:auto}
+  *{scrollbar-width:none}
+  *::-webkit-scrollbar{display:none;width:0;height:0}
+  body{font:15px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+  main,nav{padding:var(--space);gap:var(--space)}
+  main{display:grid;gap:var(--space)}
+  main>*,section,.card,details{margin:0}
+  header,section,.card,details,.notice,.budget-summary,.verification-checklist{padding:var(--space);border-radius:9px}
+  header{gap:var(--space);grid-template-columns:minmax(0,1fr) auto;align-items:start}
+  header img{width:clamp(56px,9vw,100px)}
+  h1{font-size:clamp(26px,3.5vw,40px);margin:var(--space) 0}
+  h2{font-size:clamp(21px,2.3vw,28px);margin:0 0 var(--space)}
+  h3{font-size:18px;margin:0 0 var(--space)}
+  p{margin:var(--space) 0}
+  p:last-child{margin-bottom:0}
+  ul,ol{padding:var(--space);margin:0;list-style-position:inside}
+  li{margin:0 0 4px}
+  li:last-child{margin-bottom:0}
+  .tag{padding:var(--space);border-radius:9px}
+  .grid{gap:var(--space);grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+  section>details,.accordion-body>details,.application-step,.budget-summary,.verification-checklist{margin-top:var(--space)}
+  .accordion-section,.top-accordion{padding:var(--space)}
+  .top-accordion{margin:0;border:0;background:transparent;padding:0}
+  .top-accordion>summary{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space);padding:0;min-height:44px}
+  .top-accordion>summary h2{margin:0}
+  .top-accordion>summary::after{position:static;margin-left:auto;font-size:22px;line-height:1}
+  .accordion-hint{font-size:12px}
+  .accordion-body{margin:var(--space) 0 0}
+  .application-step,.picker{padding:0}
+  .application-step>summary,.step-content,.picker>summary,.picker-body{padding:var(--space);gap:var(--space)}
+  summary{min-height:44px;align-content:center;line-height:1.3}
+  summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline-offset:1px}
+  .step-counter{width:28px;height:28px}
+  label,.selector-field{margin:0 0 var(--space);padding:0;min-width:0}
+  .grid>label,.grid>.selector-field{margin:0}
+  input,textarea,select{padding:var(--space);margin:4px 0 0;min-height:44px;min-width:0}
+  input[type=checkbox]{min-height:0;width:18px;height:18px;margin:3px 0 0}
+  textarea{min-height:84px}
+  button,.picker-list button,.segmented button,.manual{padding:var(--space);min-height:44px}
+  .picker{margin:4px 0 0}.picker-body label{margin-bottom:var(--space)}
+  .picker-controls,.segmented,.picker-list,.budget-summary,.actions,.confirmation{gap:var(--space)}
+  .segmented{margin:0 0 var(--space)}
+  .picker-list{max-height:260px;overflow-y:auto;overscroll-behavior:auto;scrollbar-width:none}
+  .picker-list details{padding:var(--space);margin:0}
+  .picker-list details>summary{padding:var(--space);min-height:44px}
+  .manual,#institution-more{margin-top:var(--space)}
+  .money-input{margin:4px 0 0;padding:0}
+  .money-input>span,.money-input input{padding:var(--space);margin:0}
+  .verification-checklist h3{margin:0 0 var(--space)}
+  .score{font-size:23px}
+  footer{padding:var(--space)}
+  @media(max-width:520px){header{grid-template-columns:minmax(0,1fr) auto}header img{grid-row:auto;width:56px}header h3{font-size:16px}h1{font-size:26px}h2{font-size:21px}.top-accordion>summary{display:grid;grid-template-columns:minmax(0,1fr) auto}.top-accordion>summary h2{grid-column:1}.top-accordion>summary .accordion-hint{grid-column:1}.top-accordion>summary::after{grid-column:2;grid-row:1 / span 2}.confirmation{font-size:14px}.grid{grid-template-columns:minmax(0,1fr)}}
+  ${embedded?'main{padding:0;margin:0}header{margin:0}':''}
+}
 </style></head><body>
 <nav aria-label="Breadcrumb"><a href="${base}">Somniel</a><a href="${base}projects/">Projects</a><a href="${base}trust/">The Trust</a><span>International Scholarships</span></nav>
 <main><header><div><span class="eyebrow">Somniel Humanitarian · Proposed Initiative</span><h1>Scholarship</h1><h3>Somniel International Scholarships</h3><p>Education without unnecessary barriers. A proposed privately funded program supporting access to recognized education for promising learners facing financial obstacles.</p><span class="tag">Applications Not Yet Open</span></div><img id="scholarship-art" alt="" src="${icon}" data-alternate="${alternateIcon}"></header>
