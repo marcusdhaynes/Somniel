@@ -150,7 +150,7 @@ export const TRUST_OVERVIEW = Object.freeze({
         { name: 'Somniel Media', apps: ['Pheme', 'Subversion', 'Marmaladeum', 'Calliopen'] },
         { name: 'Somniel Productivity', apps: ['Deltos', 'Mnemosyne', 'ChatGPT Backup', 'Enumu', 'Axiom', 'Calypso'] },
         { name: 'Somniel Games', apps: ['Seneternal', 'Starborn', 'Wishless'] },
-        { name: 'Somniel Humanitarian', apps: ['AMAL COIN', 'CERN COIN', 'Somniel International Scholarships'] },
+        { name: 'Somniel Humanitarian', apps: ['AMAL COIN', 'CERN COIN', 'Scholarship'] },
       ],
       collectionTitle: 'Potential Portfolio Customers',
       collection: 'Lawful commercial activity may lead to customer receipts for the relevant app or company. Only amounts actually owed to Holdings under valid arrangements would enter its commercial receipts.',
