@@ -136,6 +136,7 @@ const scholarshipShell=await readFile(join('dist','scholarship','index.html'),'u
 assert.ok(scholarshipShell.includes('id="root"')&&scholarshipShell.includes('site-static-subpage')&&scholarshipShell.includes('srcdoc=')&&scholarshipShell.includes('>Trust</a>'));
 const scholarship=scholarshipShell.replace(/&quot;/g,'"').replace(/&#39;|&#x27;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 assert.ok(scholarship.includes('Applications Not Yet Open')&&scholarship.includes("connect-src 'self'")&&scholarship.includes("form-action 'none'")&&scholarship.includes('Download Application Document')&&scholarship.includes('Scholarship Application')&&scholarship.includes('data-sort="geo"')&&scholarship.includes('data-sort="az"')&&scholarship.includes('institution-picker')&&scholarship.includes('Program Administration')&&scholarship.includes('Official Guidance')&&scholarship.includes('URL.createObjectURL')&&!scholarship.includes('type="file"'));
+assert.ok(scholarship.includes('somniel-scholarship-local-draft-v1')&&scholarship.includes('draft-storage-status')&&scholarship.includes('Clear Form')&&scholarship.includes('this browser on this device')&&!scholarship.includes('Reloading clears entries'),'Closed Scholarship local draft privacy or clear contract missing');
 const projects=await readFile(join('dist','projects','index.html'),'utf8');assert.ok(projects.includes('Scholarship')&&projects.includes('href="'+(mode==='pages'?'/Somniel/':'/')+'scholarship/"'));
 
 const dataRoot=join('dist','scholarship-data');
