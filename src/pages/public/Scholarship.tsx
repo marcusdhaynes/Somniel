@@ -13,6 +13,6 @@ const Scholarship:React.FC=()=>{
    if(event.source!==ref.current?.contentWindow||event.data?.type!=='somniel-scholarship-height')return;
    const value=Number(event.data.height);if(Number.isFinite(value)&&value>=100&&value<=100000)setHeight(Math.ceil(value));
  };window.addEventListener('message',onMessage);return()=>window.removeEventListener('message',onMessage);},[]);
- return <div className="scholarship-route" data-testid="scholarship-page"><iframe ref={ref} title="Scholarship application document" data-testid="scholarship-document" srcDoc={content} sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox" style={{height,width:'100%',display:'block',border:0,background:'transparent'}} /></div>;
+ return <div className="scholarship-route" data-testid="scholarship-page"><iframe ref={ref} title="Scholarship application document" data-testid="scholarship-document" data-scholarship-storage="device-local" srcDoc={content} sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox" style={{height,width:'100%',display:'block',border:0,background:'transparent'}} /></div>;
 };
 export default Scholarship;
