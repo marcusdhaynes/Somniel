@@ -307,9 +307,18 @@ try {
       await until("(()=>{const d=document.querySelector('[data-testid=scholarship-document]').contentDocument,l=d.querySelector('[data-country=residence] [data-country-list]');return l.scrollHeight>l.clientHeight&&l.clientHeight>100})()",name+' '+width+' country list layout');
       const compact=await evaluate("(()=>{const f=document.querySelector('[data-testid=scholarship-document]'),sd=f.contentDocument,sw=f.contentWindow,els=[...sd.querySelectorAll('header,section,.card,.notice,.application-step>summary,.step-content,.budget-summary,.verification-checklist,[data-country=residence] .picker>summary,[data-country=residence] .picker-body')],list=sd.querySelector('[data-country=residence] [data-country-list]');const bad=els.filter(e=>!['paddingTop','paddingRight','paddingBottom','paddingLeft'].every(k=>sw.getComputedStyle(e)[k]==='8px')).map(e=>e.className||e.tagName);list.scrollIntoView({block:'center',behavior:'instant'});const q=list.getBoundingClientRect(),fr=f.getBoundingClientRect();return {bad,outer:getComputedStyle(document.documentElement).scrollbarWidth,inner:sw.getComputedStyle(sd.documentElement).scrollbarWidth,list:sw.getComputedStyle(list).scrollbarWidth,overflow:sw.getComputedStyle(list).overflowY,x:fr.left+q.left+q.width/2,y:fr.top+q.top+q.height/2,padding:els.length}})()");
       assert.ok(compact.bad.length===0&&compact.outer==='none'&&compact.inner==='none'&&compact.list==='none'&&compact.overflow==='auto',name+' '+width+' compact scrollbar/layout proof '+JSON.stringify(compact));
-      assert.ok(compact.x>0&&compact.x<width&&compact.y>0&&compact.y<900,name+' '+width+' country list visible');
-      await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:Math.round(compact.x),y:Math.round(compact.y),deltaX:0,deltaY:210});
-      await until("document.querySelector('[data-testid=scholarship-document]').contentDocument.querySelector('[data-country=residence] [data-country-list]').scrollTop>40",name+' '+width+' hidden list wheel scroll');
+      await until("(()=>{const f=document.querySelector('[data-testid=scholarship-document]');return f.clientHeight>=f.contentDocument.querySelector('main').getBoundingClientRect().bottom-1})()",name+' '+width+' stable expanded list iframe');
+      let wheelMoved=false;let wheelHit;
+      for(let attempt=0;attempt<3&&!wheelMoved;attempt++){
+        await evaluate("document.querySelector('[data-testid=scholarship-document]').contentDocument.querySelector('[data-country=residence] [data-country-list]').scrollIntoView({block:'center',behavior:'instant'});true");await wait(160);
+        wheelHit=await evaluate("(()=>{const f=document.querySelector('[data-testid=scholarship-document]'),d=f.contentDocument,l=d.querySelector('[data-country=residence] [data-country-list]'),q=l.getBoundingClientRect(),fr=f.getBoundingClientRect(),lx=q.left+q.width/2,ly=q.top+q.height/2,x=fr.left+lx,y=fr.top+ly;return {x,y,outer:document.elementFromPoint(x,y)===f,inner:l.contains(d.elementFromPoint(lx,ly)),top:l.scrollTop}})()");
+        if(wheelHit.top>40){wheelMoved=true;break;}
+        if(!wheelHit.outer||!wheelHit.inner||wheelHit.x<=0||wheelHit.x>=width||wheelHit.y<=0||wheelHit.y>=900)continue;
+        await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:Math.round(wheelHit.x),y:Math.round(wheelHit.y)});
+        await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:Math.round(wheelHit.x),y:Math.round(wheelHit.y),deltaX:0,deltaY:210});
+        await wait(450);wheelMoved=await evaluate("document.querySelector('[data-testid=scholarship-document]').contentDocument.querySelector('[data-country=residence] [data-country-list]').scrollTop>40");
+      }
+      assert.ok(wheelMoved,name+' '+width+' hidden list real wheel scroll '+JSON.stringify(wheelHit));
       if(name==='canonical'&&[1920,390,320].includes(width)){const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});await writeFile(join('trust-live-evidence','scholarship-compact-dropdown-'+width+'.png'),Buffer.from(shot.data,'base64'));}
 
       await enter();await until("!document.querySelector('[data-testid=scholarship-document]').contentDocument.querySelector('[data-country=residence] .picker').open",name+' '+width+' country dropdown keyboard close');
