@@ -1,0 +1,78 @@
+/* Homepage only: the crest is the visual anchor, not a generic card illustration.
+   Shared with the static handoff, so it remains composed before client hydration. */
+:is(.somniel-home,#somniel-static-shell .somniel-home){
+  --home-gold:#a47b37;--home-rule:color-mix(in srgb,var(--fg,#1a1a1a) 19%,transparent);
+  box-sizing:border-box;width:min(100%,1280px);max-width:1280px;margin:0 auto;
+  padding:clamp(24px,4vw,68px) clamp(16px,5vw,80px) clamp(28px,5vw,76px);text-align:left;
+}
+.dark :is(.somniel-home,#somniel-static-shell .somniel-home){--home-gold:#e8c48c;}
+:is(.somniel-home,#somniel-static-shell .somniel-home) .home-masthead{
+  display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr);align-items:center;gap:clamp(28px,5vw,80px);
+  border-top:1px solid var(--home-rule);padding-top:clamp(22px,3vw,40px);margin-bottom:clamp(36px,5vw,72px);
+}
+:is(.somniel-home,#somniel-static-shell .somniel-home) .home-kicker{
+  color:var(--home-gold);font:700 11px/1.3 var(--font-sans,system-ui);text-transform:uppercase;
+  letter-spacing:.22em;margin:0 0 24px;max-width:none;
+}
+:is(.somniel-home,#somniel-static-shell .somniel-home) h1{
+  font-family:var(--font-serif,Georgia,serif);font-size:clamp(38px,5.9vw,85px);font-weight:500;
+  color:var(--fg,#1a1a1a);letter-spacing:-.054em;line-height:.99;
+  margin:0 0 24px;max-width:12ch;text-wrap:balance;overflow-wrap:anywhere;
+}
+:is(.somniel-home,#somniel-static-shell .somniel-home) .home-lede{
+  font:400 clamp(15px,1.5vw,18px)/1.65 var(--font-sans,system-ui);max-width:42ch;
+  color:var(--muted,#6b6b6b);margin:0 0 28px;overflow-wrap:anywhere;
+}
+:is(.somniel-home,#somniel-static-shell .somniel-home) .home-primary{
+  min-height:44px;display:inline-flex;align-items:center;justify-content:space-between;gap:24px;padding:12px 17px;
+  color:#171b24;background:#e8c48c;text-decoration:none;font:650 13px/1.35 var(--font-sans,system-ui);
+  border:1px solid #c8a66e;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;
+}
+.somniel-home .home-primary:hover{background:#f1d5a7;}
+.somniel-home a:focus-visible{outline:2px solid var(--home-gold);outline-offset:4px;}
+:is(.somniel-home,#somniel-static-shell .somniel-home) .home-crest-plate{
+  position:relative;display:grid;grid-template-rows:auto 1fr auto;place-items:center;gap:12px;
+  isolation:isolate;box-sizing:border-box;margin:0;padding:clamp(18px,2.7vw,36px);
+  border:1px solid #9b845e;background:radial-gradient(ellipse at 50% 48%,#313b48 0,#222a36 46%,#141a23 100%);
+  color:#ebd8b4;min-width:0;min-height:clamp(340px,37vw,510px);
+}
+.home-crest-plate::after{content:"";position:absolute;inset:8px;border:1px solid #b69b654d;pointer-events:none;z-index:-1;}
+.home-plate-label{font:600 10px/1.2 var(--font-sans,system-ui);letter-spacing:.32em;padding-left:.32em;}
+.home-crest-frame{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0;}
+.home-crest-frame::before,.home-crest-frame::after{
+  content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(100%,350px);aspect-ratio:1;border:1px solid #d8c18d26;border-radius:50%;z-index:-1;pointer-events:none;
+}
+.home-crest-frame::after{width:min(77%,270px);border-style:dashed;}
+.somniel-home .home-crest{display:block;position:relative;width:clamp(154px,19vw,265px);max-width:85%;
+  height:auto;aspect-ratio:829/1201;object-fit:contain;filter:drop-shadow(0 12px 12px #070b125c);}
+.somniel-home .home-crest-plate figcaption{font:500 10px/1.5 var(--font-sans,system-ui);text-align:center;letter-spacing:.11em;color:#efe2ca;}
+.somniel-home .home-chapters{border-top:1px solid var(--home-rule);}
+.somniel-home .home-chapters-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:16px 0 18px;}
+:is(.somniel-home,#somniel-static-shell .somniel-home) .home-chapters-heading h2{
+  font:500 clamp(24px,3vw,36px)/1.15 var(--font-serif,Georgia,serif);letter-spacing:-.03em;margin:0;color:var(--fg,#1a1a1a);
+}
+.somniel-home .home-chapters-heading>span{color:var(--home-gold);letter-spacing:.2em;font-size:10px;font-weight:600;}
+.somniel-home .home-chapter-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--home-rule);}
+.somniel-home .home-chapter{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:13px;padding:20px 18px 24px 0;
+  text-decoration:none;color:var(--fg,#1a1a1a);border-top:1px solid var(--home-rule);min-width:0;
+}
+.somniel-home .home-chapter+.home-chapter{padding-left:18px;border-left:1px solid var(--home-rule);}
+.somniel-home .home-chapter-copy{display:grid;gap:8px;min-width:0;}
+.somniel-home .home-chapter-copy strong{font:500 clamp(18px,2vw,25px)/1.15 var(--font-serif,Georgia,serif);overflow-wrap:anywhere;}
+.somniel-home .home-chapter-copy>span{font:400 13px/1.55 var(--font-sans,system-ui);color:var(--muted,#6b6b6b);}
+.somniel-home .home-chapter-number,.somniel-home .home-chapter-arrow{font:600 12px/1.5 var(--font-sans,system-ui);color:var(--home-gold);}
+.somniel-home .home-chapter:hover .home-chapter-copy strong{text-decoration:underline;text-underline-offset:4px;}
+@media(max-width:760px){
+  :is(.somniel-home,#somniel-static-shell .somniel-home) .home-masthead{grid-template-columns:1fr;gap:26px;}
+  .somniel-home .home-crest-plate{grid-row:1;}
+  :is(.somniel-home,#somniel-static-shell .somniel-home) .home-crest-plate{min-height:300px;}
+  .somniel-home .home-crest{width:150px;}
+  :is(.somniel-home,#somniel-static-shell .somniel-home) .home-kicker{margin-bottom:12px;}
+  :is(.somniel-home,#somniel-static-shell .somniel-home) h1{margin-bottom:15px;max-width:15ch;}
+  :is(.somniel-home,#somniel-static-shell .somniel-home) .home-lede{margin-bottom:18px;}
+  .somniel-home .home-chapter-list{grid-template-columns:1fr;}
+  .somniel-home .home-chapter+.home-chapter{padding-left:0;border-left:0;}
+  .somniel-home .home-chapter{padding:17px 2px 17px 0;}
+}
