@@ -5,6 +5,7 @@ import { TRUST_OVERVIEW as trust } from '../src/data/trustOverview.mjs';
 import { PORTFOLIO_ICONS, portfolioLink, portfolioSvg, portfolioDesignColor, portfolioDesignSvg } from '../src/data/trustPortfolioIcons.mjs';
 import { DOCUMENT_CENTER as docCenter, TRUST_DOCUMENTS as docs } from '../src/data/trustDocuments.mjs';
 import { PUBLIC_DEFAULTS, withPublishedLeadership } from '../src/data/publicFallback.mjs';
+import { HOME_HERO, HOME_CHAPTERS, resolveHomeHero } from '../src/data/homeOverview.mjs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 const mode = process.argv[2];
@@ -35,7 +36,7 @@ for(const route of ['login','auth-bridge','dashboard','dashboard/files','dashboa
   assert.ok(html.includes('<div id="root"></div>')&&!html.includes('<div id="somniel-static-shell"')&&!html.includes('Admin Control Center'),'Private route must contain only the client mount, never management data: '+route);
 }
 for (const [route,title] of [
-  ['','The Architecture of Tomorrow'], ['projects','Future Initiatives'],
+  ['',HOME_HERO.title], ['projects','Future Initiatives'],
 ['subsidiaries','Subsidiary Businesses'],
   ['trust',trust.title],
   ['crypto','Crypto'], ['games','Games']
@@ -49,6 +50,18 @@ for (const [route,title] of [
   const trustHref = (mode === 'pages' ? '/Somniel/' : '/') + 'trust/';
   assert.ok(html.includes('href="' + trustHref + '">Trust</a>'), 'Trust link missing in no-JS navigation');
   assert.ok(!html.match(/<nav>[\s\S]*?<\/nav>/)?.[0].includes('scholarship/'),'Scholarship should remain absent from main navigation');
+  if (route === '') {
+    assert.ok(html.includes('data-testid="somniel-home-logo" src="'+brandBase+'brand/somniel.png"'));
+    assert.ok(html.includes('id="somniel-home-first-paint"'));
+    assert.ok(html.includes(HOME_HERO.subtitle));
+    assert.deepEqual(resolveHomeHero(PUBLIC_DEFAULTS.hero), HOME_HERO);
+    assert.equal(resolveHomeHero({title:'Custom headline'}).title,'Custom headline');
+    for (const chapter of HOME_CHAPTERS) {
+      assert.ok(html.includes('class="home-chapter" href="'+brandBase+chapter.route+'/"'));
+      assert.ok(html.includes(chapter.title) && html.includes(chapter.description));
+    }
+    assert.ok(!html.includes('Annual Revenue') && !html.includes('$250M+'));
+  }
   if (route === 'trust') {
     const visibleCopy = [trust.headline, trust.introduction, trust.status, trust.draftDate, trust.statusDescription, trust.proposedInterest, trust.ownershipLabel, trust.ownershipNote, trust.conceptTitle, trust.concept, trust.valuesTitle, trust.timelineTitle, trust.structureTitle, trust.structureIntro, trust.transferLabel, trust.roleNote, trust.distributionTitle, trust.distributionIntro, trust.recipientTitle, trust.governanceTitle, trust.reviewTitle, trust.reviewIntro, trust.referencesTitle, trust.closing, trust.notice,
       ...[trust.values, trust.timeline, Object.values(trust.structure), trust.distribution, trust.recipients, trust.governance, trust.review].flat().flatMap(v => [v.title,v.description])];
