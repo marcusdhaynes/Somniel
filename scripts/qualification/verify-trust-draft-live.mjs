@@ -282,6 +282,18 @@ try {
       assert.ok(await evaluate("document.querySelector('#worksheet').reset(); !document.querySelector('#worksheet input').value"));
       await send('Page.navigate',{url:new URL('projects/',base).href});await until("Array.from(document.querySelectorAll('#root a')).some(a=>a.href.endsWith('/scholarship/'))",name+' '+width+' Projects scholarship link');
       await send('Page.navigate',{url:new URL('scholarships/',base).href});await until("location.pathname.endsWith('/scholarship/')&&document.querySelector('h1')?.textContent==='Scholarship'",name+' '+width+' plural alias redirect');
+      for(const entry of ['','trust/','projects/','subsidiaries/']){
+        await send('Page.navigate',{url:new URL(entry,base).href});await until("location.pathname==="+JSON.stringify(new URL(entry,base).pathname)+"&&document.querySelector('#root nav')!==null",name+' '+width+' primary header '+entry);
+        if(width<768){
+          await until("Array.from(document.querySelectorAll('#root nav button')).some(b=>b.getAttribute('aria-label')==='Open navigation menu')",name+' '+width+' mobile toggle');
+          await evaluate("Array.from(document.querySelectorAll('#root nav button')).find(b=>b.getAttribute('aria-label')==='Open navigation menu').click()");
+          await until("document.querySelector('#root nav button[aria-expanded=true]')!==null",name+' '+width+' menu expanded');
+        }
+        assert.ok(await evaluate("Array.from(document.querySelectorAll('#root nav a')).every(a=>!a.href.includes('/scholarship/')&&a.textContent.trim()!=='Scholarship')"),name+' '+width+' '+entry+' Scholarship must not appear in main nav');
+        if(entry==='projects/')await until("Array.from(document.querySelectorAll('#root a')).some(a=>a.href.endsWith('/scholarship/')&&a.textContent.includes('Scholarship'))",name+' '+width+' retained Projects entry');
+        if(entry==='trust/')await until("document.querySelector('[data-app=Scholarship]')!==null",name+' '+width+' retained Trust portfolio card');
+      }
+      console.log('SCHOLARSHIP HEADER ABSENT',name,width,'4 public routes, mobile menu opened where relevant, retained entry cards');
       console.log('SCHOLARSHIP',name,width,'closed local-only worksheet export, reset, no overflow, Projects link');
       console.log('PORTFOLIO NAVIGATION',name,width,'first Enter reveals, second opens dedicated page');
       console.log('PASS',name,width,'actual Chrome; paired ownership row geometry, independent direct-ownership Vanguard branch, dashed license link, readiness and safeguards, Title Case labels, unchanged sentence-case question, charcoal hero, gold emblem, neutral dark ownership card, draft and conditional ownership, diagram, flow, four accordions, legal refs, nav/footer, light/dark, no clipping',JSON.stringify({heroWidth:details.heroWidth,heroHeight:details.heroHeight}));
