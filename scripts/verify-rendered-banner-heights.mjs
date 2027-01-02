@@ -51,7 +51,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       const site=iframe.contentDocument,footer=site.querySelector('[data-testid="somniel-footer"]'),footInner=footer?.querySelector('.somniel-footer-inner');
       const brands=[site.querySelector('[data-testid="somniel-header-logo"]'),site.querySelector('[data-testid="somniel-footer-logo"]')];
       const logoDeadline=Date.now()+timeout;while(brands.some(img=>!img?.complete||!img?.naturalWidth)&&Date.now()<logoDeadline)await new Promise(r=>setTimeout(r,50));
-      if(brands.some(img=>!img?.complete||img.naturalWidth!==img.naturalHeight||!img.src.endsWith('/brand/somniel.svg')||Math.abs(img.getBoundingClientRect().width-img.getBoundingClientRect().height)>1))throw Error('Somniel logo is not loaded square and intact at '+viewport);
+      if(brands.some(img=>!img?.complete||img.naturalWidth!==829||img.naturalHeight!==1201||!img.src.endsWith('/brand/somniel.png')||Math.abs(img.getBoundingClientRect().width/img.getBoundingClientRect().height-829/1201)>.02))throw Error('Original Somniel crest not loaded at correct full aspect at '+viewport);
       const fbox=footer?.getBoundingClientRect(),padding=footInner&&site.defaultView.getComputedStyle(footInner).padding;
       if(!fbox||fbox.height>(viewport>760?46:82)||padding!=='6px'||footer.scrollWidth>footer.clientWidth+1)throw Error('Footer not condensed at '+viewport+': '+JSON.stringify({h:fbox?.height,padding}));
       for(const l of footer.querySelectorAll('a')){const b=l.getBoundingClientRect();if(b.left<fbox.left-1||b.right>fbox.right+1||b.top<fbox.top-1||b.bottom>fbox.bottom+1||b.height<24)throw Error('Footer link clipped or undersized: '+l.textContent);}
@@ -66,6 +66,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       const intro = hero?.querySelector('.public-section-intro');
       if (!hero || !heading || !intro) throw Error(page + ' missing shared hero layout');
       const h = hero.getBoundingClientRect();
+      const navbarBottom=site.querySelector('#root nav').getBoundingClientRect().bottom;if(h.top<navbarBottom+10)throw Error(page+' content begins beneath fixed header at '+viewport+': '+JSON.stringify({top:h.top,navbarBottom}));
       const headingBox = heading.getBoundingClientRect();
       const introBox = intro.getBoundingClientRect();
       const expectedHero = viewport <= 640 ? 204 : 224;
@@ -426,6 +427,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       while(!iframe.contentDocument?.querySelector('[data-testid="scholarship-document"]')?.contentDocument?.querySelector('#worksheet')&&Date.now()<opened)await new Promise(r=>setTimeout(r,80));
       const outer=iframe.contentDocument,inner=outer.querySelector('[data-testid="scholarship-document"]'),sd=inner?.contentDocument,sw=inner?.contentWindow,sf=sd?.querySelector('#worksheet');
       if(!sf||outer.location.pathname!=='/scholarship/'||outer.querySelector('#root nav')!==existingNav||!sd.body.textContent.includes('Applications Not Yet Open')||sd.documentElement.scrollWidth>inner.clientWidth+2)throw Error('Scholarship page or responsive layout failed at '+viewport);
+      if(inner.getBoundingClientRect().top<outer.querySelector('#root nav').getBoundingClientRect().bottom+10)throw Error('Scholarship begins beneath fixed header at '+viewport);
       const opening=sd.querySelector('#application-accordion');if(opening.open)throw Error('Application should be an accordion initially closed');opening.open=true;
       if(!sd.querySelector('#founder .top-accordion')||[...sd.querySelectorAll('.top-accordion')].filter(d=>!d.open).length<2)throw Error('Administrative and guidance accordions missing or not closed');
       const waitFor=async(predicate,label)=>{const deadline=Date.now()+timeout;while(!predicate()&&Date.now()<deadline)await new Promise(r=>setTimeout(r,60));if(!predicate())throw Error(label);};
@@ -439,7 +441,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       };
       const residence=sd.querySelector('[data-country=residence]'),study=sd.querySelector('[data-country=study]');
       await waitFor(()=>residence.querySelectorAll('[data-country-list] button').length>200,'Global country directory failed');
-      const styles=el=>sw.getComputedStyle(el),equalSpace=el=>{const c=styles(el);return ['paddingTop','paddingRight','paddingBottom','paddingLeft'].every(k=>c[k]==='8px');};
+      const styles=el=>sw.getComputedStyle(el),equalSpace=el=>{const c=styles(el);return ['paddingTop','paddingRight','paddingBottom','paddingLeft'].every(k=>c[k]==='12px');};
       const compactElements=[...sd.querySelectorAll('header,section,.card,.notice,.application-step>summary,.step-content,.budget-summary,.verification-checklist')];
       if(compactElements.some(el=>!equalSpace(el)))throw Error('Nonuniform Scholarship inset '+compactElements.filter(el=>!equalSpace(el)).map(el=>el.className||el.tagName).join(','));
       if(outer.defaultView.getComputedStyle(outer.documentElement).scrollbarWidth!=='none'||styles(sd.documentElement).scrollbarWidth!=='none')throw Error('Scholarship scrollbar chrome not hidden');
@@ -497,7 +499,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       exported=null;sd.querySelector('#export-cycle').click();const cycleDraft=exported&&JSON.parse(await exported.text());if(!cycleDraft?.status.includes('NOT APPROVED OR OPEN')||cycleDraft.checks.secureIntake!=='Outstanding')throw Error('Founder local cycle draft failed');
       founder.open=false;
       const resources=sw.performance.getEntriesByType('resource').map(e=>new URL(e.name)).filter(url=>/^https?:$/.test(url.protocol)).map(url=>url.pathname);if(resources.some(path=>!path.includes('/scholarship-data/')))throw Error('Unexpected remote request in local application: '+JSON.stringify(resources));
-      const widthCheck=(d)=>{const region=d.querySelector('[data-site-content="80-percent"]');if(!region)throw Error('Missing shared width');const r=region.getBoundingClientRect(),w=d.body.clientWidth,viewportClient=d.documentElement.clientWidth;if(viewportClient-w>4.1||w>viewportClient+1||Math.abs(r.width-w*.8)>1.1||Math.abs(r.left-w*.1)>1.1||Math.abs(w-r.right-w*.1)>1.1||d.documentElement.scrollWidth>viewportClient+2)throw Error('Incorrect 80% page geometry '+JSON.stringify({width:r.width,left:r.left,right:r.right,w,viewportClient,path:d.location.pathname}));};
+      const widthCheck=(d)=>{const region=d.querySelector('[data-site-content="80-percent"]');if(!region)throw Error('Missing shared width');const r=region.getBoundingClientRect(),w=d.body.clientWidth,viewportClient=d.documentElement.clientWidth,nav=d.querySelector('#root nav'),first=region.firstElementChild;if(nav&&first&&first.getBoundingClientRect().top<nav.getBoundingClientRect().bottom+10)throw Error('Subpage begins beneath fixed header '+d.location.pathname+' '+JSON.stringify({top:first.getBoundingClientRect().top,header:nav.getBoundingClientRect().bottom}));if(viewportClient-w>4.1||w>viewportClient+1||Math.abs(r.width-w*.8)>1.1||Math.abs(r.left-w*.1)>1.1||Math.abs(w-r.right-w*.1)>1.1||d.documentElement.scrollWidth>viewportClient+2)throw Error('Incorrect 80% page geometry '+JSON.stringify({width:r.width,left:r.left,right:r.right,w,viewportClient,path:d.location.pathname}));};
       widthCheck(outer);
       const heightDeadline=Date.now()+timeout;
       while(inner.clientHeight<sd.querySelector('main').getBoundingClientRect().bottom-1&&Date.now()<heightDeadline)await new Promise(r=>setTimeout(r,80));
