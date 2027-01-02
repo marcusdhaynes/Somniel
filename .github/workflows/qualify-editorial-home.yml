@@ -23,7 +23,7 @@ jobs:
           profile=$(mktemp -d)
           google-chrome --headless=new --no-sandbox --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir="$profile" about:blank >/tmp/home-chrome.log 2>&1 &
           chrome_pid=$!
-          trap 'kill "$chrome_pid" 2>/dev/null || true; rm -rf "$profile"' EXIT
+          trap 'kill "$chrome_pid" 2>/dev/null || true; wait "$chrome_pid" 2>/dev/null || true' EXIT
           for n in $(seq 1 30); do if curl -fsS http://127.0.0.1:9222/json/list >/dev/null; then break; fi; sleep 1; done
           TARGETS=http://127.0.0.1:8765/ node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
