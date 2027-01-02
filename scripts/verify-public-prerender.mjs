@@ -17,7 +17,7 @@ for (const [route,title] of [
 ]) {
   const file = join('dist',route,'index.html');
   const html = await readFile(file,'utf8');
-  if (!html.includes('<div id="somniel-static-shell">') || !html.includes(title) ||
+  if (!html.includes('<div id="somniel-static-shell"') || !html.includes(title) ||
     !html.includes(prefix) || !html.includes('id="root"')) {
     throw new Error('Broken pre-rendered page '+file);
   }
@@ -123,6 +123,8 @@ assert.equal(normalizedCurrent[1].bio,'custom CEO bio');
 assert.equal(currentCustomCEO.role,'Chief Executive Officer (Independent Contractor)');
 console.log('PASS leadership: exact role/name, saved legacy hydration, no duplicates, custom entries retained, no input mutation.');
 
-const scholarship=await readFile(join('dist','scholarship','index.html'),'utf8');
+const scholarshipShell=await readFile(join('dist','scholarship','index.html'),'utf8');
+assert.ok(scholarshipShell.includes('id="root"')&&scholarshipShell.includes('site-static-subpage')&&scholarshipShell.includes('srcdoc=')&&scholarshipShell.includes('>Trust</a>'));
+const scholarship=scholarshipShell.replace(/&quot;/g,'"').replace(/&#39;|&#x27;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 assert.ok(scholarship.includes('Applications Not Yet Open')&&scholarship.includes("connect-src 'none'")&&scholarship.includes("form-action 'none'")&&scholarship.includes('Download Application Document')&&scholarship.includes('URL.createObjectURL')&&!scholarship.includes('type="file"'));
 const projects=await readFile(join('dist','projects','index.html'),'utf8');assert.ok(projects.includes('Scholarship')&&projects.includes('href="'+(mode==='pages'?'/Somniel/':'/')+'scholarship/"'));
