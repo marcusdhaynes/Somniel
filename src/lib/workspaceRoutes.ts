@@ -15,7 +15,7 @@ export const LEGACY_ADMIN_DESTINATIONS: Readonly<Record<string,string>> = Object
 });
 export const WORKSPACE_PATHS = new Set(['/dashboard','/dashboard/files','/dashboard/settings',...WORKSPACE_ADMIN_PATHS]);
 export function canonicalWorkspacePath(value: unknown): string {
-  if (typeof value !== 'string') return '/dashboard';
+  if (typeof value !== 'string' || !value.startsWith('/')) return '/dashboard';
   const path=value.replace(/\/+$/,'');
   return LEGACY_ADMIN_DESTINATIONS[path] || (WORKSPACE_PATHS.has(path) ? path : '/dashboard');
 }
