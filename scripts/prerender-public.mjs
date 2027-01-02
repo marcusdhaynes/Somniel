@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { canonicalAppName, canonicalAppRepo, canonicalAppUrl } from '../src/data/appOrigins.mjs';
 import { PUBLIC_DEFAULTS as data } from '../src/data/publicFallback.mjs';
 import { TRUST_OVERVIEW as trust } from '../src/data/trustOverview.mjs';
-import { PORTFOLIO_ICONS, portfolioLink, portfolioImage, portfolioSvg } from '../src/data/trustPortfolioIcons.mjs';
+import { PORTFOLIO_ICONS, portfolioLink, portfolioImage, portfolioSvg, portfolioDesignSvg, portfolioDesignColor } from '../src/data/trustPortfolioIcons.mjs';
 import { DOCUMENT_CENTER as documentCenter, TRUST_DOCUMENTS as trustDocs } from '../src/data/trustDocuments.mjs';
 
 // Static, meaningful HTML is available before React and Firebase execute.
@@ -158,7 +158,7 @@ const pages = {
     text: 'Experimental ventures and emerging technologies architected to redefine the boundaries of modern enterprise.',
     cards: apps.filter(app => app.name.toLowerCase() !== 'wishless').map(app => card(app.name, 'Published Somniel application', app.thumbnail,
       projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') + '<h2 style="grid-column:1/-1">Video Games</h2>' + apps.filter(app => app.name.toLowerCase() === 'wishless').map(app => card(app.name, 'Fantasy adventure video game', app.thumbnail, projectLaunchHref(app.repo, app.url, base), staticDownloads(app))).join('') +
-      card('Scholarship', 'Proposed educational support program · Applications Not Yet Open', base+'trust/portfolio-icons/scholarship.svg', base+'scholarship/') + data.projects.map(x => card(x.name, x.description)).join('')
+      card('Scholarship', 'Proposed educational support program · Applications Not Yet Open', base+'trust/portfolio-icons/enamel/scholarship.svg', base+'scholarship/') + data.projects.map(x => card(x.name, x.description)).join('')
   },
   crypto: {
     title: 'Crypto | Somniel',
@@ -207,6 +207,8 @@ for(const icon of Object.values(PORTFOLIO_ICONS)){
   const iconDir=join('dist','trust','portfolio-icons');
   await mkdir(iconDir,{recursive:true});
   await writeFile(join(iconDir,icon.slug+'.svg'),portfolioSvg(icon));
+  await mkdir(join(iconDir,'enamel'),{recursive:true});
+  await writeFile(join(iconDir,'enamel',icon.slug+'.svg'),portfolioDesignSvg(icon));
   if(icon.route!==null)continue;
   const detailDir=join('dist','trust','portfolio',icon.slug);
   await mkdir(detailDir,{recursive:true});
@@ -234,7 +236,7 @@ if (mode === 'dreamhost') {
 console.log('Pre-rendered seven public HTML pages and kept private routes client-only for ' + mode + '.');
 
 await mkdir(join('dist','scholarship'),{recursive:true});
-await writeFile(join('dist','scholarship','index.html'), scholarshipPage(base, portfolioImage(PORTFOLIO_ICONS['Scholarship'])));
+await writeFile(join('dist','scholarship','index.html'), scholarshipPage(base, portfolioImage(PORTFOLIO_ICONS['Scholarship']), portfolioImage(PORTFOLIO_ICONS['Scholarship'],'stitched')));
 
 // Keep the already published plural URL as a non-duplicating compatibility redirect.
 await mkdir(join('dist','scholarships'),{recursive:true});
