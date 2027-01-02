@@ -49,9 +49,9 @@ const Projects: React.FC = () => {
       <CryptoSection />
       <section className="mx-auto max-w-7xl px-6 py-4 lg:px-12" aria-label="Somniel Humanitarian">
         <h2 className="font-serif text-xl font-semibold text-fg mb-2">Humanitarian Initiatives</h2>
-        <a href={import.meta.env.BASE_URL+'scholarships/'} className="flex gap-4 items-center rounded-2xl border border-accent/30 bg-white/[0.02] hover:border-accent p-4 text-fg">
-          <img src={portfolioImage(PORTFOLIO_ICONS['Somniel International Scholarships'])} alt="" width={72} height={72} />
-          <div className="min-w-0"><h3 className="font-serif font-bold text-lg">Somniel International Scholarships</h3><p className="text-sm text-muted">Proposed educational support program · Applications Not Yet Open</p><span className="text-accent text-sm font-semibold">Explore Program →</span></div>
+        <a href={import.meta.env.BASE_URL+'scholarship/'} className="flex gap-4 items-center rounded-2xl border border-accent/30 bg-white/[0.02] hover:border-accent p-4 text-fg">
+          <img src={portfolioImage(PORTFOLIO_ICONS['Scholarship'])} alt="" width={72} height={72} />
+          <div className="min-w-0"><h3 className="font-serif font-bold text-lg">Scholarship</h3><p className="text-sm text-muted">Proposed educational support program · Applications Not Yet Open</p><span className="text-accent text-sm font-semibold">Explore Program →</span></div>
         </a>
       </section>
 

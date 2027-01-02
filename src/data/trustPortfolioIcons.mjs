@@ -225,7 +225,7 @@ const specs = [
     "<ellipse cx='32' cy='32' rx='20' ry='8'/><ellipse cx='32' cy='32' rx='20' ry='8' transform='rotate(60 32 32)'/><ellipse cx='32' cy='32' rx='20' ry='8' transform='rotate(120 32 32)'/><circle cx='32' cy='32' r='3' fill='currentColor'/>",
     null
   ],
-  ["Somniel International Scholarships","scholarships","app","#d8a968","Proposed privately funded educational initiative","<path d='M9 19l23-10 23 10-23 10zM16 27l16 7 16-7v10q-16 12-32 0zM50 23h4v17h-4zM11 44q11-5 20 2v10q-10-6-20-2zm22 2q9-7 20-2v10q-10-4-20 2z'/>","scholarships"]
+  ["Scholarship","scholarship","app","#d8a968","Proposed privately funded educational initiative","<path d='M9 19l23-10 23 10-23 10zM16 27l16 7 16-7v10q-16 12-32 0zM50 23h4v17h-4zM11 44q11-5 20 2v10q-10-6-20-2zm22 2q9-7 20-2v10q-10-4-20 2z'/>","scholarship"]
 ];
 export const PORTFOLIO_ICONS = Object.freeze(Object.fromEntries(specs.map(([name,slug,kind,color,description,art,route])=>[name,Object.freeze({name,slug,kind,color,description,art,route})])));
 export const portfolioLink = (icon,base) => icon.route===null ? base+'trust/portfolio/'+icon.slug+'/' : icon.route==='' ? base : base+icon.route+'/';
