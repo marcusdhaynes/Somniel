@@ -428,6 +428,23 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       };
       const residence=sd.querySelector('[data-country=residence]'),study=sd.querySelector('[data-country=study]');
       await waitFor(()=>residence.querySelectorAll('[data-country-list] button').length>200,'Global country directory failed');
+      const styles=el=>sw.getComputedStyle(el),equalSpace=el=>{const c=styles(el);return ['paddingTop','paddingRight','paddingBottom','paddingLeft'].every(k=>c[k]==='8px');};
+      const compactElements=[...sd.querySelectorAll('header,section,.card,.notice,.application-step>summary,.step-content,.budget-summary,.verification-checklist')];
+      if(compactElements.some(el=>!equalSpace(el)))throw Error('Nonuniform Scholarship inset '+compactElements.filter(el=>!equalSpace(el)).map(el=>el.className||el.tagName).join(','));
+      if(outer.defaultView.getComputedStyle(outer.documentElement).scrollbarWidth!=='none'||styles(sd.documentElement).scrollbarWidth!=='none')throw Error('Scholarship scrollbar chrome not hidden');
+      residence.querySelector('[data-country-picker]').open=true;
+      const countryList=residence.querySelector('[data-country-list]');
+      await waitFor(()=>countryList.scrollHeight>countryList.clientHeight,'Country list is not scrollable');
+      if(styles(countryList).scrollbarWidth!=='none'||styles(countryList).overflowY!=='auto'||!equalSpace(residence.querySelector('.picker-body'))||!equalSpace(residence.querySelector('.picker>summary')))throw Error('Country list compact scrollbar/padding failed');
+      countryList.scrollTop=200;if(countryList.scrollTop<100)throw Error('Hidden country list scrollbar prevented scrolling');
+      countryList.scrollTop=0;
+      await waitFor(()=>Math.abs(inner.clientHeight-sd.querySelector('main').getBoundingClientRect().bottom-4)<=4,'Scholarship expanded iframe did not resize to content');
+      const scrollRoot=outer.scrollingElement;
+      if(scrollRoot.scrollHeight<=scrollRoot.clientHeight)throw Error('Expanded Scholarship route has no scrolling range');
+      outer.defaultView.scrollTo({top:300,behavior:'instant'});
+      if(scrollRoot.scrollTop<100)throw Error('Scholarship page cannot scroll');
+      outer.defaultView.scrollTo({top:0,behavior:'instant'});
+
       residence.querySelector('[data-country-picker]').open=true;
       residence.querySelector('[data-sort=geo]').click();
       if(residence.querySelectorAll('[data-country-list] details').length<6)throw Error('Continent grouping failed');
