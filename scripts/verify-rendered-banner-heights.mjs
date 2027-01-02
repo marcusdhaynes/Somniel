@@ -40,7 +40,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       let cards = [];
       while (Date.now() - start < timeout) {
         try {
-          cards = [...iframe.contentDocument.querySelectorAll('.public-section-card')];
+          cards = [...iframe.contentDocument.querySelectorAll(page==='subsidiaries'?'#root .trust-portfolio-card':'.public-section-card')];
           if (cards.length) break;
         } catch {}
         await new Promise(resolve => setTimeout(resolve, 100));
@@ -73,8 +73,23 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         computedHeight: getComputedStyle(card).height,
         width: Number(card.getBoundingClientRect().width.toFixed(2)),
       }));
-      if (sizes.some(card => Math.abs(card.height - 112) > 0.5)) {
+      if (page==='projects' && sizes.some(card => Math.abs(card.height - 112) > 0.5)) {
         throw Error(page + ' mismatched height: ' + JSON.stringify(sizes));
+      }
+      if(page==='subsidiaries'){
+        const expected=[["Somniel Platforms",["Minternet","Somniel","Somniel Login"]],["Somniel Communications",["Iris","Confluence"]],["Somniel Health",["MeTABolic"]],["Somniel Education",["ProSeU","SDGGold"]],["Somniel Investments",["PluTrade","SOMN COIN"]],["Somniel Media",["Pheme","Subversion","Marmaladeum","Calliopen"]],["Somniel Productivity",["Deltos","Mnemosyne","ChatGPT Backup","Enumu","Axiom","Calypso"]],["Somniel Games",["Seneternal","Starborn","Wishless"]],["Somniel Humanitarian",["AMAL COIN","CERN COIN","Scholarship"]]];
+        const actual=cards.map(card=>[card.querySelector('h4').textContent,[...card.querySelectorAll('button[data-app]')].map(b=>b.dataset.app)]);
+        if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('Subsidiaries grid differs from intended portfolio');
+        const doc=iframe.contentDocument, rows=new Map(), grid=doc.querySelector('#root .trust-portfolio-grid').getBoundingClientRect();
+        for(const card of cards){
+          const b=card.getBoundingClientRect();if(b.height<70||b.width<70||b.left<grid.left-1||b.right>grid.right+1)throw Error('Subsidiary card clipping or collapsed dimensions');
+          const row=[...rows.keys()].find(y=>Math.abs(y-b.top)<1);const key=row===undefined?b.top:row;
+          if(rows.has(key)&&Math.abs(rows.get(key)-b.bottom)>1)throw Error('Subsidiaries row heights differ');
+          rows.set(key,b.bottom);
+          for(const el of card.querySelectorAll('h4,button,img,.trust-portfolio-icon-label')){const r=el.getBoundingClientRect();if(r.left<b.left-1||r.right>b.right+1||r.top<b.top-1||r.bottom>b.bottom+1)throw Error('Subsidiary grid clipped content');}
+          for(const button of card.querySelectorAll('button[data-app]')){const image=button.querySelector('img');if(!image?.complete||!image.naturalWidth||!button.dataset.href)throw Error('Subsidiary icon or route missing');button.click();await new Promise(r=>setTimeout(r,10));const label=card.querySelector('.trust-portfolio-icon-label');if(label.textContent!==button.dataset.app||label.dataset.visible!=='true')throw Error('Subsidiary first activation failed');}
+        }
+        if(doc.documentElement.scrollWidth>viewport+2)throw Error('Subsidiary grid overflows viewport');
       }
       const clippedActions = cards.flatMap(card => {
         const box = card.getBoundingClientRect();
