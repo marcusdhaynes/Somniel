@@ -27,8 +27,13 @@ for(const route of ['','projects','subsidiaries','trust','crypto','games','schol
  const nav=html.match(/<nav>[\s\S]*?<\/nav>/)?.[0],footer=html.match(/<footer class="static-footer">[\s\S]*?<\/footer>/)?.[0];
  assert.ok(nav?.includes('src="'+brandBase+'brand/somniel.png"')&&footer?.includes('src="'+brandBase+'brand/somniel.png"')&&['Subsidiaries','Trust','Projects','Privacy','Terms','Cookies','All rights reserved.'].every(v=>footer.includes(v)),'Missing authentic brand/compact footer on '+route);
  assert.ok(!nav.includes('scholarship/'),'Scholarship top nav must remain absent');
+ assert.ok(nav.includes('href="'+brandBase+'login/" aria-label="Account Login"'),'Account Login must appear in shared static header');
 }
 
+for(const route of ['login','auth-bridge','dashboard','dashboard/files','dashboard/settings','dashboard/administration','dashboard/employees','dashboard/contractor-projects','dashboard/payroll','dashboard/payscale','dashboard/cms','dashboard/roadmap','admin','admin/employees','admin/contractor-projects','admin/payroll','admin/payscale','admin/cms','admin/roadmap','admin/settings']){
+  const html=await readFile(join('dist',route,'index.html'),'utf8');
+  assert.ok(html.includes('<div id="root"></div>')&&!html.includes('<div id="somniel-static-shell"')&&!html.includes('Admin Control Center'),'Private route must contain only the client mount, never management data: '+route);
+}
 for (const [route,title] of [
   ['','The Architecture of Tomorrow'], ['projects','Future Initiatives'],
 ['subsidiaries','Subsidiary Businesses'],
