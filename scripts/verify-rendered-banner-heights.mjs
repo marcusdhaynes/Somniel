@@ -441,7 +441,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       };
       const residence=sd.querySelector('[data-country=residence]'),study=sd.querySelector('[data-country=study]');
       await waitFor(()=>residence.querySelectorAll('[data-country-list] button').length>200,'Global country directory failed');
-      const styles=el=>sw.getComputedStyle(el),equalSpace=el=>{const c=styles(el);return ['paddingTop','paddingRight','paddingBottom','paddingLeft'].every(k=>c[k]==='12px');};
+      const styles=el=>sw.getComputedStyle(el),equalSpace=el=>{const c=styles(el);return ['paddingTop','paddingRight','paddingBottom','paddingLeft'].every(k=>c[k]==='16px');};
       const compactElements=[...sd.querySelectorAll('header,section,.card,.notice,.application-step>summary,.step-content,.budget-summary,.verification-checklist')];
       if(compactElements.some(el=>!equalSpace(el)))throw Error('Nonuniform Scholarship inset '+compactElements.filter(el=>!equalSpace(el)).map(el=>el.className||el.tagName).join(','));
       if(outer.defaultView.getComputedStyle(outer.documentElement).scrollbarWidth!=='none'||styles(sd.documentElement).scrollbarWidth!=='none')throw Error('Scholarship scrollbar chrome not hidden');
