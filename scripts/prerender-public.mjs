@@ -54,7 +54,7 @@ const style = '<style id="somniel-first-paint">' +
   '</style>';
 
 const navigation = '<nav><a href="' + base + '">SOMNIEL</a><span>' +
-  [['Subsidiaries', 'subsidiaries/'], ['Trust', 'trust/'], ['Projects', 'projects/'], ['Scholarship', 'scholarship/']]
+  [['Subsidiaries', 'subsidiaries/'], ['Trust', 'trust/'], ['Projects', 'projects/']]
   .map(([title, url]) => '<a href="' + base + url + '">' + title + '</a>').join('') + '</span></nav>';
 const card = (title, description, img, url, downloads = '') => '<article class="tile' + (title.toLowerCase() === 'wishless' ? ' wishless-art' : '') + '">' +
   (img ? '<img src="' + safeUrl(img) + '" alt="" width="70" height="70" decoding="async" loading="lazy">' : '') +
