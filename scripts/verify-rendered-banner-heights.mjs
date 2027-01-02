@@ -553,7 +553,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       b=await makeDraftFrame(b.f);
       if(b.form.elements['Applicant name'].value||b.form.elements['Contact email'].value||b.form.elements['Adult eligibility acknowledged'].checked||b.d.querySelector('#institution-value').value||b.d.querySelector('#currency-value').value||b.d.querySelector('#application-accordion').open)throw Error('Cleared draft resurrected on reload from stale tab');
       if(viewport===320){
-        const disabled=document.createElement('iframe');disabled.style.cssText='position:absolute;top:10000px;width:320px;height:1100px';disabled.setAttribute('sandbox','allow-scripts allow-same-origin');document.body.append(disabled);
+        const disabled=document.createElement('iframe');disabled.style.cssText='position:absolute;top:10000px;width:320px;height:1100px';disabled.setAttribute('sandbox','allow-scripts allow-same-origin');disabled.setAttribute('data-scholarship-storage','device-local');document.body.append(disabled);
         disabled.srcdoc=b.inner.srcdoc.replace('<script>','<script>Object.defineProperty(Storage.prototype,"getItem",{value(){throw Error("Storage disabled for test")}});Object.defineProperty(Storage.prototype,"setItem",{value(){throw Error("Storage disabled for test")}});');
         await waitFor(()=>disabled.contentDocument?.querySelector('#draft-storage-status')?.textContent.includes('unavailable'),'Storage unavailable notice');const bd=disabled.contentDocument;type(bd,bd.querySelector('#worksheet').elements['Applicant name'],'Local unsaved test');if(!bd.querySelector('#draft-storage-status').textContent.includes('unavailable'))throw Error('Storage failure not explained');disabled.remove();
       }
