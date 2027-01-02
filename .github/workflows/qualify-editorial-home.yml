@@ -1,0 +1,77 @@
+name: Qualify editorial homepage
+on:
+  push:
+    branches: ['qualify/homepage-editorial-20270102']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: SOMNIEL_WEB=true npm run build
+      - run: node scripts/prerender-public.mjs dreamhost
+      - name: Verify homepage composition in Chromium at four widths
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --directory dist --bind 127.0.0.1 >/tmp/home-http.log 2>&1 &
+          profile=$(mktemp -d)
+          google-chrome --headless=new --no-sandbox --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir="$profile" about:blank >/tmp/home-chrome.log 2>&1 &
+          chrome_pid=$!
+          trap 'kill "$chrome_pid" 2>/dev/null || true; rm -rf "$profile"' EXIT
+          for n in $(seq 1 30); do if curl -fsS http://127.0.0.1:9222/json/list >/dev/null; then break; fi; sleep 1; done
+          TARGETS=http://127.0.0.1:8765/ node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const delay=ms=>new Promise(r=>setTimeout(r,ms));
+          const page=(await (await fetch('http://127.0.0.1:9222/json/list')).json()).find(t=>t.type==='page');
+          const ws=new WebSocket(page.webSocketDebuggerUrl);
+          await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
+          let seq=0; const pending=new Map(); ws.addEventListener('message',e=>{const m=JSON.parse(e.data),p=pending.get(m.id);if(p){pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(m.error):p.resolve(m.result)}});
+          function cdp(method,params={}){const id=++seq;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(Error('Timeout '+method))},10000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}))});}
+          const inspect = () => {
+            const home=document.querySelector('#root .somniel-home'), crest=home?.querySelector('.home-crest'), title=home?.querySelector('h1');
+            const box=e=>e?.getBoundingClientRect();
+            const g=box(home), im=box(crest), h=box(title);
+            const inside=r=>r&&r.width>0&&r.height>0&&r.left>=g.left-1&&r.right<=g.right+1&&r.top>=g.top-1&&r.bottom<=g.bottom+1;
+            if(!home||!g||!crest||!crest.complete||!crest.naturalWidth||!title)return null;
+            return {url:location.href,width:innerWidth,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
+              title:title.textContent,crest:{source:crest.getAttribute('src'),natural:[crest.naturalWidth,crest.naturalHeight],rect:[im.left,im.top,im.width,im.height],visible:inside(im)},
+              heading:{rect:[h.left,h.top,h.width,h.height],visible:inside(h)},
+              chapter:[...home.querySelectorAll('.home-chapter')].map(a=>({href:a.getAttribute('href'),visible:inside(box(a)),text:a.innerText})),
+              old:/Annual Revenue|Global Employees|\$250M\+/.test(home.textContent),
+              header:!!document.querySelector('#root img[data-testid="somniel-navbar-logo"],#root nav img,#root header img'),
+              footer:!!document.querySelector('#root img[data-testid="somniel-footer-logo"]')};
+          };
+          try{
+            await cdp('Page.enable');await cdp('Runtime.enable');
+            for(const url of process.env.TARGETS.split(',')){
+              const staticResponse=await fetch(url);assert.equal(staticResponse.status,200);const html=await staticResponse.text();
+              assert.ok(html.includes('somniel-home-first-paint'));assert.ok(html.includes('somniel-home-logo'));assert.ok(html.includes('A longer view of enterprise.'));
+              for(const width of [1440,820,390,320]){
+                await cdp('Emulation.setDeviceMetricsOverride',{width,height:950,deviceScaleFactor:1,mobile:width<760});
+                await cdp('Page.navigate',{url});let s;
+                for(let i=0;i<100;i++){try{const r=await cdp('Runtime.evaluate',{expression:'('+inspect.toString()+')()',returnByValue:true});s=r.result.value;if(s&&s.url===url&&s.width===width)break;}catch{}await delay(200);}
+                assert.ok(s, 'Homepage did not mount');assert.equal(s.url,url);assert.equal(s.width,width);assert.ok(s.scroll<=s.viewport+1,'horizontal overflow');
+                assert.equal(s.title,'A longer view of enterprise.');assert.deepEqual(s.crest.natural,[829,1201]);assert.ok(s.crest.source.endsWith('/brand/somniel.png'));
+                assert.ok(s.crest.visible&&s.heading.visible&&s.crest.rect[2]>=130&&s.crest.rect[3]>=180);
+                assert.equal(s.old,false);assert.equal(s.chapter.length,3);assert.ok(s.chapter.every(a=>a.visible));
+                assert.deepEqual(s.chapter.map(a=>a.href.replace(/\/$/,'').split('/').at(-1)),['subsidiaries','projects','trust']);assert.ok(s.header&&s.footer);
+                if(width>760)assert.ok(s.crest.rect[0]>s.heading.rect[0]); else assert.ok(s.crest.rect[1]<s.heading.rect[1]);
+                console.log('PASS HOME '+JSON.stringify(s));
+                const screenshot=await cdp('Page.captureScreenshot',{format:'png'});const {writeFile,mkdir}=await import('node:fs/promises');
+                await mkdir('/tmp/home-qa',{recursive:true});await writeFile('/tmp/home-qa/'+new URL(url).hostname+'-'+width+'.png',Buffer.from(screenshot.data,'base64'));
+                await cdp('Page.navigate',{url:'about:blank'});
+              }
+            }
+          }finally{ws.close()}
+          
+          NODE
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: home-responsive-visuals
+          path: /tmp/home-qa/*.png
