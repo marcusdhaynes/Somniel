@@ -417,7 +417,25 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       sw.HTMLAnchorElement.prototype.click=function(){};sd.querySelector('#export').click();
       if(!exported||!JSON.parse(await exported.text()).answers['Applicant name']||!sd.querySelector('#status').textContent.includes('No information sent'))throw Error('Local-only export failed');
       sf.reset();if(sf.querySelector('input').value)throw Error('Scholarship clear failed');
-      results.push({scholarship:'responsive closed-cycle local draft export and reset',viewport});
+      // Verify real primary navigation from all core public pages at each viewport.
+      for(const entry of ['','trust/','projects/','subsidiaries/']){
+        iframe.src='/'+entry;
+        const navDeadline=Date.now()+timeout;
+        while(!iframe.contentDocument?.querySelector('#root nav')&&Date.now()<navDeadline)await new Promise(r=>setTimeout(r,80));
+        const nd=iframe.contentDocument, nav=nd.querySelector('#root nav');
+        if(!nav)throw Error('Missing main header on '+entry);
+        if(viewport<768){const toggle=nav.querySelector('button[aria-label="Open navigation menu"]');if(!toggle)throw Error('Missing mobile nav toggle');toggle.click();await new Promise(r=>setTimeout(r,30));}
+        const link=[...nav.querySelectorAll('a')].find(a=>a.textContent.trim()==='Scholarship'&&a.getClientRects().length&&a.getBoundingClientRect().width>0);
+        if(!link||link.getAttribute('href')!=='/scholarship/'||link.getBoundingClientRect().right>viewport+1)throw Error('Scholarship header link missing or clipped: '+entry+' '+viewport);
+        link.click();const destinationDeadline=Date.now()+timeout;
+        while(!iframe.contentDocument?.querySelector('.site-nav')&&Date.now()<destinationDeadline)await new Promise(r=>setTimeout(r,60));
+        const destination=iframe.contentDocument;
+        if(destination.location.pathname!=='/scholarship/'||destination.querySelector('h1')?.textContent!=='Scholarship')throw Error('Header did not open Scholarship');
+        if(viewport<768)destination.querySelector('.mobile-links summary').click();
+        const active=[...destination.querySelectorAll('.site-nav a[aria-current="page"]')].find(a=>a.getClientRects().length&&a.getBoundingClientRect().width>0);
+        if(!active||active.textContent!=='Scholarship'||active.getBoundingClientRect().right>viewport+1)throw Error('Scholarship active header link missing or clipped');
+      }
+      results.push({scholarship:'responsive closed-cycle local draft export and reset; header navigation from four public routes, active state',viewport});
       results.push({ trust: 'draft status, timeline, structure, distributions, four accordions, legal references, no clipping and navigation', viewport, alignedRows });
       iframe.remove();
     }
