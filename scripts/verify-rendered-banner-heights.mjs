@@ -435,6 +435,9 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
         if(viewport<768){nav.querySelector('button[aria-label="Open navigation menu"]').click();await new Promise(r=>setTimeout(r,30));}
         if([...nav.querySelectorAll('a')].some(a=>a.getAttribute('href')?.includes('scholarship')||a.textContent.trim()==='Scholarship'))throw Error('Scholarship unexpectedly present in main header: '+entry+' '+viewport);
         if(entry)widthCheck(nd);
+        if(entry==='subsidiaries/'){
+          const deadline=Date.now()+timeout;while(!nd.querySelector('[data-app="Scholarship"]')&&Date.now()<deadline)await new Promise(r=>setTimeout(r,60));const btn=nd.querySelector('[data-app="Scholarship"]');if(!btn)throw Error('Subsidiaries Scholarship card missing');btn.click();await new Promise(r=>setTimeout(r,40));btn.click();while(!nd.querySelector('[data-testid="scholarship-document"]')&&Date.now()<deadline)await new Promise(r=>setTimeout(r,60));if(nd.querySelector('#root nav')!==nav||nd.location.pathname!=='/scholarship/')throw Error('Subsidiaries did not expand Scholarship within its header');
+        }
         if(entry==='projects/'){
           const ready=()=>[...nd.querySelectorAll('#root a')].some(a=>a.href.endsWith('/scholarship/')&&a.textContent.includes('Scholarship'));
           while(!ready()&&Date.now()<navDeadline)await new Promise(r=>setTimeout(r,80));
