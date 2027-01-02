@@ -432,8 +432,8 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       residence.querySelector('[data-sort=geo]').click();
       if(residence.querySelectorAll('[data-country-list] details').length<6)throw Error('Continent grouping failed');
       inputChange(residence.querySelector('[data-search]'),'United States');await waitFor(()=>residence.querySelector('[data-country-list] details[open]'),'Continent search did not expand');
-      residence.querySelector('[data-sort=az]').click();
       await chooseCountry(residence,'US','United States');
+      residence.querySelector('[data-sort=az]').click();
       await chooseCountry(study,'US','United States');
       const school=sd.querySelector('#institution-picker'),schoolSearch=sd.querySelector('#institution-search');school.open=true;inputChange(schoolSearch,'Harvard');
       await waitFor(()=>[...sd.querySelectorAll('#institution-results button')].some(b=>b.textContent.includes('Harvard')),'US university search unavailable');
@@ -460,7 +460,15 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       inputChange(amounts[7],'-1');sd.querySelector('#export').click();if(exported)throw Error('Negative scholarship amount was not blocked');
       inputChange(amounts[7],'500.00');sd.querySelector('#export').click();
       const draft=exported&&JSON.parse(await exported.text());if(!draft||!draft.answers['Applicant name']||draft.budget.unfundedNeed!=='900.25'||draft.budget.requested!=='500.00'||!sd.querySelector('#status').textContent.includes('No information sent'))throw Error('Local-only export or exact budget validation failed');
+      // Confirm ISO minor-unit formatting beyond USD and no amount approximation.
+      currency.open=true;inputChange(sd.querySelector('#currency-search'),'JPY');await waitFor(()=>[...sd.querySelectorAll('#currency-results button')].some(b=>b.textContent.startsWith('JPY')),'JPY currency unavailable');
+      [...sd.querySelectorAll('#currency-results button')].find(b=>b.textContent.startsWith('JPY')).click();exported=null;inputChange(amounts[0],'1,000.25');sd.querySelector('#export').click();if(exported)throw Error('JPY fractional amount not rejected');
       sf.reset();if(sf.querySelector('input').value)throw Error('Scholarship clear failed');
+      const founder=sd.querySelector('#founder .top-accordion');founder.open=true;const cycle=sd.querySelector('#cycle-config');cycle.closest('details').open=true;
+      for(const field of cycle.querySelectorAll('input[name],textarea[name]')){if(field.type==='checkbox')field.checked=true;else if(field.type==='date')field.value=field.name==='Opening date'?'2027-03-01':'2027-04-01';else if(field.name==='Budget currency')field.value='USD';else if(field.name==='Total budget')field.value='10000';else if(field.name==='Award cap')field.value='1000';else if(field.type==='number')field.value='10';else field.value='Synthetic fixture';}
+      exported=null;sd.querySelector('#export-cycle').click();const cycleDraft=exported&&JSON.parse(await exported.text());if(!cycleDraft?.status.includes('NOT APPROVED OR OPEN')||cycleDraft.checks.secureIntake!=='Outstanding')throw Error('Founder local cycle draft failed');
+      founder.open=false;
+      const resources=sw.performance.getEntriesByType('resource').map(e=>new URL(e.name).pathname);if(resources.some(path=>!path.includes('/scholarship-data/')))throw Error('Unexpected remote request in local application: '+JSON.stringify(resources));
       const widthCheck=(d)=>{const region=d.querySelector('[data-site-content="80-percent"]');if(!region)throw Error('Missing shared width');const r=region.getBoundingClientRect(),w=d.documentElement.clientWidth;if(Math.abs(r.width-w*.8)>1.1||Math.abs(r.left-w*.1)>1.1||Math.abs(w-r.right-w*.1)>1.1||d.documentElement.scrollWidth>w+2)throw Error('Incorrect 80% page geometry '+JSON.stringify({width:r.width,left:r.left,right:r.right,w}));};
       widthCheck(outer);
       const heightDeadline=Date.now()+timeout;
