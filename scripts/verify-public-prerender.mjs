@@ -65,7 +65,7 @@ for (const [route,title] of [
       if(icon.kind==='app'){assert.notEqual(digest,previousPortfolioHashes[icon.slug]);assert.ok(image.includes('quilted-embroidered-patch')&&image.includes('data-applique="filled-fabric"')&&image.includes('cream-woven')&&image.includes('applique-shadow')&&image.includes('cream-face'));}
       else if(icon.slug==='wishless'){assert.notEqual(digest,previousPortfolioHashes[icon.slug]);assert.ok(image.includes('<image')&&image.includes('data:image/jpeg;base64,'));}
       else assert.equal(digest,previousPortfolioHashes[icon.slug]);
-      assert.ok(html.includes('style="background-color:'+icon.color+'">'+escape(icon.name)));
+      assert.ok(html.includes('style="background-color:'+portfolioDesignColor(icon)+'">'+escape(icon.name)));
       const luminance=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
       assert.ok((luminance(portfolioDesignColor(icon))+.05)/(luminance('#09090a')+.05)>=4.5,'Label contrast: '+icon.name);
       assert.ok(html.includes('href="'+portfolioLink(icon,mode==='pages'?'/Somniel/':'/')+'"'));
