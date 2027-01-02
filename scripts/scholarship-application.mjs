@@ -218,7 +218,7 @@ export function initializeApplication(base) {
    picker.addEventListener('toggle',()=>{if(picker.open){closePickers(picker);positionPicker(picker);schedulePosition();}});
    picker.addEventListener('keydown',event=>{
      if(event.key==='Escape'&&picker.open){event.preventDefault();event.stopPropagation();picker.open=false;summary.focus({preventScroll:true});}
-     else if(event.key==='ArrowDown'&&event.target===summary){event.preventDefault();picker.open=true;closePickers(picker);positionPicker(picker);picker.querySelector('input[type=search]')?.focus({preventScroll:true});}
+     else if(event.key==='ArrowDown'&&event.target===summary){event.preventDefault();picker.open=true;closePickers(picker);positionPicker(picker);requestAnimationFrame(()=>{if(picker.open)picker.querySelector('input[type=search]')?.focus({preventScroll:true});});}
    });
    picker.addEventListener('focusout',event=>{if(picker.open&&event.relatedTarget&&!picker.contains(event.relatedTarget))picker.open=false;});
  }
