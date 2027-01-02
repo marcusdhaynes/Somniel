@@ -1,13 +1,38 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { useCMS } from '../../context/CMSContext';
-import { ExternalLink, ArrowRight } from 'lucide-react';
+import { TRUST_OVERVIEW as trust } from '../../data/trustOverview.mjs';
+import { PORTFOLIO_ICONS, portfolioLink, portfolioImage } from '../../data/trustPortfolioIcons.mjs';
+import './trust.css';
+
+// The nine subsidiaries and their apps are the same portfolio structure shown
+// on the Trust page, sourced from the same data so the two pages cannot drift.
+const PortfolioGroup: React.FC<{ group: {name:string; apps:string[]}; index:number }> = ({group,index}) => {
+  const [selected,setSelected] = useState<string|null>(null);
+  const [hovered,setHovered] = useState<string|null>(null);
+  const [focused,setFocused] = useState<string|null>(null);
+  const label = hovered || focused || selected;
+  return <article className="trust-portfolio-card">
+    <div className="trust-portfolio-card-heading"><span className="trust-portfolio-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span><h4>{group.name}</h4></div>
+    <ul aria-label={group.name+' Apps'} className="trust-portfolio-icon-grid">
+      {group.apps.map(name => {
+        const icon=PORTFOLIO_ICONS[name], href=portfolioLink(icon,import.meta.env.BASE_URL);
+        return <li key={name} className="trust-portfolio-icon-cell">
+          <button type="button" className="trust-portfolio-icon-button" data-app={name} data-kind={icon.kind} data-color={icon.color} data-href={href} aria-pressed={selected===name}
+            aria-label={name+(selected===name?' · Activate again to open':' · Select to reveal name, then activate again to open')}
+            onMouseEnter={()=>setHovered(name)} onMouseLeave={()=>setHovered(null)} onFocus={()=>setFocused(name)} onBlur={()=>setFocused(null)}
+            onKeyDown={event=>{if(event.key==='Escape')setSelected(null);}}
+            onClick={()=>{ if(selected===name) window.location.assign(href); else setSelected(name); }}>
+            <img src={portfolioImage(icon)} alt="" width={64} height={64} />
+          </button>
+        </li>;
+      })}
+    </ul>
+    <div className="trust-portfolio-icon-label" aria-live="polite" aria-atomic="true" data-visible={!!label} style={label ? {backgroundColor:PORTFOLIO_ICONS[label].color} : undefined}>{label || ' '}</div>
+  </article>;
+};
 
 const Subsidiaries: React.FC = () => {
-  const { content } = useCMS();
-
-  if (!content) return null;
-
+  const portfolio = trust.cashflowChart.portfolio;
   return (
     <div className="relative overflow-hidden">
       <header className="public-section-hero relative flex items-center justify-center overflow-hidden">
@@ -29,59 +54,26 @@ const Subsidiaries: React.FC = () => {
             <h1 className="public-section-heading font-serif font-bold tracking-[-0.04em] text-fg mx-auto uppercase">
               Subsidiary <span className="text-accent italic font-light lowercase font-serif">Businesses</span>
             </h1>
-            <motion.p 
+            <motion.p
               initial={false}
               animate={{ opacity: 0.7 }}
               transition={{ duration: 0.2 }}
               className="public-section-intro text-muted max-w-2xl mx-auto font-light tracking-tight"
             >
-              A diverse ecosystem of market-leading companies operating across multiple sectors.
+              {portfolio.intro}
             </motion.p>
           </motion.div>
         </div>
       </header>
 
-      <div className="py-1 px-6 lg:px-12 max-w-[1600px] mx-auto relative z-10">
-        <div className="public-section-grid">
-          {content.subsidiaries.map((sub, i) => (
-            <motion.div
-              key={sub.id}
-              style={{ height: 112, minHeight: 112, maxHeight: 112 }}
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-
-              transition={{ delay: Math.min(i * 0.02, 0.1), duration: 0.2, ease: 'easeOut' }}
-              className="public-section-card group relative overflow-hidden rounded-2xl bg-surface/20 border border-white/5 hover:border-accent/40 transition-colors p-2 backdrop-blur-2xl shadow-2xl shadow-black/20"
-            >
-              <div className="flex min-h-0 items-start gap-2">
-                <div className="w-10 h-10 bg-bg rounded-lg flex items-center justify-center overflow-hidden border border-white/10 group-hover:border-accent/30 transition-all duration-700 shadow-2xl group-hover:shadow-accent/10 shrink-0">
-                  <img width={200} height={200} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} decoding="async" src={sub.logo} alt={sub.name} className="w-full h-full object-cover transform group-hover:scale-125 transition-transform duration-1000" />
-                </div>
-                
-                <div className="flex-1 min-w-0 flex flex-col">
-                  <div className="flex justify-between items-start mb-0.5">
-                    <h3 title={sub.name} className="line-clamp-2 break-words text-sm sm:text-base font-serif font-bold text-fg tracking-tight group-hover:text-accent transition-colors italic leading-tight">{sub.name}</h3>
-                    <ExternalLink className="w-4 h-4 text-accent opacity-0 group-hover:opacity-100 transition-all duration-700 transform translate-x-2 group-hover:translate-x-0" />
-                  </div>
-                  
-                  <p className="text-muted text-[10px] leading-4 mb-0.5 font-light opacity-60 group-hover:opacity-100 transition-opacity duration-500 line-clamp-2">
-                    {sub.description}
-                  </p>
-                  
-                  <div className="mt-0 flex justify-end">
-                    <a
-                      href={sub.website}
-                      className="public-section-action text-accent font-bold hover:text-accent/80 transition-colors text-[8px] uppercase tracking-[0.2em] group/link"
-                    >
-                      <span className="border-b border-accent/20 group-hover/link:border-accent transition-all pb-0.5">Visit Website</span>
-                      <ArrowRight className="w-3 h-3 transform group-hover/link:translate-x-1 transition-transform duration-500" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+      <div className="trust-page relative z-10">
+        <section className="trust-portfolio" aria-labelledby="subsidiaries-portfolio-title">
+          <header className="trust-portfolio-heading"><h3 id="subsidiaries-portfolio-title">{portfolio.title}</h3><p>{portfolio.intro}</p></header>
+          <div className="trust-portfolio-grid">
+            {portfolio.groups.map((group,index)=><PortfolioGroup key={group.name} group={group} index={index} />)}
+          </div>
+          <p className="trust-portfolio-note">{portfolio.note}</p>
+        </section>
       </div>
     </div>
   );

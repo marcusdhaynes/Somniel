@@ -26,12 +26,19 @@ if (!/\.public-section-card\s*\{[^}]*height:\s*7rem/s.test(compiled) ||
   throw new Error('Uniform compact banner height missing from compiled production CSS');
 }
 for (const path of [
-  'src/pages/public/Subsidiaries.tsx',
   'src/pages/public/Founders.tsx',
   'src/pages/public/Projects.tsx',
 ]) {
   const jsx = await readFile(path, 'utf8');
   if (!jsx.includes('public-section-card')) throw new Error('Unstyled banner: ' + path);
+}
+// Subsidiaries mirrors the Trust page portfolio structure (nine groups + apps),
+// sourced from the same trust data instead of CMS subsidiary banners.
+const subsidiaries = await readFile('src/pages/public/Subsidiaries.tsx', 'utf8');
+if (!subsidiaries.includes('trust.cashflowChart.portfolio') ||
+    !subsidiaries.includes('trust-portfolio-grid') ||
+    subsidiaries.includes('content.subsidiaries')) {
+  throw new Error('Subsidiaries must render the nine Trust portfolio groups with their apps');
 }
 const gallery = await readFile('src/components/projects/GitHubAppGallery.tsx', 'utf8');
 if (!gallery.includes('project-preview-card') ||

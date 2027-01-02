@@ -120,8 +120,8 @@ const pages = {
     title: 'Subsidiaries | Somniel',
     eyebrow: 'Our Ecosystem',
     headline: 'Subsidiary Businesses',
-    text: 'A diverse ecosystem of market-leading companies operating across multiple sectors.',
-    cards: data.subsidiaries.map(x => card(x.name, x.description, x.logo, x.website)).join('')
+    text: trust.cashflowChart.portfolio.intro,
+    cards: trust.cashflowChart.portfolio.groups.map(g=>'<article class="tile trust-static-portfolio"><h2>'+escape(g.name)+'</h2><div>'+g.apps.map(name=>{const icon=PORTFOLIO_ICONS[name];return '<a href="'+safeUrl(portfolioLink(icon,base))+'"><img src="'+escape(portfolioImage(icon))+'" width="48" height="48" alt=""><span style="background-color:'+escape(icon.color)+'">'+escape(name)+'</span></a>';}).join('')+'</div></article>').join('')
   },
   // founders page hidden Jan 1, 2027; restore entry + nav link to bring back
   trust: {
