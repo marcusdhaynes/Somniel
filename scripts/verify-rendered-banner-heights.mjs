@@ -480,7 +480,7 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       if(sd.querySelector('#currency-value').value!=='USD'||!sd.querySelector('[data-currency-prefix]').textContent.includes('USD'))throw Error('Currency prefix failed');
       for(const el of sf.querySelectorAll('input[name],textarea[name],select[name]')){
         if(el.type==='hidden'||el.type==='search'||el.dataset.money!==undefined||el.closest('[hidden]'))continue;
-        if(el.type==='checkbox')el.checked=true;else if(el.type==='date')el.value=el.name==='Start date'?'2027-09-01':'2030-06-30';else if(el.type==='email')el.value='example@example.invalid';else if(el.type==='url')el.value='';else if(el.tagName==='SELECT')el.selectedIndex=1;else el.value='Synthetic fixture';
+        if(el.type==='checkbox')el.checked=true;else if(el.name==='Start date'||el.name==='Completion date')el.value=el.name==='Start date'?'2027-09-01':'2030-06-30';else if(el.type==='email')el.value='example@example.invalid';else if(el.type==='url')el.value='';else if(el.tagName==='SELECT')el.selectedIndex=1;else el.value='Synthetic fixture';
       }
       const amounts=[...sf.querySelectorAll('[data-money]')];for(const a of amounts)inputChange(a,'0');inputChange(amounts[0],'1,000.25');inputChange(amounts[5],'100.00');inputChange(amounts[7],'901.00');
       let exported=null; const oldURL=sw.URL.createObjectURL;sw.URL.createObjectURL=blob=>{exported=blob;return oldURL.call(sw.URL,blob)};
@@ -522,6 +522,43 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
           const link=[...nd.querySelectorAll('#root a')].find(a=>a.href.endsWith('/scholarship/')&&a.textContent.includes('Scholarship'));link.click();const end=Date.now()+timeout;while(!nd.querySelector('[data-testid="scholarship-document"]')&&Date.now()<end)await new Promise(r=>setTimeout(r,60));if(nd.querySelector('#root nav')!==nav||nd.location.pathname!=='/scholarship/')throw Error('Projects did not open Scholarship under existing header');
         }
       }
+
+      // Fresh same-origin contexts exercise real device-local persistence,
+      // not a test storage surrogate or the founder configuration form.
+      const makeDraftFrame=async(existing)=>{const f=existing||document.createElement('iframe'),before=f.contentDocument;if(!existing){f.style.cssText='position:absolute;top:10000px;width:'+viewport+'px;height:1200px;border:0';document.body.append(f);}f.src='/scholarship/';await waitFor(()=>f.contentDocument!==before&&f.contentDocument?.querySelector('[data-testid="scholarship-document"]')?.contentDocument?.querySelector('#worksheet'),'Draft re-open failed');const inner=f.contentDocument.querySelector('[data-testid="scholarship-document"]'),d=inner.contentDocument;await waitFor(()=>!d.querySelector('#data-provenance').textContent.includes('Loading'),'Draft directory not loaded');return {f,inner,d,form:d.querySelector('#worksheet')};};
+      const type=(d,e,v)=>{e.value=v;e.dispatchEvent(new d.defaultView.Event('input',{bubbles:true}));};
+      const change=(d,e)=>e.dispatchEvent(new d.defaultView.Event('change',{bubbles:true}));
+      const a=await makeDraftFrame();a.form.reset();a.d.querySelector('#application-accordion').open=true;
+      const ac=a.d.querySelector('[data-country=residence]'),astudy=a.d.querySelector('[data-country=study]');
+      ac.querySelector('[data-sort=geo]').click();ac.querySelector('[data-manual-country]').click();type(a.d,ac.querySelector('[data-manual-country-name]'),'Fixture Territory');
+      astudy.querySelector('[data-country-picker]').open=true;type(a.d,astudy.querySelector('[data-search]'),'United Kingdom');await waitFor(()=>[...astudy.querySelectorAll('[data-country-list] button')].find(b=>b.querySelector('small')?.textContent==='GB'),'Draft study country');[...astudy.querySelectorAll('[data-country-list] button')].find(b=>b.querySelector('small')?.textContent==='GB').click();
+      a.d.querySelector('#institution-picker').open=true;type(a.d,a.d.querySelector('#institution-search'),'Oxford');await waitFor(()=>a.d.querySelector('#institution-results button'),'Draft institution');a.d.querySelector('#institution-results button').click();const savedInstitution=a.d.querySelector('#institution-id').value;
+      a.d.querySelector('#currency-picker').open=true;type(a.d,a.d.querySelector('#currency-search'),'USD');await waitFor(()=>[...a.d.querySelectorAll('#currency-results button')].find(b=>b.textContent.startsWith('USD')),'Draft currency');[...a.d.querySelectorAll('#currency-results button')].find(b=>b.textContent.startsWith('USD')).click();
+      type(a.d,a.form.elements['Applicant name'],'Fixture X');type(a.d,a.form.elements['Applicant name'],'Fixture ');
+      type(a.d,a.form.elements['Contact email'],'incomplete@');type(a.d,a.form.elements['Start date'],'2027-0');type(a.d,a.form.elements['Tuition'],'12.');type(a.d,a.form.elements['Purpose essay'],'line one\nline tw');
+      a.form.elements['Adult eligibility acknowledged'].checked=true;change(a.d,a.form.elements['Adult eligibility acknowledged']);
+      a.form.elements['Education status'].selectedIndex=2;change(a.d,a.form.elements['Education status']);
+      a.form.querySelectorAll('.application-step')[2].open=false;await new Promise(r=>setTimeout(r,60));
+      let b=await makeDraftFrame();
+      if(b.form.elements['Applicant name'].value!=='Fixture '||b.form.elements['Contact email'].value!=='incomplete@'||b.form.elements['Start date'].value!=='2027-0'||b.form.elements['Tuition'].value!=='12.'||b.form.elements['Purpose essay'].value!=='line one\nline tw'||!b.form.elements['Adult eligibility acknowledged'].checked||b.form.elements['Education status'].selectedIndex!==2||b.form.querySelectorAll('.application-step')[2].open||!b.d.querySelector('#application-accordion').open||b.d.querySelector('[data-country=residence] [data-sort=geo]').getAttribute('aria-pressed')!=='true'||b.d.querySelector('[data-country=residence] [data-manual-country-name]').value!=='Fixture Territory'||b.d.querySelector('[data-country=study] [data-country-code]').value!=='GB'||b.d.querySelector('#institution-id').value!==savedInstitution||b.d.querySelector('#currency-value').value!=='USD')throw Error('Exact partial local draft, checkbox, selection or accordion restoration failed');
+      // Explicit last-character deletion and manual institution state survive
+      // a genuine route replacement and a newly opened iframe.
+      type(b.d,b.form.elements['Applicant name'],'');
+      b.d.querySelector('#institution-picker').open=true;b.d.querySelector('#institution-manual').click();type(b.d,b.d.querySelector('#institution-manual-name'),'Fixture Manual Institute');type(b.d,b.form.elements['Manual Institution City'],'Fixture City');
+      const oldDoc=b.f.contentDocument;b.f.src='/projects/';await waitFor(()=>b.f.contentDocument!==oldDoc&&b.f.contentDocument?.location.pathname==='/projects/','Draft navigation away');
+      b=await makeDraftFrame(b.f);
+      if(b.form.elements['Applicant name'].value!==''||b.d.querySelector('#institution-manual-fields').hidden||b.d.querySelector('#institution-manual-name').value!=='Fixture Manual Institute'||b.form.elements['Manual Institution City'].value!=='Fixture City'||b.d.querySelector('#institution-id').value!=='')throw Error('Manual institution and deleted text did not survive navigation');
+      b.form.reset();
+      type(a.d,a.form.elements['Applicant name'],'Old tab must not revive');
+      b=await makeDraftFrame(b.f);
+      if(b.form.elements['Applicant name'].value||b.form.elements['Contact email'].value||b.form.elements['Adult eligibility acknowledged'].checked||b.d.querySelector('#institution-value').value||b.d.querySelector('#currency-value').value||b.d.querySelector('#application-accordion').open)throw Error('Cleared draft resurrected on reload from stale tab');
+      if(viewport===320){
+        const disabled=document.createElement('iframe');disabled.style.cssText='position:absolute;top:10000px;width:320px;height:1100px';disabled.setAttribute('sandbox','allow-scripts allow-same-origin');document.body.append(disabled);
+        disabled.srcdoc=b.inner.srcdoc.replace('<script>','<script>Object.defineProperty(Storage.prototype,"getItem",{value(){throw Error("Storage disabled for test")}});Object.defineProperty(Storage.prototype,"setItem",{value(){throw Error("Storage disabled for test")}});');
+        await waitFor(()=>disabled.contentDocument?.querySelector('#draft-storage-status')?.textContent.includes('unavailable'),'Storage unavailable notice');const bd=disabled.contentDocument;type(bd,bd.querySelector('#worksheet').elements['Applicant name'],'Local unsaved test');if(!bd.querySelector('#draft-storage-status').textContent.includes('unavailable'))throw Error('Storage failure not explained');disabled.remove();
+      }
+      a.f.remove();b.f.remove();
+      console.log('PERSISTENCE PASS',viewport,'exact invalid/partial values, deleted value, geographic mode, local country and institution, checkboxes/selects, accordions, stale-tab clear, navigation');
       results.push({scholarship:'responsive local draft export and reset, no top nav on four core routes, Projects card retained',viewport});
       results.push({ trust: 'draft status, timeline, structure, distributions, four accordions, legal references, no clipping and navigation', viewport, alignedRows });
       iframe.remove();
