@@ -477,3 +477,10 @@ html[data-density="comfortable"] .condensed-card {
 .site-subpage .trust-cash-license,.site-subpage .trust-contract-flow .trust-contract-note{padding:12px}
 .site-subpage .public-section-hero{padding:12px}
 @media(max-width:680px){.site-subpage .trust-hero{padding:18px}.site-subpage .public-section-hero{padding:10px}}
+
+/* Scholarship only: preserve normal wheel/touch/keyboard scrolling, without
+   visible scrollbar tracks or the reserved gutter. The iframe self-sizes. */
+html:has(.scholarship-route),html:has(iframe[title="Scholarship application document"]){scrollbar-width:none;scrollbar-gutter:auto}
+html:has(.scholarship-route)::-webkit-scrollbar,html:has(iframe[title="Scholarship application document"])::-webkit-scrollbar{display:none;width:0;height:0}
+.site-subpage:has(>.scholarship-route){padding-top:8px}
+.site-subpage .scholarship-route{padding:0 0 8px}
