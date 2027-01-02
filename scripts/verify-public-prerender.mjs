@@ -9,6 +9,15 @@ import { join } from 'node:path';
 const mode = process.argv[2];
 if (!['pages','dreamhost'].includes(mode)) throw new Error('Mode required');
 const prefix = mode === 'pages' ? '/Somniel/assets/' : '/assets/';
+const brandBase=mode==='pages'?'/Somniel/':'/';
+assert.deepEqual(await readFile(join('dist','brand','somniel.svg')),await readFile('app-icon.svg'),'Published Somniel brand mark must match original exact SVG');
+for(const route of ['','projects','subsidiaries','trust','crypto','games','scholarship']){
+ const html=await readFile(join('dist',route,'index.html'),'utf8');
+ const nav=html.match(/<nav>[\s\S]*?<\/nav>/)?.[0],footer=html.match(/<footer class="static-footer">[\s\S]*?<\/footer>/)?.[0];
+ assert.ok(nav?.includes('src="'+brandBase+'brand/somniel.svg"')&&footer?.includes('src="'+brandBase+'brand/somniel.svg"')&&['Subsidiaries','Trust','Projects','Privacy','Terms','Cookies','All rights reserved.'].every(v=>footer.includes(v)),'Missing authentic brand/compact footer on '+route);
+ assert.ok(!nav.includes('scholarship/'),'Scholarship top nav must remain absent');
+}
+
 for (const [route,title] of [
   ['','The Architecture of Tomorrow'], ['projects','Future Initiatives'],
 ['subsidiaries','Subsidiary Businesses'],
