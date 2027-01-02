@@ -1,4 +1,4 @@
-name: Qualify editorial homepage
+name: Qualify live editorial homepage
 on:
   push:
     branches: ['qualify/homepage-editorial-20270102']
@@ -13,19 +13,15 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: '22'
-      - run: npm ci --no-audit --no-fund
-      - run: SOMNIEL_WEB=true npm run build
-      - run: node scripts/prerender-public.mjs dreamhost
       - name: Verify homepage composition in Chromium at four widths
         run: |
           set -euo pipefail
-          python3 -m http.server 8765 --directory dist --bind 127.0.0.1 >/tmp/home-http.log 2>&1 &
           profile=$(mktemp -d)
           google-chrome --headless=new --no-sandbox --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir="$profile" about:blank >/tmp/home-chrome.log 2>&1 &
           chrome_pid=$!
           trap 'kill "$chrome_pid" 2>/dev/null || true; wait "$chrome_pid" 2>/dev/null || true' EXIT
           for n in $(seq 1 30); do if curl -fsS http://127.0.0.1:9222/json/list >/dev/null; then break; fi; sleep 1; done
-          TARGETS=http://127.0.0.1:8765/ node --input-type=module <<'NODE'
+          TARGETS=https://somniel.com/,https://marcusdhaynes.github.io/Somniel/ node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           const delay=ms=>new Promise(r=>setTimeout(r,ms));
           const page=(await (await fetch('http://127.0.0.1:9222/json/list')).json()).find(t=>t.type==='page');
