@@ -101,6 +101,10 @@ ${applicationCSS}
  #worksheet .money-input>span{height:calc(var(--field-height) - 2px);padding:var(--field-inset);display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:18px;min-width:0;font-size:13px}
  #worksheet .money-input input{height:calc(var(--field-height) - 2px);min-height:calc(var(--field-height) - 2px);padding:var(--field-inset);margin:0;border:0;min-width:0;text-align:right}
  #worksheet .field-row .picker-full-value[hidden]{display:none!important}
+ /* Normal storage-status changes must not shift an open dropdown or neighboring fields. */
+ #draft-storage-status{min-block-size:2lh}
+ @media(max-width:419px){#draft-storage-status{min-block-size:4lh}}
+ @media(min-width:650px){#draft-storage-status{min-block-size:1lh}}
  @media(min-width:420px){#worksheet .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
  @media(min-width:650px){#worksheet .field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#worksheet>.application-step:nth-of-type(4) .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
  @media(min-width:1050px){#worksheet>.application-step:nth-of-type(1) .field-grid,#worksheet>.application-step:nth-of-type(2) .field-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
