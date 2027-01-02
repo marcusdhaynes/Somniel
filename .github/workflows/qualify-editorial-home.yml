@@ -21,7 +21,7 @@ jobs:
           chrome_pid=$!
           trap 'kill "$chrome_pid" 2>/dev/null || true; wait "$chrome_pid" 2>/dev/null || true' EXIT
           for n in $(seq 1 30); do if curl -fsS http://127.0.0.1:9222/json/list >/dev/null; then break; fi; sleep 1; done
-          TARGETS=https://somniel.com/,https://marcusdhaynes.github.io/Somniel/ node --input-type=module <<'NODE'
+          TARGETS=https://www.somniel.com/,https://marcusdhaynes.github.io/Somniel/ node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           const delay=ms=>new Promise(r=>setTimeout(r,ms));
           const page=(await (await fetch('http://127.0.0.1:9222/json/list')).json()).find(t=>t.type==='page');
@@ -45,6 +45,7 @@ jobs:
           };
           try{
             await cdp('Page.enable');await cdp('Runtime.enable');
+            const canonical=await fetch('https://somniel.com/');assert.equal(canonical.url,'https://www.somniel.com/');assert.equal(canonical.status,200);
             for(const url of process.env.TARGETS.split(',')){
               const staticResponse=await fetch(url);assert.equal(staticResponse.status,200);const html=await staticResponse.text();
               assert.ok(html.includes('somniel-home-first-paint'));assert.ok(html.includes('somniel-home-logo'));assert.ok(html.includes('A longer view of enterprise.'));
