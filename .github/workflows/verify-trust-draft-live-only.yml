@@ -37,3 +37,14 @@ jobs:
           name: trust-live-evidence
           path: trust-live-evidence/
           if-no-files-found: ignore
+
+  workspace-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: npm install --prefix "$RUNNER_TEMP/workspace-live" --no-save --package-lock=false --no-audit --no-fund playwright-core@1.58.2
+      - run: WORKSPACE_TEST_DEPENDENCIES="$RUNNER_TEMP/workspace-live/node_modules" node scripts/qualification/verify-workspace-live.mjs
