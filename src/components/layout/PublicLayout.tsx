@@ -4,6 +4,7 @@ import { Navbar } from './Navbar';
 
 const PublicLayout: React.FC = () => {
   const location = useLocation();
+  const centered = ['/trust','/projects','/subsidiaries','/scholarship','/crypto','/games','/founders'].includes(location.pathname.replace(/\/+$/,''));
   useLayoutEffect(() => {
     // New pages always begin at the same stable top position, not at the
     // scroll depth inherited from the previous route.
@@ -13,7 +14,7 @@ const PublicLayout: React.FC = () => {
     <div className="min-h-screen bg-bg text-fg selection:bg-accent/30 selection:text-accent">
       <Navbar />
       <main className="min-h-[calc(100dvh-3rem)]">
-        <div className="pt-8 lg:pt-12">
+        <div className={centered ? "pt-8 lg:pt-12 site-subpage" : "pt-8 lg:pt-12"} data-site-content={centered?"80-percent":undefined}>
           <Outlet />
         </div>
       </main>

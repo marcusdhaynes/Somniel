@@ -22,6 +22,7 @@ const Subsidiaries = lazy(() => import('./pages/public/Subsidiaries'));
 const Founders = lazy(() => import('./pages/public/Founders'));
 // Founders page hidden Jan 1, 2027 at Marcus's direction. Flip to true to restore it; page code/content stay intact.
 const FOUNDERS_PAGE_VISIBLE = false;
+const Scholarship = lazy(() => import('./pages/public/Scholarship'));
 const Trust = lazy(() => import('./pages/public/Trust'));
 const Projects = lazy(() => import('./pages/public/Projects'));
 const Crypto = lazy(() => import('./pages/public/Crypto'));
@@ -95,6 +96,7 @@ const App: React.FC = () => {
                     <Route path="/subsidiaries" element={page(<Subsidiaries />)} />
                     <Route path="/founders" element={FOUNDERS_PAGE_VISIBLE ? page(<Founders />) : <Navigate to="/" replace />} />
                     <Route path="/trust" element={page(<Trust />)} />
+                    <Route path="/scholarship" element={page(<Scholarship />)} />
                     <Route path="/projects" element={page(<Projects />)} />
                     <Route path="/crypto" element={page(<Crypto />)} />
                     <Route path="/games" element={page(<Games />)} />

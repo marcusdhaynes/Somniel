@@ -408,27 +408,41 @@ const sample = String.raw`<!doctype html><html lang="en"><head><meta charset="ut
       iframe.src='/trust/';const scholarshipUntil=Date.now()+timeout;
       while(!iframe.contentDocument?.querySelector('[data-app="Scholarship"]')&&Date.now()<scholarshipUntil)await new Promise(r=>setTimeout(r,80));
       const scholarshipButton=iframe.contentDocument.querySelector('[data-app="Scholarship"]');
+      const existingNav=iframe.contentDocument.querySelector('#root nav');
       if(!scholarshipButton)throw Error('Scholarship Trust card missing');
       scholarshipButton.click();await new Promise(r=>setTimeout(r,40));scholarshipButton.click();
       const opened=Date.now()+timeout;
-      while(!iframe.contentDocument?.querySelector('#worksheet')&&Date.now()<opened)await new Promise(r=>setTimeout(r,80));
-      const sd=iframe.contentDocument, sw=iframe.contentWindow, sf=sd.querySelector('#worksheet');
-      if(!sf||sd.location.pathname!=='/scholarship/'||!sd.body.textContent.includes('Applications Not Yet Open')||sd.documentElement.scrollWidth>viewport+2)throw Error('Scholarship page or responsive layout failed at '+viewport);
+      while(!iframe.contentDocument?.querySelector('[data-testid="scholarship-document"]')?.contentDocument?.querySelector('#worksheet')&&Date.now()<opened)await new Promise(r=>setTimeout(r,80));
+      const outer=iframe.contentDocument,inner=outer.querySelector('[data-testid="scholarship-document"]'),sd=inner?.contentDocument,sw=inner?.contentWindow,sf=sd?.querySelector('#worksheet');
+      if(!sf||outer.location.pathname!=='/scholarship/'||outer.querySelector('#root nav')!==existingNav||!sd.body.textContent.includes('Applications Not Yet Open')||sd.documentElement.scrollWidth>inner.clientWidth+2)throw Error('Scholarship page or responsive layout failed at '+viewport);
       for(const el of sf.querySelectorAll('input,textarea,select')){if(el.type==='checkbox')el.checked=true;else if(el.type==='number')el.value='100';else if(el.tagName==='SELECT')el.selectedIndex=1;else el.value='Synthetic fixture';}
       let exported=null; const oldURL=sw.URL.createObjectURL;sw.URL.createObjectURL=blob=>{exported=blob;return oldURL.call(sw.URL,blob)};
       sw.HTMLAnchorElement.prototype.click=function(){};sd.querySelector('#export').click();
       if(!exported||!JSON.parse(await exported.text()).answers['Applicant name']||!sd.querySelector('#status').textContent.includes('No information sent'))throw Error('Local-only export failed');
       sf.reset();if(sf.querySelector('input').value)throw Error('Scholarship clear failed');
-      for(const entry of ['','trust/','projects/','subsidiaries/']){
+      const widthCheck=(d)=>{const region=d.querySelector('[data-site-content="80-percent"]');if(!region)throw Error('Missing shared width');const r=region.getBoundingClientRect(),w=d.documentElement.clientWidth;if(Math.abs(r.width-w*.8)>1.1||Math.abs(r.left-w*.1)>1.1||Math.abs(w-r.right-w*.1)>1.1||d.documentElement.scrollWidth>w+2)throw Error('Incorrect 80% page geometry '+JSON.stringify({width:r.width,left:r.left,right:r.right,w}));};
+      widthCheck(outer);
+      const heightDeadline=Date.now()+timeout;
+      while(inner.clientHeight<sd.querySelector('main').getBoundingClientRect().bottom-1&&Date.now()<heightDeadline)await new Promise(r=>setTimeout(r,80));
+      if(inner.clientHeight<sd.querySelector('main').getBoundingClientRect().bottom-1)throw Error('Scholarship embedded document height clipped');
+      iframe.contentWindow.history.back();const backDeadline=Date.now()+timeout;
+      while(!iframe.contentDocument?.querySelector('[data-testid="trust-page"]')&&Date.now()<backDeadline)await new Promise(r=>setTimeout(r,80));
+      if(iframe.contentDocument.querySelector('#root nav')!==existingNav)throw Error('Back replaced or lost shared header');
+      for(const entry of ['','trust/','projects/','subsidiaries/','crypto/','games/']){
         iframe.src='/'+entry;const navDeadline=Date.now()+timeout;
         while((iframe.contentDocument?.location.pathname!=='/'+entry||!iframe.contentDocument?.querySelector('#root nav'))&&Date.now()<navDeadline)await new Promise(r=>setTimeout(r,80));
         const nd=iframe.contentDocument,nav=nd.querySelector('#root nav');if(!nav)throw Error('Missing main header: '+entry);
         if(viewport<768){nav.querySelector('button[aria-label="Open navigation menu"]').click();await new Promise(r=>setTimeout(r,30));}
         if([...nav.querySelectorAll('a')].some(a=>a.getAttribute('href')?.includes('scholarship')||a.textContent.trim()==='Scholarship'))throw Error('Scholarship unexpectedly present in main header: '+entry+' '+viewport);
+        if(entry)widthCheck(nd);
+        if(entry==='subsidiaries/'){
+          const deadline=Date.now()+timeout;while(!nd.querySelector('[data-app="Scholarship"]')&&Date.now()<deadline)await new Promise(r=>setTimeout(r,60));const btn=nd.querySelector('[data-app="Scholarship"]');if(!btn)throw Error('Subsidiaries Scholarship card missing');btn.click();await new Promise(r=>setTimeout(r,40));btn.click();while(!nd.querySelector('[data-testid="scholarship-document"]')&&Date.now()<deadline)await new Promise(r=>setTimeout(r,60));if(nd.querySelector('#root nav')!==nav||nd.location.pathname!=='/scholarship/')throw Error('Subsidiaries did not expand Scholarship within its header');
+        }
         if(entry==='projects/'){
           const ready=()=>[...nd.querySelectorAll('#root a')].some(a=>a.href.endsWith('/scholarship/')&&a.textContent.includes('Scholarship'));
           while(!ready()&&Date.now()<navDeadline)await new Promise(r=>setTimeout(r,80));
           if(!ready())throw Error('Projects Scholarship card missing');
+          const link=[...nd.querySelectorAll('#root a')].find(a=>a.href.endsWith('/scholarship/')&&a.textContent.includes('Scholarship'));link.click();const end=Date.now()+timeout;while(!nd.querySelector('[data-testid="scholarship-document"]')&&Date.now()<end)await new Promise(r=>setTimeout(r,60));if(nd.querySelector('#root nav')!==nav||nd.location.pathname!=='/scholarship/')throw Error('Projects did not open Scholarship under existing header');
         }
       }
       results.push({scholarship:'responsive local draft export and reset, no top nav on four core routes, Projects card retained',viewport});
